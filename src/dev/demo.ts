@@ -10,6 +10,7 @@ import {
   step,
   type Action,
   type Game,
+  type GameConfig,
   type Screen,
 } from "../engine";
 
@@ -18,8 +19,13 @@ import {
  * any point of a game. Stops on arrival: spins and decisions waiting there are left for
  * the GM.
  */
-export function playDemo(seed: string, round: number, screen: Screen): Game {
-  const game = newGame(demoConfig(), seed);
+export function playDemo(
+  seed: string,
+  round: number,
+  screen: Screen,
+  config: GameConfig = demoConfig(),
+): Game {
+  const game = newGame(config, seed);
   const state = replay(game);
   const actions: Action[] = [];
   const r = rng(seed, "demo");

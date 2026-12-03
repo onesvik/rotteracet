@@ -1,7 +1,7 @@
 export type { Action, ActionType, TrophyAward } from "./actions";
 export { nextAutoAction } from "./autoplay";
 export { defaultBalance, type Balance } from "./balance";
-export { demoConfig } from "./demo";
+export { demoConfig, partyConfig } from "./demo";
 export { act, apply, newGame, replay, replayValid, step, undo } from "./game";
 export { baseSalary, levelForXp, xpToReach } from "./levels";
 export { previewMarket } from "./market";

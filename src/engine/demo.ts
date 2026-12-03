@@ -13,6 +13,31 @@ const ROUNDS: RoundType[] = [
   "final",
 ];
 
+const PARTY = "🐶 🐼 🐨 🐯 🦁 🐮 🐷 🐵 🐔".split(" ");
+const PARTY_NAMES = ["Ida", "Jonas", "Maja", "Lars", "Ingrid", "Henrik", "Silje", "Magnus", "Tuva"];
+
+/** Fifteen players in three companies: the biggest party the TV is built for. */
+export function partyConfig(): GameConfig {
+  const { players, companies, ...rest } = demoConfig();
+  const extra = PARTY_NAMES.map((name, i) => ({
+    id: name.toLowerCase(),
+    name,
+    avatar: PARTY[i] ?? "🐀",
+  }));
+  const ids = extra.map((p) => p.id);
+  return {
+    ...rest,
+    players: [...players, ...extra],
+    companies: [
+      ...companies.map((c, i) => ({
+        ...c,
+        members: [...c.members, ...ids.slice(i * 2, i * 2 + 2)],
+      })),
+      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4) },
+    ],
+  };
+}
+
 /** Six players in two companies over a standard 10-round evening. */
 export function demoConfig(): GameConfig {
   return {

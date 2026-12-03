@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { screens } from "../content/rounds";
-import { demoConfig, SCREENS, type Screen } from "../engine";
+import { demoConfig, partyConfig, SCREENS, type Screen } from "../engine";
 import { saves } from "../storage";
 import { openChannel } from "../sync/channel";
 import { playDemo } from "./demo";
@@ -11,13 +11,14 @@ const ROUNDS = demoConfig().rounds.length;
 export function DevApp() {
   const [round, setRound] = useState(0);
   const [screen, setScreen] = useState<Screen>("activity");
+  const [party, setParty] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
     setBusy(true);
     try {
       const seed = `demo-${Date.now().toString(36)}`;
-      const game = playDemo(seed, round, screen);
+      const game = playDemo(seed, round, screen, party ? partyConfig() : demoConfig());
       const label = screen === "end" ? "end" : `round ${round + 1}, ${screens[screen].label}`;
       const saved = await saves.createGame(`Demo (${label})`, game.config, seed);
       await saves.saveActions(saved.id, game);
@@ -33,6 +34,16 @@ export function DevApp() {
     <main className="dev">
       <div className="dev-bar">
         <strong>Demo game</strong>
+        <select
+          aria-label="Players"
+          value={party ? "party" : "small"}
+          onChange={(e) => {
+            setParty(e.target.value === "party");
+          }}
+        >
+          <option value="small">6 players</option>
+          <option value="party">15 players</option>
+        </select>
         <select
           aria-label="Round"
           value={round}

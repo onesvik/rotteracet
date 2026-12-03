@@ -7,7 +7,6 @@ import {
   activePlayers,
   bonusPool,
   BUSINESS_TYPES,
-  businessPrice,
   currentRecord,
   currentType,
   leaderboard,
@@ -179,6 +178,15 @@ const PLAYER_ICONS: Record<PlayerActionKind, string> = {
   callVote: "🗳️ No-confidence vote",
 };
 
+/** Open to more or less everyone, so they show once instead of on every card. */
+const SHARED_ACTIONS: PlayerActionKind[] = [
+  "buyStock",
+  "sellStock",
+  "buyBusiness",
+  "sellBusiness",
+  "setLifestyle",
+];
+
 const COMPANY_ICONS: Record<CompanyActionKind, string> = {
   splitBonus: "🎁 Split the bonus",
   investTreasury: "📈 Invest the treasury",
@@ -216,11 +224,22 @@ export function DecisionsTv({ state }: { state: State }) {
           );
         })}
       </div>
-      <div className="muted">
-        {BUSINESS_TYPES.map(
-          (b) =>
-            `${businesses[b].emoji} ${businesses[b].name} ${money(state.balance.businesses[b].price)}`,
-        ).join(" · ")}
+      <div className="shared">
+        <strong>Everyone:</strong>
+        {SHARED_ACTIONS.filter((k) =>
+          Object.values(available.players).some((kinds) => kinds.includes(k)),
+        ).map((k) => (
+          <span key={k} className="chip">
+            {PLAYER_ICONS[k]}
+          </span>
+        ))}
+        <span className="muted">
+          {BUSINESS_TYPES.map(
+            (b) =>
+              `${businesses[b].emoji} ${businesses[b].name} ${money(state.balance.businesses[b].price)}`,
+          ).join(" · ")}{" "}
+          (C-suite −{Math.round(state.balance.cSuiteBusinessDiscount * 100)}%)
+        </span>
       </div>
       <div className="companies">
         {Object.values(state.companies).map((c) => {
@@ -269,13 +288,13 @@ export function DecisionsTv({ state }: { state: State }) {
               {done.includes(p.id) && <span className="tick"> ✓</span>}
             </div>
             <div className="chips small">
-              {(available.players[p.id] ?? []).map((k) => (
-                <span key={k} className="chip">
-                  {k === "buyBusiness"
-                    ? `${PLAYER_ICONS[k]} (from ${money(Math.min(...BUSINESS_TYPES.map((b) => businessPrice(state, p.id, b))))})`
-                    : PLAYER_ICONS[k]}
-                </span>
-              ))}
+              {(available.players[p.id] ?? [])
+                .filter((k) => !SHARED_ACTIONS.includes(k))
+                .map((k) => (
+                  <span key={k} className="chip">
+                    {PLAYER_ICONS[k]}
+                  </span>
+                ))}
             </div>
           </PlayerCard>
         ))}
@@ -340,31 +359,26 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
                 <span>
                   {stocks[t].emoji} <strong>{t}</strong> <small>{stocks[t].name}</small>
                 </span>
-                {shown && (
-                  <span className={`change ${change >= 0 ? "good" : "bad"}`}>
-                    {signedPercent(change)}
-                  </span>
-                )}
+                <span className={`result change ${change >= 0 ? "good" : "bad"}`}>
+                  {signedPercent(change)}
+                </span>
               </header>
               <div className="stock-about">{stocks[t].about}</div>
-              {shown ? (
-                <>
-                  <Chart prices={state.prices[t]} />
-                  <div className="muted small">
-                    {stockPrice(move.from)} → {stockPrice(move.to)}
-                  </div>
-                  <div className="holders">
-                    {holders.map(([id, delta]) => (
-                      <span key={id}>
-                        <Avatar avatar={state.players[id]?.avatar ?? "?"} />{" "}
-                        <span className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</span>
-                      </span>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="face-down">?</div>
-              )}
+              <div className="result">
+                <Chart prices={state.prices[t]} />
+                <div className="muted small">
+                  {stockPrice(move.from)} → {stockPrice(move.to)}
+                </div>
+                <div className="holders">
+                  {holders.map(([id, delta]) => (
+                    <span key={id}>
+                      <Avatar avatar={state.players[id]?.avatar ?? "?"} />{" "}
+                      <span className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              {!shown && <div className="face-down">?</div>}
             </div>
           );
         })}
@@ -378,22 +392,19 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
                   {businesses[type].emoji} <strong>{businesses[type].name}</strong>
                 </span>
               </header>
-              {shown ? (
-                <div className="outcomes">
-                  {outcomes.map((o) => (
-                    <div key={o.businessId}>
-                      <Avatar avatar={state.players[o.playerId]?.avatar ?? "?"} />{" "}
-                      {o.outcome === "income" && (
-                        <span className="good">💰 {signedMoney(o.amount)}</span>
-                      )}
-                      {o.outcome === "quiet" && <span className="muted">😐 quiet</span>}
-                      {o.outcome === "bankrupt" && <span className="bad">💥 bankrupt</span>}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="face-down">?</div>
-              )}
+              <div className="result outcomes">
+                {outcomes.map((o) => (
+                  <div key={o.businessId}>
+                    <Avatar avatar={state.players[o.playerId]?.avatar ?? "?"} />{" "}
+                    {o.outcome === "income" && (
+                      <span className="good">💰 {signedMoney(o.amount)}</span>
+                    )}
+                    {o.outcome === "quiet" && <span className="muted">😐 quiet</span>}
+                    {o.outcome === "bankrupt" && <span className="bad">💥 bankrupt</span>}
+                  </div>
+                ))}
+              </div>
+              {!shown && <div className="face-down">?</div>}
             </div>
           );
         })}

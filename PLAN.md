@@ -85,6 +85,10 @@ During the decisions screen the TV shows what each role may do this round. Only 
 actions are shown, so nobody needs to remember the rules. Players talk among themselves,
 say what they want, and the GM enters it. Players never touch the PC.
 
+Actions open to more or less everyone (stocks, side businesses, moving) show once in an
+"Everyone" line with the prices. Player cards only show what is special to that player:
+treatment and calling a vote.
+
 The GM panel lists every player with a tick for "done", so nobody is forgotten, but
 the GM can end the screen at any time. The same list of legal actions
 (`availableActions`) drives the TV board, the GM buttons and validation.
@@ -535,6 +539,8 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
   the end the cards slide into their new order with rank arrows.
 - Sound needs one click in the TV window (browsers block it before that).
 - Opening the TV mid-game does not replay earlier moments.
+- Nobody can scroll a TV, so a screen with too much on it shrinks until it fits. Built for
+  up to about 15 players in 3–4 companies.
 
 ## Tech
 
@@ -549,7 +555,7 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
 - **Two windows, one PC**: the GM window (`#/gm`) and the TV window (`#/tv`) are two windows
   of the same site and stay in sync through `BroadcastChannel`.
 - **Dev view** (`#/dev`): GM and TV side by side in one window, with buttons to load a demo
-  game and jump to any round or screen. For checking the UI from a phone or another
+  game (6 or 15 players) and jump to any round or screen. For checking the UI from a phone or another
   computer while building. The GM UI is built for a laptop; on a phone the dev view is
   for looking only.
 - **Storage**: IndexedDB through Dexie. Profiles and every game's action log are saved
@@ -649,6 +655,10 @@ Tuning so far (500 games, about 7 players each):
   per round (one per screen). Failure: last place, crashes, firings. Success: first
   place, booms, promotions. About 10 statuses per game at the end (1.5 per player).
 - Taxes take about 21% of salary and bonus.
+- Bigger parties (300 games each) stay within the targets: with 15 players in 3 or 4
+  companies the first CEO comes in round 3.1–3.3 and the leader after round 5 wins 20–25%
+  of games. Company revenue does not grow with headcount, so with 5 per company the
+  treasury cannot pay full salaries in 26% of company rounds (12% with 3 per company).
 - A CEO wins about 74% of games, down from 82% before the success wheel. Open question:
   becoming CEO may still be too decisive.
 - Nobody goes into debt with bot play; living costs are small next to salaries. Real

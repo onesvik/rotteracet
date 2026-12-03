@@ -111,7 +111,7 @@ export function RecapTv({
           );
         })}
       </div>
-      {finished && <Highlights model={model} state={state} />}
+      <Highlights model={model} state={state} shown={finished} />
       {playingSlots && slotSpins.length > 0 && (
         <SlotMachines state={state} spins={slotSpins} onDone={endSlots} />
       )}
@@ -179,7 +179,8 @@ function useFlip(order: string[]) {
   };
 }
 
-function Highlights({ model, state }: { model: RecapModel; state: State }) {
+/** Takes its space from the start, so the cards do not move when it shows. */
+function Highlights({ model, state, shown }: { model: RecapModel; state: State; shown: boolean }) {
   const changes = Object.keys(model.to)
     .map((id) => ({ id, delta: (model.to[id] ?? 0) - (model.from[id] ?? 0) }))
     .sort((a, b) => b.delta - a.delta);
@@ -190,7 +191,7 @@ function Highlights({ model, state }: { model: RecapModel; state: State }) {
     .filter((e) => e.round === state.round && e.kind === "status" && e.note === "alcoholic")
     .sort((a, b) => a.amount - b.amount)[0];
   return (
-    <div className="highlights">
+    <div className={`highlights ${shown ? "" : "waiting"}`}>
       {best && best.delta > 0 && (
         <span>
           📈 Biggest win: {name(best.id)} {signedMoney(best.delta)}
