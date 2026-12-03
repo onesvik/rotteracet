@@ -29,31 +29,36 @@ The GM configures each game:
 - **Companies**: how many, names, and who plays in which (manual or random).
 - **Rounds**: how many, and the type of each round in a round planner. Presets such as
   "Standard evening (10 rounds)" fill the planner in one click.
+- **Activities**: optionally the activity per round in the planner (free text, e.g.
+  "Beer pong"). The GM can change it during the round.
 
 Everyone starts at lvl 1 with no role. No company has a CEO at the start.
 
 ## Round flow
 
-One round is one month. Every round runs the same phases; the round type adds rules on top.
+One round is one month. Every round shows the same six screens on the TV; the round
+type adds rules on top. All input goes through the GM: players only see their options
+on the TV, talk among themselves, and tell the GM what they do.
 
-1. **News**: market news and random life events (inheritance, lawsuit, tax audit).
-2. **Activity**: played in real life. The GM enters each player's placing.
-3. **Company result**: placings of the company's members, treasury returns and events
-   become revenue. Revenue goes to the treasury and raises company value.
-4. **XP**: each player gets XP from the company result (scaled by role) plus a small
-   amount from their own placing.
-5. **Payday**: the company pays salaries from the treasury by level. If the treasury
-   cannot cover them, salaries are cut proportionally.
-6. **Living costs**: rent and food by lifestyle tier, plus vices.
-7. **Decisions**: players announce actions from the options board; the GM enters them.
-8. **Market**: stock prices and side businesses resolve. The TV shows the market screen
-   (see [Market screen](#market-screen)).
-9. **Promotions and roles**: level changes and automatic role changes (see below).
-10. **Wheel**: everyone with a queued spin spins the wheel (see [Wheel](#wheel)).
-11. **Recap**: the round's gains and losses play out on the TV (see [Recap](#recap)).
+| # | Screen | TV shows | GM does |
+|---|---|---|---|
+| 1 | Round start | Round number, round type banner, news headlines, stock rumours | Next |
+| 2 | Activity | Activity name, then a podium with placings | Pick or type the activity, choose per player or per company, enter placings (ties allowed), or skip |
+| 3 | Decisions | Options board by role, prices, each player's cash and holdings | Enter actions (see [Options board](#options-board)), run votes, firings and offers |
+| 4 | Market | Price charts with holders, side business outcomes (see [Market screen](#market-screen)) | Next, skip animation |
+| 5 | Recap | Money lands on the player cards, starting with the market results (see [Recap](#recap)) | Next step, skip all |
+| 6 | Career | XP gained, progress bars toward the next level, level-ups, new titles, new CEO and C-suite | Next round |
 
-Phases 3–9 are computed by the engine without showing every number as it happens.
-The recap is where players see what the round did to them.
+After the final round comes the end-of-game screen (see [End of game](#end-of-game)).
+
+Behind the screens, the engine computes the company result, XP, payday and living costs
+when the GM moves on. Players see the money in the recap and the XP in career.
+
+Why this order:
+- Market flows straight into the recap: first the price charts, then the money lands.
+- Career comes last, so XP effects from wheel spins earlier in the round count at once,
+  and the round ends on progress instead of costs.
+- Wheel spins happen on whatever screen the bad event happens (see [Wheel](#wheel)).
 
 ## Round types
 
@@ -71,9 +76,22 @@ board meetings, transfer windows and recessions where they hurt most.
 
 ## Options board
 
-During the decisions phase the TV shows what each role may do this round. Only legal
-actions are shown, so nobody needs to remember the rules. Players say what they want
-and the GM enters it. The GM ends the phase.
+During the decisions screen the TV shows what each role may do this round. Only legal
+actions are shown, so nobody needs to remember the rules. Players talk among themselves,
+say what they want, and the GM enters it. Players never touch the PC.
+
+The GM panel lists every player with a tick for "done", so nobody is forgotten, but
+the GM can end the screen at any time. The same list of legal actions
+(`availableActions`) drives the TV board, the GM buttons and validation.
+
+GM actions per player: buy or sell stock, buy or sell a side business, change lifestyle,
+pay for treatment, call a no-confidence vote (board meeting). Per company, for the CEO:
+split the bonus pool, invest the treasury, fire a player (required in a recession before
+the screen can end), hire a free agent or make an offer (transfer window; the player
+answers yes or no on the spot).
+
+A no-confidence vote opens a sub-screen: the TV shows challenger against CEO, players
+vote by show of hands, the GM enters each member's vote.
 
 ```
 ROUND 6 — BOARD MEETING        Decisions
@@ -155,7 +173,7 @@ round 2–3 of a 10-round game.
   independently per owner, with three outcomes:
   - 💰 **Income**: pays out this round.
   - 😐 **Quiet**: nothing this round.
-  - 💥 **Bankrupt**: gone for good; the upfront price is lost. Queues a wheel spin.
+  - 💥 **Bankrupt**: gone for good; the upfront price is lost. Triggers a wheel spin.
 
   Each type has fixed odds, shown when buying. First guesses:
 
@@ -179,19 +197,26 @@ round 2–3 of a 10-round game.
 
 ## Wheel
 
-When something bad happens to a player, a spin of the wheel is queued for them.
-All spins play in the wheel phase near the end of the round, one player at a time,
-animated on the TV.
+The wheel is one feature that can be triggered from any screen. When a bad event
+happens, the spin plays right there as an overlay on the TV: the GM presses spin, the
+wheel lands, the status story shows, and the screen continues. The result is decided by
+the seeded random generator; the animation only reveals it. The screen cannot move on
+while a spin is waiting.
 
-**Triggers**
-- A stock they own drops more than ~30% in one round.
-- Fired, or voted out as CEO.
-- Demoted.
-- Last place in the activity.
-- A side business goes bankrupt.
-- Goes into debt.
+**Triggers** and where the spin happens
 
-Bigger disasters shift the odds toward worse slots.
+| Trigger | Screen |
+|---|---|
+| Last place in the activity | Activity, after the podium |
+| Fired, or voted out as CEO | Decisions, right after it happens |
+| A stock they own drops more than ~30% in one round | Market, on that stock's panel |
+| A side business goes bankrupt | Market, after the explosion |
+| Goes into debt | Recap, after the costs |
+
+Demotions from losing XP in career do not trigger a spin. Every trigger spins, so one
+player can spin more than once in a round; the pity rule keeps that from spiralling.
+Bigger disasters shift the odds toward worse slots. New statuses start costing money from
+the next round's recap; XP effects count in this round's career screen.
 
 **Slots**
 
@@ -242,8 +267,8 @@ Examples:
 
 ## Market screen
 
-Shown on the TV in the market phase, before the wheel, so players see the crash that
-triggers their spin.
+Screen 4 of the round. A crash or bankruptcy triggers the wheel right on its panel, so
+players see the disaster and the spin together.
 
 - One panel per stock: a line chart of its price over every round so far, with this
   round's move highlighted and the change in % (green up, red down).
@@ -257,25 +282,27 @@ triggers their spin.
 
 ## Recap
 
-The last phase of every round shows what the round did to everyone, one effect at a time,
-on the TV.
+Screen 5 of the round, straight after the market. It shows what the round did to
+everyone's money, one effect at a time, on the TV.
 
 The board shows every player as a card: name, level and title, role badge, status icons
 and net worth. Then each effect pops up as a big icon in the middle of the screen, and the
 amount flies off (or onto) the cards it affects, with the net worth ticking:
 
-1. 💰 Salary: + on everyone who was paid.
-2. 🎁 Activity bonuses and CEO bonus split.
-3. 🏠 Rent: − on everyone.
-4. 🍔 Food: − on everyone.
-5. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
+1. 📈 Stocks: ± per player, continuing from the market charts.
+2. 🥙 Side businesses: income, and upfront prices lost to bankruptcy.
+3. 💰 Salary: + on everyone who was paid.
+4. 🎁 Activity bonuses and CEO bonus split.
+5. 🏠 Rent: − on everyone.
+6. 🍔 Food: − on everyone.
+7. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
    the status are hit.
-6. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
+8. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
    The stake is a % of their cash (more at level 2). Outcomes range from losing the
    stake to a rare jackpot (e.g. ×5). Seeded like every other roll.
-7. 📈 Stocks and side businesses: ± per player.
-8. 💸 Debt interest.
-9. Wheel results that changed money (lottery and so on).
+9. 💸 Debt interest. A player who goes into debt this round spins the wheel here.
+10. 🎟️ Wheel results from earlier in the round that changed money (lottery and so on).
+11. ⚖️ GM adjustments.
 
 Steps with no affected players are skipped. The GM can skip ahead with one key.
 
@@ -304,16 +331,17 @@ After the final round:
 
 **GM window (laptop)**
 - Profiles, game setup, round planner.
-- Round control: enter placings, enter actions, resolve votes, advance phase.
-- Undo last action.
+- The GM side of each round screen (see [Round flow](#round-flow)).
+- Always available:
+  - Undo the last action.
+  - Back to an earlier screen of the round, to look only.
+  - Pause the TV: it shows the logo and leaderboard while the GM sorts things out.
+  - Manual adjustment: give or take money or XP with a reason. Shows in the recap as ⚖️ GM.
+  - Edit a player (name, avatar), or remove one who leaves (equity paid out).
+  - End the game early.
 
 **TV window (read-only)**
-- Current round, type and phase.
-- News and events, with big moments for promotions, new CEOs and votes.
-- Options board during decisions.
-- Market screen: price charts with holders' avatars.
-- Wheel spins.
-- Recap: effects popping one by one, then players by net worth and companies by value.
+- The TV side of each round screen, the wheel overlay, and the end-of-game screen.
 
 ## Tech
 
