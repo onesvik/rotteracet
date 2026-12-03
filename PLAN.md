@@ -219,31 +219,26 @@ Bigger disasters shift the odds toward worse slots.
 
 **Status story**
 
-When a spin lands on a status, the TV announces it in one fixed shape:
+When a spin lands on a status, the TV shows what happened and the result, short and
+deadpan:
 
-> **{player}** is now **{status}**. {reason}
+> {trigger}. **{player}** is now **{status}** and {habit}.
 
-The reason is written in the third person and tied to the trigger that caused the spin.
-Reasons are picked at random (seeded) from a list per trigger × status, with a generic
-list as fallback. Texts use the player's name instead of he/she, since the game
-does not know anyone's pronouns. Placeholders: `{player}`, `{stock}`, `{drop}`, `{company}`, `{ceo}`,
-`{challenger}`, `{business}`.
+- `{trigger}` is a few words about the bad event: "{stock} crashed", "Fired by {ceo}",
+  "Voted out as CEO", "{business} went bankrupt", "Came last", "Broke".
+- `{habit}` is a short, concrete habit picked at random (seeded) from the status's list.
+- Texts use the player's name instead of he/she, since the game does not know anyone's
+  pronouns.
 
-Tone: stupid and absurd, escalating, never puns or wordplay.
+Tone: short and sweet. One concrete, stupid fact. No punchlines, no puns.
 
 Examples:
-- **Kari** is now **an alcoholic**. {stock} fell {drop}, so Kari drank 7 million beers and
-  one (1) Smirnoff Ice for balance.
-- **Ola** is now **a gambling addict**. {ceo} fired Ola, so Ola bet the whole severance on a
-  horse. It was not a horse. It was a dog. Ola lost anyway.
-- **Per** is now **an alcoholic**. Per got voted out as CEO and has been living inside a
-  crate of Smirnoff Ice since Tuesday.
-- **Kari** is now **a gambling addict**. Kari's {business} went bankrupt, so Kari bet
-  everything left that it would go bankrupt again. It did not.
-- **Ola** is now **an alcoholic**. Ola came last in the activity and drank so much
-  Smirnoff Ice that Ola is legally a Smirnoff Ice now.
-- **Per** is now **a gambling addict**. Per is 400k in debt and bet the rest on a coin
-  landing on its side.
+- {stock} crashed. **Kari** is now **an alcoholic** and downs 12 beers a day.
+- Fired by {ceo}. **Ola** is now **a gambling addict** and bets on every football match in Asia.
+- Voted out as CEO. **Per** is now **an alcoholic** and drinks Smirnoff Ice for breakfast.
+- {business} went bankrupt. **Kari** is now **a gambling addict** and lives at the casino.
+- Came last. **Ola** is now **an alcoholic** and keeps a beer in every jacket.
+- Broke. **Per** is now **a gambling addict** and spends rent money on scratch cards.
 
 ## Market screen
 
