@@ -68,6 +68,15 @@ describe("a full game", () => {
     expect(leaderboard(state)[0]?.rank).toBe(1);
   });
 
+  it("taxes salaries and the richest players", () => {
+    const steps = state.rounds.flatMap((_, round) => recapSteps(state, round));
+    expect(steps.some((s) => s.kind === "incomeTax")).toBe(true);
+    expect(steps.some((s) => s.kind === "wealthTax")).toBe(true);
+    expect(
+      steps.flatMap((s) => (s.kind.endsWith("Tax") ? s.entries : [])).every((e) => e.amount < 0),
+    ).toBe(true);
+  });
+
   it("makes a CEO in every company", () => {
     expect(state.moments.filter((m) => m.kind === "newCeo").length).toBeGreaterThanOrEqual(2);
   });

@@ -203,6 +203,14 @@ round 2–3 of a 10-round game.
 
 - **Debt**: a player who cannot pay living costs goes into debt with interest. Debt is
   negative cash; interest is charged in the recap while cash is below zero.
+- **Taxes**: they keep high earners and leaders from running away. The money goes to the
+  state and is gone. Both are paid in the recap.
+  - 🧾 **Income tax**: progressive on salary and bonus each round. First guess:
+    0% up to $10k, 25% on $10k–40k, 40% on $40k–100k, 55% above $100k (marginal).
+    Activity prizes and trophies are not taxed.
+  - 🏛️ **Wealth tax**: e.g. 1% per round of net worth above $250k, paid in cash. It can
+    push a rich player into debt.
+  - Later ideas: a "move to Switzerland" action, a tax audit slot on the wheel.
 
 ## Stocks
 
@@ -374,16 +382,18 @@ amount flies off (or onto) the cards it affects, with the net worth ticking:
    awarded this round ("Best trash talk", "Drank the most water"). XP from trophies is
    shown later on the career screen.
 5. 🎁 CEO bonus split.
-6. 🏠 Rent: − on everyone.
-7. 🍔 Food: − on everyone.
-8. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
+6. 🧾 Income tax on salary and bonus.
+7. 🏠 Rent: − on everyone.
+8. 🍔 Food: − on everyone.
+9. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
    the status are hit.
-9. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
-   The stake is a % of their cash (more at level 2). Outcomes range from losing the
-   stake to a rare jackpot (e.g. ×5). Seeded like every other roll.
-10. 💸 Debt interest. A player who goes into debt this round spins the wheel here.
-11. 🎟️ Wheel results from earlier in the round that changed money (lottery and so on).
-12. ⚖️ GM corrections.
+10. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
+    The stake is a % of their cash (more at level 2). Outcomes range from losing the
+    stake to a rare jackpot (e.g. ×5). Seeded like every other roll.
+11. 🏛️ Wealth tax on net worth above the threshold.
+12. 💸 Debt interest. A player who goes into debt this round spins the wheel here.
+13. 🎟️ Wheel results from earlier in the round that changed money (lottery and so on).
+14. ⚖️ GM corrections.
 
 Steps with no affected players are skipped. The GM can skip ahead with one key.
 
@@ -544,6 +554,7 @@ bots playing many games in the engine:
 - Side business prices, income and failure odds per type.
 - Secret baby odds, hush money size, salary and revenue cuts.
 - Vote cost, severance, minimum poaching offer, pension rate.
+- Income tax brackets, wealth tax threshold and rate.
 
 Targets: first CEO around round 2–3 of 10, no player bankrupt by round 3, and the leader
 after round 5 wins well under 100% of simulated games.

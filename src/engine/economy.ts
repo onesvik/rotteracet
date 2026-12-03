@@ -1,3 +1,4 @@
+import type { Balance } from "./balance";
 import {
   activePlayers,
   addCash,
@@ -6,6 +7,7 @@ import {
   currentType,
   getPlayer,
   members,
+  netWorth,
   price,
   salaryOf,
   tierFor,
@@ -23,6 +25,17 @@ function hasOldStatus(
   return s !== undefined && s.since < state.round ? s : null;
 }
 
+/** Marginal income tax on one round's salary and bonus. */
+export function incomeTax(balance: Balance, income: number): number {
+  const brackets = balance.taxes.income;
+  let tax = 0;
+  brackets.forEach(([from, rate], i) => {
+    const to = brackets[i + 1]?.[0] ?? Infinity;
+    if (income > from) tax += (Math.min(income, to) - from) * rate;
+  });
+  return Math.round(tax);
+}
+
 /**
  * Recap screen: company revenue and payday, then living costs, statuses, slot machines
  * and debt interest. Every cash change goes to the ledger; the recap plays it by kind.
@@ -33,6 +46,8 @@ export function resolveRecap(state: State): void {
   const roundType = balance.roundTypes[currentType(state)];
   const cashBefore = new Map(activePlayers(state).map((p) => [p.id, p.cash]));
   const salaryPaid = new Map<string, number>();
+  const income = new Map<string, number>();
+  const earn = (id: string, amount: number) => income.set(id, (income.get(id) ?? 0) + amount);
 
   for (const company of Object.values(state.companies)) {
     const staff = members(state, company.id);
@@ -60,6 +75,7 @@ export function resolveRecap(state: State): void {
       const paid = Math.floor(amount * payable);
       totalPaid += paid;
       salaryPaid.set(id, paid);
+      earn(id, paid);
       addCash(state, id, "salary", paid, payable < 1 ? "cut" : null);
       if (getPlayer(state, id).statuses.parent) {
         addCash(state, id, "status", -paid * balance.statuses.parentSalaryCut, "parent");
@@ -74,6 +90,7 @@ export function resolveRecap(state: State): void {
         if (paid <= 0 || !recipient || recipient.removed) continue;
         company.treasury -= paid;
         addCash(state, id, "bonus", paid);
+        earn(id, paid);
       }
       company.bonusSplit = null;
     }
@@ -97,6 +114,10 @@ export function resolveRecap(state: State): void {
       });
       company.tier = tier;
     }
+  }
+
+  for (const [id, amount] of income) {
+    addCash(state, id, "tax", -incomeTax(balance, amount), "income");
   }
 
   for (const p of activePlayers(state)) {
@@ -140,6 +161,9 @@ export function resolveRecap(state: State): void {
         screen: state.screen,
       });
     }
+
+    const taxable = netWorth(state, p.id) - balance.taxes.wealthThreshold;
+    if (taxable > 0) addCash(state, p.id, "tax", -taxable * balance.taxes.wealthRate, "wealth");
 
     if (p.cash < 0) {
       addCash(state, p.id, "interest", p.cash * balance.living.debtInterest);

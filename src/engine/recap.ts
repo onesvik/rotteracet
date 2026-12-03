@@ -6,10 +6,12 @@ export type RecapStepKind =
   | "salary"
   | "trophies"
   | "bonus"
+  | "incomeTax"
   | "rent"
   | "food"
   | "status"
   | "slots"
+  | "wealthTax"
   | "interest"
   | "wheel"
   | "corrections";
@@ -21,16 +23,21 @@ export interface RecapStep {
   entries: { playerId: string; amount: number }[];
 }
 
-const LEDGER_STEPS: [RecapStepKind, LedgerKind][] = [
+/** [step, ledger kind, ledger note to match] */
+type LedgerStep = [RecapStepKind, LedgerKind, string?];
+
+const LEDGER_STEPS: LedgerStep[] = [
   ["salary", "salary"],
   ["trophies", "trophy"],
   ["bonus", "bonus"],
+  ["incomeTax", "tax", "income"],
   ["rent", "rent"],
   ["food", "food"],
 ];
 
-const TAIL_STEPS: [RecapStepKind, LedgerKind][] = [
+const TAIL_STEPS: LedgerStep[] = [
   ["slots", "slots"],
+  ["wealthTax", "tax", "wealth"],
   ["interest", "interest"],
   ["wheel", "wheel"],
   ["corrections", "correction"],
@@ -69,18 +76,18 @@ export function recapSteps(state: State, round: number): RecapStep[] {
       note: null,
       entries: sum(record.businessOutcomes.map((o) => [o.playerId, o.amount])),
     },
-    ...LEDGER_STEPS.map(([kind, ledgerKind]) => ({
+    ...LEDGER_STEPS.map(([kind, ledgerKind, note]) => ({
       kind,
       note: null,
-      entries: fromLedger(ledgerKind),
+      entries: fromLedger(ledgerKind, note),
     })),
     ...[...new Set(ledger.filter((e) => e.kind === "status").map((e) => e.note ?? ""))].map(
       (note) => ({ kind: "status" as const, note, entries: fromLedger("status", note) }),
     ),
-    ...TAIL_STEPS.map(([kind, ledgerKind]) => ({
+    ...TAIL_STEPS.map(([kind, ledgerKind, note]) => ({
       kind,
       note: null,
-      entries: fromLedger(ledgerKind),
+      entries: fromLedger(ledgerKind, note),
     })),
   ];
   return steps.filter((step) => step.entries.length > 0);
