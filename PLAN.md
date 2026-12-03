@@ -494,14 +494,18 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
 
 - Profiles, game setup, round planner.
 - The GM side of each round screen (see [Round flow](#round-flow)).
+- Start page: resume the newest unfinished game, saved games (open, export, delete),
+  import, and the players' profiles.
 - Always available:
-  - Undo the last action.
+  - Undo the last action (Ctrl+Z); the button names what it undoes. A history list shows
+    the whole action log.
   - Back to an earlier screen of the round, to look only.
   - Pause the TV: it shows the logo and leaderboard while the GM sorts things out.
   - Manual adjustment: give or take money or XP with a reason. Shows in the recap as ⚖️ GM.
   - Edit a player (name, avatar), or remove one who leaves (equity paid out).
   - End the game early.
-  - Force panel (see [GM powers](#gm-powers)).
+  - Force panel (see [GM powers](#gm-powers)). Waiting spins can also be rigged right in
+    the spin queue.
 
 **TV window (read-only)**
 

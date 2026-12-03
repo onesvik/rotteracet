@@ -1,4 +1,5 @@
 import { slots } from "../content/wheel";
+import type { Balance } from "./balance";
 import { addCash, getPlayer, isUnderdog } from "./queries";
 import { rng } from "./rng";
 import type { PendingSpin, SlotId, State, StatusId, Trigger, WheelId } from "./types";
@@ -87,6 +88,22 @@ export function slotWeights(
     if (kind === "good" && underdog) weight *= wheel.underdog;
     return { value: slot, weight };
   });
+}
+
+/**
+ * The odds the TV reel draws its passing cards from: the wheel's base weights with the
+ * trigger's severity. Close to a player's real odds without needing the state at spin time.
+ */
+export function reelWeights(
+  balance: Balance,
+  trigger: Trigger,
+): { value: SlotId; weight: number }[] {
+  const weights = Object.entries(balance.wheel.weights[wheelOf(trigger)]) as [SlotId, number][];
+  const factor = balance.wheel.severity[severity(trigger)];
+  return weights.map(([slot, base]) => ({
+    value: slot,
+    weight: slots[slot].kind === "bad" ? base * factor : base,
+  }));
 }
 
 /** Spins this round for a player so far; keys each spin's random roll. */

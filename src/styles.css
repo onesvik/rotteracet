@@ -70,3 +70,102 @@ a {
     grid-template-rows: 1fr 1fr;
   }
 }
+
+/* Controls shared by every window. */
+:root {
+  --line: #34304a;
+  --good: #5ad07a;
+  --bad: #ff6b6b;
+  --warn: #ffb547;
+  --radius: 8px;
+}
+
+button,
+.button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.4em 0.8em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.on {
+  border-color: var(--accent);
+  background: #3a3220;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1b1600;
+  font-weight: 600;
+}
+
+button.danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+button.big,
+.button.big {
+  padding: 0.7em 1.2em;
+  font-size: 1.1rem;
+}
+
+input,
+select {
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  min-width: 0;
+}
+
+input[type="number"] {
+  width: 9em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

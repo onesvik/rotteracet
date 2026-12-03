@@ -1,0 +1,293 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { roundTypes, screens } from "../content/rounds";
+import {
+  availableActions,
+  currentRecord,
+  RuleError,
+  SCREENS,
+  type Action,
+  type RoundScreen,
+} from "../engine";
+import type { GameSession } from "../storage";
+import { GameContext, useGame, type GameContextValue } from "./context";
+import { describeAction } from "./describe";
+import { ForcePanel } from "./ForcePanel";
+import { Leaderboard } from "./Leaderboard";
+import { Pending } from "./Pending";
+import { Activity } from "./screens/Activity";
+import { Decisions } from "./screens/Decisions";
+import { Career, End, Market, Recap } from "./screens/Results";
+import { RoundStart } from "./screens/RoundStart";
+
+export function Game({
+  session,
+  name,
+  onExit,
+}: {
+  session: GameSession;
+  name: string;
+  onExit: () => void;
+}) {
+  const { game, state } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const [error, setError] = useState<string | null>(null);
+  const [drawer, setDrawer] = useState<"force" | "history" | null>(null);
+  const [look, setLook] = useState<{ round: number; screen: RoundScreen } | null>(null);
+
+  const dispatch = useCallback(
+    (action: Action) => {
+      try {
+        session.dispatch(action);
+        setError(null);
+        return true;
+      } catch (e) {
+        if (e instanceof RuleError) {
+          setError(e.message);
+          return false;
+        }
+        throw e;
+      }
+    },
+    [session],
+  );
+
+  const undo = useCallback(() => {
+    session.undo();
+    setError(null);
+  }, [session]);
+
+  // Ctrl/Cmd+Z undoes, except while typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing =
+        e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey && !typing) {
+        e.preventDefault();
+        undo();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [undo]);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => {
+      setError(null);
+    }, 5000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [error]);
+
+  const available = useMemo(() => availableActions(state), [state]);
+  const context: GameContextValue = useMemo(
+    () => ({ game, state, available, dispatch }),
+    [game, state, available, dispatch],
+  );
+
+  const lastAction = game.actions[game.actions.length - 1];
+  const undoLabel = useMemo(
+    () => (lastAction ? describeAction(lastAction, state) : null),
+    [lastAction, state],
+  );
+
+  const over = state.screen === "end";
+  const looking =
+    look && look.round === state.round && look.screen !== state.screen ? look.screen : null;
+  const shown = looking ?? state.screen;
+  const index = state.screen === "end" ? SCREENS.length : SCREENS.indexOf(state.screen);
+  const lastRound = state.round + 1 >= state.roundTypes.length;
+  const nextLabel =
+    state.screen === "career"
+      ? lastRound
+        ? "Finish the game"
+        : "Next round"
+      : `Next: ${screens[SCREENS[index + 1] ?? "end"].label}`;
+  const type = state.roundTypes[state.round] ?? "standard";
+  const activity = over ? null : currentRecord(state).activityName;
+
+  return (
+    <GameContext value={context}>
+      <div className="gm">
+        <header className="gm-top">
+          <div className="title">
+            <strong>{name}</strong>
+            <small className="muted">
+              {over
+                ? "Game over"
+                : `Round ${state.round + 1}/${state.roundTypes.length} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
+              {activity ? ` · ${activity}` : ""}
+            </small>
+          </div>
+          {!over && (
+            <nav className="stepper" aria-label="Screens">
+              {SCREENS.map((s, i) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${s === shown ? "on" : ""} ${i < index ? "past" : ""}`}
+                  disabled={i > index}
+                  title={i < index ? "Look back (nothing changes)" : undefined}
+                  onClick={() => {
+                    setLook(i < index ? { round: state.round, screen: s } : null);
+                  }}
+                >
+                  {screens[s].emoji} <span>{screens[s].label}</span>
+                </button>
+              ))}
+            </nav>
+          )}
+          <div className="row">
+            <button
+              type="button"
+              disabled={!session.canUndo()}
+              title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : "Nothing to undo"}
+              onClick={undo}
+            >
+              ↩️ Undo
+            </button>
+            <button
+              type="button"
+              className={drawer === "history" ? "on" : ""}
+              onClick={() => {
+                setDrawer(drawer === "history" ? null : "history");
+              }}
+            >
+              📜
+            </button>
+            <button
+              type="button"
+              className={drawer === "force" ? "on" : ""}
+              onClick={() => {
+                setDrawer(drawer === "force" ? null : "force");
+              }}
+            >
+              ⚡ Force
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              title="Back to the start page (the game is saved)"
+            >
+              🏠
+            </button>
+            {!over && (
+              <button
+                type="button"
+                className="primary next"
+                disabled={!available.canAdvance}
+                onClick={() => {
+                  setLook(null);
+                  dispatch({ type: "advance" });
+                }}
+              >
+                {nextLabel} →
+              </button>
+            )}
+          </div>
+        </header>
+        {!over && available.blockers.length > 0 && (
+          <div className="blockers">
+            {available.blockers.map((b) => (
+              <span key={b}>⛔ {b}</span>
+            ))}
+          </div>
+        )}
+        {looking && (
+          <div className="blockers look">
+            👀 Looking back at {screens[looking].label}. Nothing here can change.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setLook(null);
+              }}
+            >
+              Back to {screens[state.screen].label}
+            </button>
+          </div>
+        )}
+        <div className="gm-body">
+          <main className="gm-main">
+            {!looking && <Pending />}
+            <ScreenPanel screen={shown} live={!looking} onExit={onExit} />
+          </main>
+          <aside className="gm-side">
+            <Leaderboard state={state} />
+          </aside>
+        </div>
+        {drawer && (
+          <aside className="drawer">
+            <header className="card-head">
+              <h3>{drawer === "force" ? "⚡ Force" : "📜 History"}</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawer(null);
+                }}
+              >
+                ✕
+              </button>
+            </header>
+            {drawer === "force" ? <ForcePanel /> : <History />}
+          </aside>
+        )}
+        {error && (
+          <button
+            type="button"
+            className="toast"
+            onClick={() => {
+              setError(null);
+            }}
+          >
+            ⛔ {error}
+          </button>
+        )}
+      </div>
+    </GameContext>
+  );
+}
+
+function ScreenPanel({
+  screen,
+  live,
+  onExit,
+}: {
+  screen: RoundScreen | "end";
+  live: boolean;
+  onExit: () => void;
+}) {
+  switch (screen) {
+    case "roundStart":
+      return <RoundStart live={live} />;
+    case "activity":
+      return <Activity live={live} />;
+    case "decisions":
+      return <Decisions live={live} />;
+    case "market":
+      return <Market />;
+    case "recap":
+      return <Recap />;
+    case "career":
+      return <Career />;
+    case "end":
+      return <End onExit={onExit} />;
+  }
+}
+
+/** The action log, newest first. */
+function History() {
+  const { game, state } = useGame();
+  const lines = useMemo(
+    () => game.actions.map((action) => describeAction(action, state)).reverse(),
+    [game, state],
+  );
+  return (
+    <ol className="history" reversed>
+      {lines.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+    </ol>
+  );
+}

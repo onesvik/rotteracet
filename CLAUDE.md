@@ -18,6 +18,7 @@ same PR when a rule changes.
 - `src/content/`: data only (stocks, arcs, businesses, statuses, texts).
 - `src/storage/`: Dexie saves (profiles, games) and `GameSession`, which applies, saves
   and broadcasts each GM action. Tests use `fake-indexeddb`.
+- `src/ui/`: formatting and small components shared by the windows.
 - `src/gm/`, `src/tv/`, `src/dev/`: the windows, routed by hash (`#/gm`, `#/tv`, `#/dev`)
   because GitHub Pages has no SPA fallback.
 - `sim/`: bot simulation for balancing.

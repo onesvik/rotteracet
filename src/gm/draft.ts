@@ -1,0 +1,123 @@
+import { companyNames, roundPresets } from "../content/rounds";
+import { rng, type ArcId, type GameConfig, type RoundConfig, type Ticker } from "../engine";
+import type { Profile } from "../storage";
+
+export interface DraftCompany {
+  id: string;
+  name: string;
+  members: string[];
+}
+
+/** The setup form before it becomes a game config. */
+export interface SetupDraft {
+  name: string;
+  /** Chosen profile ids, in seating order. */
+  playerIds: string[];
+  companies: DraftCompany[];
+  rounds: RoundConfig[];
+  startingCash: number;
+  arcs: Partial<Record<Ticker, ArcId>>;
+}
+
+export function emptyDraft(): SetupDraft {
+  const preset = roundPresets[0];
+  return {
+    name: "",
+    playerIds: [],
+    companies: [0, 1].map((i) => ({
+      id: `c${i + 1}`,
+      name: companyNames[i] ?? `Company ${i + 1}`,
+      members: [],
+    })),
+    rounds: preset ? preset.rounds() : [{ type: "standard" }],
+    startingCash: 10_000,
+    arcs: {},
+  };
+}
+
+export function togglePlayer(draft: SetupDraft, playerId: string): SetupDraft {
+  if (draft.playerIds.includes(playerId)) {
+    return {
+      ...draft,
+      playerIds: draft.playerIds.filter((id) => id !== playerId),
+      companies: draft.companies.map((c) => ({
+        ...c,
+        members: c.members.filter((id) => id !== playerId),
+      })),
+    };
+  }
+  // A new player joins the smallest company, so the teams stay even.
+  const smallest = [...draft.companies].sort((a, b) => a.members.length - b.members.length)[0];
+  return {
+    ...draft,
+    playerIds: [...draft.playerIds, playerId],
+    companies: draft.companies.map((c) =>
+      c === smallest ? { ...c, members: [...c.members, playerId] } : c,
+    ),
+  };
+}
+
+export function setCompanyCount(draft: SetupDraft, count: number): SetupDraft {
+  const companies = Array.from({ length: count }, (_, i) => {
+    const existing = draft.companies[i];
+    return existing
+      ? { ...existing, members: [] as string[] }
+      : { id: `c${i + 1}`, name: companyNames[i] ?? `Company ${i + 1}`, members: [] };
+  });
+  // Re-deal everyone in seating order.
+  draft.playerIds.forEach((id, i) => companies[i % count]?.members.push(id));
+  return { ...draft, companies };
+}
+
+/** Deals the players into the companies at random, as evenly as possible. */
+export function shuffleCompanies(draft: SetupDraft, seed: string): SetupDraft {
+  const order = rng(seed, "teams").shuffle(draft.playerIds);
+  const companies = draft.companies.map((c) => ({ ...c, members: [] as string[] }));
+  order.forEach((id, i) => companies[i % companies.length]?.members.push(id));
+  return { ...draft, companies };
+}
+
+export function movePlayer(draft: SetupDraft, playerId: string, companyId: string): SetupDraft {
+  return {
+    ...draft,
+    companies: draft.companies.map((c) => {
+      const members = c.members.filter((id) => id !== playerId);
+      return { ...c, members: c.id === companyId ? [...members, playerId] : members };
+    }),
+  };
+}
+
+/** Why the game cannot start yet. Empty when it can. */
+export function draftProblems(draft: SetupDraft): string[] {
+  const problems: string[] = [];
+  if (draft.playerIds.length < 2) problems.push("Pick at least 2 players");
+  if (draft.rounds.length < 1) problems.push("Plan at least 1 round");
+  if (!Number.isInteger(draft.startingCash) || draft.startingCash < 0) {
+    problems.push("Starting cash must be a whole number");
+  }
+  for (const c of draft.companies) {
+    if (!c.name.trim()) problems.push("Every company needs a name");
+    if (c.members.length === 0) problems.push(`${c.name || "A company"} has no players`);
+  }
+  const placed = new Set(draft.companies.flatMap((c) => c.members));
+  if (draft.playerIds.some((id) => !placed.has(id))) problems.push("Put every player in a company");
+  return problems;
+}
+
+export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+  return {
+    players: draft.playerIds.map((id) => {
+      const profile = byId.get(id);
+      if (!profile) throw new Error(`Unknown profile ${id}`);
+      return { id, name: profile.name, avatar: profile.avatar };
+    }),
+    companies: draft.companies.map((c) => ({ ...c, name: c.name.trim() })),
+    rounds: draft.rounds.map((r) => ({
+      type: r.type,
+      ...(r.activity?.trim() ? { activity: r.activity.trim() } : {}),
+    })),
+    startingCash: draft.startingCash,
+    ...(Object.keys(draft.arcs).length > 0 ? { arcs: draft.arcs } : {}),
+  };
+}

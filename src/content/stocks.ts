@@ -1,4 +1,4 @@
-import type { Ticker } from "../engine/types";
+import type { ArcId, Ticker } from "../engine/types";
 
 export interface StockInfo {
   emoji: string;
@@ -94,4 +94,13 @@ export const stocks: Record<Ticker, StockInfo> = {
       down: ["Nobody has mentioned DogeKroner for a week.", "A dog was seen looking worried."],
     },
   },
+};
+
+export const arcLabels: Record<ArcId, string> = {
+  steadyClimb: "Steady climb",
+  slowDecline: "Slow decline",
+  pumpAndDump: "Pump and dump",
+  crashAndComeback: "Crash and comeback",
+  lateMoon: "Late moon",
+  sideways: "Sideways",
 };
