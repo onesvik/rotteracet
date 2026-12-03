@@ -32,7 +32,11 @@ The GM configures each game:
 - **Activities**: optionally the activity per round in the planner (free text, e.g.
   "Beer pong"). The GM can change it during the round.
 
+- **Starting cash**: the same amount for everyone (default $10,000).
+- **Stock arcs**: an arc per stock, picked by the GM or at random (see [Stocks](#stocks)).
+
 Everyone starts at lvl 1 with no role. No company has a CEO at the start.
+All money is in dollars ($), whole numbers only.
 
 ## Round flow
 
@@ -42,7 +46,7 @@ on the TV, talk among themselves, and tell the GM what they do.
 
 | # | Screen | TV shows | GM does |
 |---|---|---|---|
-| 1 | Round start | Round number, round type banner, news headlines, stock rumours | Next |
+| 1 | Round start | Round number, round type banner, newspaper with headlines and stock rumours | See upcoming stock moves, nudge a stock, next |
 | 2 | Activity | Activity name, then a podium with placings | Pick or type the activity, choose per player or per company, enter placings (ties allowed), or skip |
 | 3 | Decisions | Options board by role, prices, each player's cash and holdings | Enter actions (see [Options board](#options-board)), run votes, firings and offers |
 | 4 | Market | Price charts with holders, side business outcomes (see [Market screen](#market-screen)) | Next, skip animation |
@@ -95,9 +99,9 @@ vote by show of hands, the GM enters each member's vote.
 
 ```
 ROUND 6 — BOARD MEETING        Decisions
-Everyone:   buy/sell stocks · buy side business · change lifestyle · rehab (-20k)
-CEO:        split bonus pool (50k) · invest treasury
-Employees:  call no-confidence vote (costs 5k, once per company per game)
+Everyone:   buy/sell stocks · buy side business · change lifestyle · rehab (−$20k)
+CEO:        split bonus pool ($50k) · invest treasury
+Employees:  call no-confidence vote (costs $5k, once per company per game)
 ```
 
 ## Companies
@@ -152,7 +156,7 @@ Employees:  call no-confidence vote (costs 5k, once per company per game)
 
 Level is the income engine, not wealth. It affects only:
 
-1. **Salary**: steep curve, e.g. lvl 1 = 0, lvl 10 = 5k, lvl 50 = 40k, lvl 100 = 200k per round.
+1. **Salary**: steep curve, e.g. lvl 1 = 0, lvl 10 = $5k, lvl 50 = $40k, lvl 100 = $200k per round.
 2. **Role eligibility**: CEO needs lvl 30+, C-suite lvl 20+.
 3. **Market value**: severance and minimum poaching offers scale with level.
 
@@ -167,8 +171,7 @@ round 2–3 of a 10-round game.
 - **Lifestyle**: studio, apartment or penthouse. Sets rent and food per round. Higher
   tiers cost more and give small perks (to be decided in balancing).
 - **Statuses**: addictions and other conditions from the wheel (see [Wheel](#wheel)).
-- **Stocks**: 4–6 fictional tickers with different volatility (safe index, tech, meme
-  stock, crypto). Prices move every round.
+- **Stocks**: 6 fictional companies with different risk (see [Stocks](#stocks)).
 - **Side businesses**: bought for a fixed upfront price. Each one rolls every round,
   independently per owner, with three outcomes:
   - 💰 **Income**: pays out this round.
@@ -194,6 +197,68 @@ round 2–3 of a 10-round game.
   | 🏠 Airbnb | A squatter took over the house. You felt nice and gave it to him. · A guest threw a 300-person party; the house is gone. · The landlord found out you were subletting. |
   | 📦 Dropshipping | A Chinese hacker hacked your website and stole your customers' sensitive data. · 2,000 fidget spinners stuck in customs forever. · A customer got a brick instead of an iPhone and went viral. |
 - **Debt**: a player who cannot pay living costs goes into debt with interest.
+
+## Stocks
+
+Each stock is a fictional company with a ticker, a one-line description of who runs it
+and what it does, and a volatility. The description shows when buying and on the market
+screen. First draft:
+
+| Ticker | Company | Who runs it, what it does | Risk |
+|---|---|---|---|
+| 🏦 BRNG | Boring Bank | Arne, 61, has never taken a sick day. Lends money to people who already have money. | Low |
+| 🐟 LAKS | Salmon & Sons | A family that has not seen a live salmon since 1998. Farms salmon. | Medium |
+| 🛢️ OILY | North Sea Oil | Kjell-Ove, owns four boats and no shoes. Pumps oil. | Medium |
+| 🤖 GPTX | PromptCorp | A 22-year-old dropout who says "AGI by Friday". Sells an AI that writes LinkedIn posts. | High |
+| 🪿 GOOS | Goose Holdings | An anonymous Discord user called goose_king. Sells pictures of geese. | Very high |
+| 🪙 DOGK | DogeKroner | Nobody. It is a coin. | Extreme |
+
+**How prices move: arc plus noise**
+
+- Every stock follows an **arc** for the whole game: a predefined path such as steady
+  climb, slow decline, pump and dump, crash and comeback, or late moon. Arcs are defined as
+  keyframes over the game's progress (0–100%), so they fit any number of rounds.
+- Each round the price is the arc's value for that round, plus seeded noise within a band
+  set by the stock's volatility. The arc decides the story; the noise keeps it unpredictable.
+- At setup the GM picks an arc per stock, or lets the game pick at random. Players do not
+  see the arcs.
+- Round types push the whole market: bull market up, recession down.
+
+**Rumours**
+
+The newspaper on the round start screen prints 1–3 rumours about next move, generated
+from the arc and the noise. A rumour is right most of the time (e.g. 70%), so reading the
+paper pays off but can still burn you. Example: "Insiders say goose_king has been
+selling the geese."
+
+**GM say**
+
+On the round start screen the GM sees each stock's coming move and can nudge one for
+this round: boom, crash or flat. A nudge is an action in the log like any other, so undo
+and replay still work. The TV never shows nudges.
+
+## Secret baby
+
+A scandal that can only hit a CEO.
+
+- Checked on the round start screen. The chance starts low (e.g. 3%) and rises each round
+  it does not happen (e.g. +3%), and resets after it does. At most once per player per game.
+- It shows **only on the GM screen**. The GM tells the CEO quietly, and the CEO chooses:
+
+**Hush money 🤫**
+- Pay a lump sum scaled by salary (e.g. 3× salary). Nothing shows on the TV.
+- On the next round start the newspaper exposes it with a 🗞️ SCANDAL headline.
+- From then on the company's revenue is cut (e.g. −30%) every round until that player is
+  no longer CEO (voted out, fired or quits).
+
+**Raise the child 🍼**
+- The TV announces it at once: "{player} is now a parent." The player gets the 👶 status.
+- Personal salary −20% for the rest of the game, shown as a 🍼 step in the recap.
+- Company revenue −10% while that player is CEO, because they leave early for
+  kindergarten. The salary cut stays if they lose the CEO role; the company cut does not.
+
+Hush money is cheap now and dangerous later; raising the child is a permanent personal
+cost and a small company cost. Balancing makes them about equally bad.
 
 ## Wheel
 
@@ -388,7 +453,9 @@ bots playing many games in the engine:
 - Living costs per lifestyle tier, status costs, treatment prices.
 - Wheel odds per trigger severity, and the pity rule.
 - Slot machine stake and payout table (expected value below zero, jackpot rare).
-- Stock volatility, side business prices, income and failure odds per type.
+- Stock volatility bands, arc shapes, rumour accuracy.
+- Side business prices, income and failure odds per type.
+- Secret baby odds, hush money size, salary and revenue cuts.
 - Vote cost, severance, minimum poaching offer, pension rate.
 
 Targets: first CEO around round 2–3 of 10, no player bankrupt by round 3, and the leader
