@@ -277,6 +277,7 @@ export type LedgerKind =
   | "status"
   | "slots"
   | "interest"
+  | "tax"
   | "wheel"
   | "correction"
   | "stockTrade"

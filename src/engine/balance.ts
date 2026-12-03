@@ -121,6 +121,13 @@ export interface Balance {
     scandalRevenueCut: number;
     parentRevenueCut: number;
   };
+  taxes: {
+    /** Marginal income tax: [from amount, rate] per round, on salary and bonus. */
+    income: [number, number][];
+    /** Net worth above this pays the wealth tax every round. */
+    wealthThreshold: number;
+    wealthRate: number;
+  };
   pensionPerLevel: number;
 }
 
@@ -283,6 +290,16 @@ export const defaultBalance: Balance = {
     hushSalaries: 3,
     scandalRevenueCut: 0.3,
     parentRevenueCut: 0.1,
+  },
+  taxes: {
+    income: [
+      [0, 0],
+      [10_000, 0.25],
+      [40_000, 0.4],
+      [100_000, 0.55],
+    ],
+    wealthThreshold: 250_000,
+    wealthRate: 0.01,
   },
   pensionPerLevel: 1_000,
 };

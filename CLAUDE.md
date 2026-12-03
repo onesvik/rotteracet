@@ -26,6 +26,6 @@ same PR when a rule changes.
 - Game texts use the player's name, never pronouns.
 - Push only as the `onesvik` GitHub account (repo-local credential helper). For `gh`, use
   `GH_TOKEN=$(gh auth token --user onesvik) gh ...`.
-- Work on a branch and open a PR into `main`; Oliver merges. `main` deploys to
+- Work on a branch, open a PR into `main`, and merge it (squash) once CI is green. `main` deploys to
   https://onesvik.github.io/rotteracet.
 - `pnpm-workspace.yaml` only installs versions that are at least a week old.
