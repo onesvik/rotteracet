@@ -12,7 +12,7 @@ import {
 } from "./queries";
 import { writeRumours } from "./market";
 import type { State, Ticker } from "./types";
-import { applySlot, cure, giveStatus, resolveSpin } from "./wheel";
+import { applySlot, cure, giveStatus, resolveSpin, wheelWithSlot } from "./wheel";
 import { rng } from "./rng";
 import { slots } from "../content/wheel";
 
@@ -63,9 +63,10 @@ export function reduce(state: State, action: Action): void {
       return;
 
     case "spin": {
-      const [spin, ...rest] = state.pendingSpins;
-      state.pendingSpins = rest;
-      if (spin) resolveSpin(state, spin);
+      // Every waiting spin at once, in order; the TV stacks them as rows.
+      for (let spin = state.pendingSpins.shift(); spin; spin = state.pendingSpins.shift()) {
+        resolveSpin(state, spin);
+      }
       return;
     }
 
@@ -172,7 +173,10 @@ export function reduce(state: State, action: Action): void {
       return;
     case "forceSpin":
       for (const id of action.playerIds) {
-        state.pendingSpins.push({ playerId: id, trigger: { kind: "gm", text: null } });
+        state.pendingSpins.push({
+          playerId: id,
+          trigger: { kind: "gm", text: null, wheel: action.wheel },
+        });
       }
       return;
     case "forceSlot":
@@ -257,10 +261,12 @@ function forceStatus(
   const n = state.moments.filter((m) => m.kind === "spin" && m.round === state.round).length;
   const r = rng(state.seed, "force", state.round, playerId, n);
   applySlot(state, playerId, status, r.next());
+  const wheel = wheelWithSlot(state, status);
   state.moments.push({
     kind: "spin",
     playerId,
-    trigger: { kind: "gm", text: trigger },
+    trigger: { kind: "gm", text: trigger, wheel },
+    wheel,
     slot: status,
     habit: r.pick(slots[status].habits),
     immune: false,

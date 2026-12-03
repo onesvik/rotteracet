@@ -8,6 +8,7 @@ import type {
   StatusId,
   Ticker,
   Tier,
+  WheelId,
 } from "./types";
 
 /** An amount that grows with salary: base + salaryShare × salary. */
@@ -82,6 +83,8 @@ export interface Balance {
     arcs: Record<ArcId, [number, number][]>;
     nudge: number;
     crashSpin: number;
+    /** A rise this big (0.4 = +40%) spins the success wheel for every holder. */
+    boomSpin: number;
     rumourAccuracy: number;
     rumoursMin: number;
     rumoursMax: number;
@@ -93,7 +96,8 @@ export interface Balance {
   businessResale: number;
   cSuiteBusinessDiscount: number;
   wheel: {
-    weights: Record<SlotId, number>;
+    /** Each wheel's slots and their odds. A slot not listed is not on that wheel. */
+    weights: Record<WheelId, Partial<Record<SlotId, number>>>;
     /** Multiplier on bad slots by trigger severity. */
     severity: [number, number, number];
     /** Bad slots × this when the player already has 2+ statuses. */
@@ -245,6 +249,7 @@ export const defaultBalance: Balance = {
     },
     nudge: 0.45,
     crashSpin: 0.4,
+    boomSpin: 0.6,
     rumourAccuracy: 0.7,
     rumoursMin: 1,
     rumoursMax: 3,
@@ -258,18 +263,23 @@ export const defaultBalance: Balance = {
   cSuiteBusinessDiscount: 0.2,
   wheel: {
     weights: {
-      alcoholic: 10,
-      gambler: 8,
-      lifestyleInflation: 6,
-      sugarBaby: 6,
-      cryptoBro: 6,
-      burnout: 8,
-      doomscroller: 6,
-      touchedGrass: 30,
-      therapy: 8,
-      gym: 8,
-      viral: 6,
-      lottery: 2,
+      failure: {
+        alcoholic: 14,
+        gambler: 12,
+        doomscroller: 10,
+        touchedGrass: 24,
+        therapy: 8,
+        gym: 8,
+        viral: 6,
+        lottery: 2,
+      },
+      success: {
+        humble: 50,
+        lifestyleInflation: 12,
+        sugarBaby: 8,
+        cryptoBro: 10,
+        burnout: 10,
+      },
     },
     severity: [1, 1.5, 2],
     pity: 0.5,

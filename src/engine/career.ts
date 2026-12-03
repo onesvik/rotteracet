@@ -70,6 +70,7 @@ export function resolveCareer(state: State): void {
           round: state.round,
           screen: state.screen,
         });
+        state.pendingSpins.push({ playerId: ceo.id, trigger: { kind: "newCeo" } });
       }
     }
 
@@ -80,14 +81,16 @@ export function resolveCareer(state: State): void {
       const next = candidates.shift();
       if (!next) break;
       company.cSuiteIds.push(next.id);
+      const title = cSuiteTitle(state, company.cSuiteIds.length - 1);
       state.moments.push({
         kind: "newCSuite",
         companyId: company.id,
         playerId: next.id,
-        title: cSuiteTitle(state, company.cSuiteIds.length - 1),
+        title,
         round: state.round,
         screen: state.screen,
       });
+      state.pendingSpins.push({ playerId: next.id, trigger: { kind: "newCSuite", title } });
     }
   }
 }

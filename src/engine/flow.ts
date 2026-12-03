@@ -10,6 +10,7 @@ import {
   currentRecord,
   currentType,
   equityValue,
+  getCompany,
   getPlayer,
   holdingsValue,
   members,
@@ -301,10 +302,21 @@ export function recordActivity(
     });
   }
 
+  const first = Math.min(...places.values());
   const last = Math.max(...places.values());
-  if (last > Math.min(...places.values())) {
+  if (last > first) {
     for (const [id, place] of places) {
       if (place === last) state.pendingSpins.push({ playerId: id, trigger: { kind: "lastPlace" } });
+    }
+    // Winning spins the success wheel. A winning company spins only its CEO.
+    const winners =
+      mode === "player"
+        ? [...places].filter(([, place]) => place === first).map(([id]) => id)
+        : Object.entries(placings)
+            .filter(([, place]) => place === first)
+            .flatMap(([companyId]) => getCompany(state, companyId).ceoId ?? []);
+    for (const id of winners) {
+      state.pendingSpins.push({ playerId: id, trigger: { kind: "firstPlace" } });
     }
   }
 }

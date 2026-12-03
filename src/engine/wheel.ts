@@ -1,8 +1,8 @@
 import { slots } from "../content/wheel";
 import { addCash, getPlayer, isUnderdog } from "./queries";
 import { rng } from "./rng";
-import type { PendingSpin, SlotId, State, StatusId, Trigger } from "./types";
-import { SLOTS } from "./types";
+import type { PendingSpin, SlotId, State, StatusId, Trigger, WheelId } from "./types";
+import { WHEELS } from "./types";
 
 /** Statuses the wheel and treatment deal with. Gym and parent are not cured. */
 export const CURABLE: readonly StatusId[] = [
@@ -15,18 +15,53 @@ export const CURABLE: readonly StatusId[] = [
   "doomscroller",
 ];
 
-/** 0 minor, 1 medium, 2 major. Bigger disasters push the odds toward bad slots. */
+export function wheelOf(trigger: Trigger): WheelId {
+  switch (trigger.kind) {
+    case "lastPlace":
+    case "fired":
+    case "votedOut":
+    case "stockCrash":
+    case "bankrupt":
+    case "broke":
+      return "failure";
+    case "firstPlace":
+    case "newCeo":
+    case "newCSuite":
+    case "stockBoom":
+      return "success";
+    case "gm":
+      return trigger.wheel;
+  }
+}
+
+/** The wheel a slot is on, for statuses the GM gives without a spin. */
+export function wheelWithSlot(state: State, slot: SlotId): WheelId {
+  return WHEELS.find((w) => slot in state.balance.wheel.weights[w]) ?? "failure";
+}
+
+/** Each wheel's "nothing happens" slot, where an immune player lands. */
+const NEUTRAL: Record<WheelId, SlotId> = { failure: "touchedGrass", success: "humble" };
+
+/**
+ * 0 minor, 1 medium, 2 major. Bigger disasters, and bigger successes, push the odds
+ * toward bad slots.
+ */
 export function severity(trigger: Trigger): 0 | 1 | 2 {
   switch (trigger.kind) {
     case "lastPlace":
+    case "firstPlace":
       return 0;
     case "fired":
     case "votedOut":
+    case "newCeo":
       return 2;
     case "stockCrash":
       return trigger.drop >= 0.5 ? 2 : 1;
+    case "stockBoom":
+      return trigger.rise >= 1 ? 2 : 1;
     case "bankrupt":
     case "broke":
+    case "newCSuite":
     case "gm":
       return 1;
   }
@@ -41,8 +76,9 @@ export function slotWeights(
   const p = getPlayer(state, playerId);
   const statusCount = CURABLE.filter((s) => p.statuses[s]).length;
   const underdog = isUnderdog(state, playerId);
-  return SLOTS.map((slot) => {
-    let weight = wheel.weights[slot];
+  const weights = Object.entries(wheel.weights[wheelOf(trigger)]) as [SlotId, number][];
+  return weights.map(([slot, base]) => {
+    let weight = base;
     const kind = slots[slot].kind;
     if (kind === "bad") {
       weight *= wheel.severity[severity(trigger)];
@@ -65,17 +101,19 @@ export function resolveSpin(state: State, spin: PendingSpin): void {
   const r = rng(state.seed, "wheel", state.round, p.id, spinCount(state, p.id));
   const forced = state.forcedSlots[p.id];
   delete state.forcedSlots[p.id];
+  const wheel = wheelOf(spin.trigger);
   let slot = forced ?? r.weighted(slotWeights(state, p.id, spin.trigger));
   const immune = p.immune;
   if (immune) {
     p.immune = false;
-    if (slots[slot].kind === "bad" && !forced) slot = "touchedGrass";
+    if (slots[slot].kind === "bad" && !forced) slot = NEUTRAL[wheel];
   }
   const amount = applySlot(state, p.id, slot, r.next());
   state.moments.push({
     kind: "spin",
     playerId: p.id,
     trigger: spin.trigger,
+    wheel,
     slot,
     habit: r.pick(slots[slot].habits),
     immune,
@@ -91,6 +129,7 @@ export function applySlot(state: State, playerId: string, slot: SlotId, roll: nu
   const { wheel } = state.balance;
   switch (slot) {
     case "touchedGrass":
+    case "humble":
       return 0;
     case "therapy": {
       const curable = CURABLE.filter((s) => p.statuses[s]);

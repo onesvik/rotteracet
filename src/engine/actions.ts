@@ -1,4 +1,13 @@
-import type { BusinessType, Lifestyle, Nudge, RoundType, SlotId, StatusId, Ticker } from "./types";
+import type {
+  BusinessType,
+  Lifestyle,
+  Nudge,
+  RoundType,
+  SlotId,
+  StatusId,
+  Ticker,
+  WheelId,
+} from "./types";
 
 export interface TrophyAward {
   name: string;
@@ -28,7 +37,7 @@ export type Action =
     }
   | { type: "skipActivity" }
   | ({ type: "awardTrophy" } & TrophyAward)
-  // Wheel: resolves the first pending spin
+  // Wheel: resolves every pending spin
   | { type: "spin" }
   // Decisions: per player
   | { type: "markDone"; playerId: string; done: boolean }
@@ -50,7 +59,7 @@ export type Action =
   | { type: "offer"; companyId: string; playerId: string; signOn: number; accepted: boolean }
   // GM powers
   | { type: "forceStatus"; playerIds: string[]; status: StatusId; trigger: string | null }
-  | { type: "forceSpin"; playerIds: string[] }
+  | { type: "forceSpin"; playerIds: string[]; wheel: WheelId }
   | { type: "forceSlot"; playerId: string; slot: SlotId }
   | { type: "forceBaby"; playerId: string }
   | { type: "forceBankrupt"; businessId: string; reason: string | null }

@@ -152,6 +152,7 @@ export function closeVote(state: State): void {
     });
   }
   state.pendingSpins.push({ playerId: ousted.id, trigger: { kind: "votedOut" } });
+  if (next) state.pendingSpins.push({ playerId: next.id, trigger: { kind: "newCeo" } });
 }
 
 export function babyChoice(state: State, playerId: string, choice: "hush" | "raise"): void {

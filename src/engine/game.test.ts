@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action } from "./actions";
 import { nextAutoAction } from "./autoplay";
+import { defaultBalance } from "./balance";
 import { demoConfig } from "./demo";
 import { babyChance } from "./flow";
 import { act, apply, newGame, replay, undo } from "./game";
@@ -91,7 +92,7 @@ describe("flow", () => {
     expect(check(skipped.state, { type: "advance" })).toBeNull();
   });
 
-  it("makes last place spin before moving on", () => {
+  it("spins last place on the failure wheel and first place on the success wheel", () => {
     const { game, state } = playUntil(start(), at(0, "activity"));
     const placed = run(game, state, {
       type: "recordActivity",
@@ -100,11 +101,32 @@ describe("flow", () => {
     });
     expect(placed.state.pendingSpins).toEqual([
       { playerId: "sara", trigger: { kind: "lastPlace" } },
+      { playerId: "kari", trigger: { kind: "firstPlace" } },
     ]);
     expect(availableActions(placed.state).canAdvance).toBe(false);
     const spun = run(placed.game, placed.state, { type: "spin" });
-    expect(spun.state.moments.at(-1)?.kind).toBe("spin");
+    const spins = spun.state.moments.filter((m) => m.kind === "spin");
+    expect(spins.map((m) => [m.playerId, m.wheel])).toEqual([
+      ["sara", "failure"],
+      ["kari", "success"],
+    ]);
     expect(availableActions(spun.state).canAdvance).toBe(true);
+  });
+
+  it("spins only the CEO of a winning company", () => {
+    const { game, state } = playUntil(
+      start(),
+      (s) => s.screen === "activity" && Object.values(s.companies).every((c) => c.ceoId !== null),
+    );
+    const [winner, loser] = Object.values(state.companies);
+    if (!winner?.ceoId || !loser) throw new Error("Need two companies with CEOs");
+    const placed = run(game, state, {
+      type: "recordActivity",
+      mode: "company",
+      placings: { [winner.id]: 1, [loser.id]: 2 },
+    });
+    const successSpins = placed.state.pendingSpins.filter((s) => s.trigger.kind === "firstPlace");
+    expect(successSpins).toEqual([{ playerId: winner.ceoId, trigger: { kind: "firstPlace" } }]);
   });
 
   it("pays placing prizes as trophies", () => {
@@ -176,6 +198,24 @@ describe("market", () => {
     expect(stocks?.entries[0]?.amount).toBeLessThan(0);
   });
 
+  it("spins the success wheel for holders when a stock booms", () => {
+    const balance = structuredClone(defaultBalance);
+    balance.stocks.boomSpin = 0.4;
+    const game0 = newGame(demoConfig(), "test", balance);
+    const { game, state } = playUntil({ game: game0, state: replay(game0) }, at(0, "decisions"));
+    const bought = run(
+      game,
+      state,
+      { type: "buyStock", playerId: "kari", ticker: "GOOS", amount: 5_000 },
+      { type: "nudge", ticker: "GOOS", nudge: "boom" },
+      { type: "advance" },
+    );
+    expect(bought.state.pendingSpins).toContainEqual({
+      playerId: "kari",
+      trigger: { kind: "stockBoom", ticker: "GOOS", rise: expect.closeTo(0.45, 2) as number },
+    });
+  });
+
   it("bankrupts a forced business with a reason", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const bought = run(
@@ -205,10 +245,39 @@ describe("wheel", () => {
       game,
       state,
       { type: "forceSlot", playerId: "per", slot: "gambler" },
-      { type: "forceSpin", playerIds: ["per"] },
+      { type: "forceSpin", playerIds: ["per"], wheel: "failure" },
       { type: "spin" },
     );
     expect(forced.state.players.per?.statuses.gambler?.level).toBe(1);
+  });
+
+  it("lands only on the success wheel's slots after a success", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const success = Object.keys(state.balance.wheel.weights.success);
+    let current = { game, state };
+    for (let i = 0; i < 20; i++) {
+      current = run(current.game, current.state, {
+        type: "forceSpin",
+        playerIds: ["per"],
+        wheel: "success",
+      });
+      current = run(current.game, current.state, { type: "spin" });
+    }
+    const landed = current.state.moments.flatMap((m) =>
+      m.kind === "spin" && m.trigger.kind === "gm" ? [m.slot] : [],
+    );
+    expect(landed).toHaveLength(20);
+    for (const slot of landed) expect(success).toContain(slot);
+  });
+
+  it("spins a new CEO on the success wheel", () => {
+    const { state } = playUntil(start());
+    const newCeos = state.moments.filter((m) => m.kind === "newCeo").map((m) => m.playerId);
+    const ceoSpins = state.moments.flatMap((m) =>
+      m.kind === "spin" && m.trigger.kind === "newCeo" ? [m.playerId] : [],
+    );
+    expect(newCeos.length).toBeGreaterThan(0);
+    expect(ceoSpins).toEqual(newCeos);
   });
 
   it("charges a status from the next round, not the one it was gained in", () => {

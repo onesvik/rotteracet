@@ -67,6 +67,8 @@ export function writeRumours(state: State): Rumour[] {
 export function resolveMarket(state: State): void {
   const record = currentRecord(state);
   record.moves = {};
+  // A player's biggest rise this round; one boom spin each, however many stocks boom.
+  const booms = new Map<string, { ticker: Ticker; rise: number }>();
   for (const ticker of TICKERS) {
     const from = price(state, ticker);
     const to = nextPrice(state, ticker);
@@ -78,14 +80,21 @@ export function resolveMarket(state: State): void {
       const shares = p.holdings[ticker] ?? 0;
       if (shares <= 0) continue;
       deltas[p.id] = Math.round(shares * (to - from));
-      if (to / from - 1 <= -state.balance.stocks.crashSpin) {
+      const change = to / from - 1;
+      if (change <= -state.balance.stocks.crashSpin) {
         state.pendingSpins.push({
           playerId: p.id,
-          trigger: { kind: "stockCrash", ticker, drop: 1 - to / from },
+          trigger: { kind: "stockCrash", ticker, drop: -change },
         });
+      } else if (change >= state.balance.stocks.boomSpin) {
+        const best = booms.get(p.id);
+        if (!best || change > best.rise) booms.set(p.id, { ticker, rise: change });
       }
     }
     record.holderDeltas[ticker] = deltas;
+  }
+  for (const [playerId, boom] of booms) {
+    state.pendingSpins.push({ playerId, trigger: { kind: "stockBoom", ...boom } });
   }
   state.nudges = {};
 

@@ -35,6 +35,8 @@ export interface GameStats {
   levels: number[];
   netWorths: number[];
   spins: number;
+  /** Screens with a wheel reel; spins on one screen stack into one reel. */
+  reels: number;
   spinsByTrigger: Record<string, number>;
   /** Did a CEO (at the end) win? */
   ceoWon: boolean;
@@ -156,6 +158,8 @@ export function simulateGame(seed: string, balance: Balance = defaultBalance): G
     levels: players.map((p) => p.level),
     netWorths: board.map((s) => s.netWorth),
     spins: moments.filter((m) => m.kind === "spin").length,
+    reels: new Set(moments.flatMap((m) => (m.kind === "spin" ? [`${m.round}/${m.screen}`] : [])))
+      .size,
     spinsByTrigger: moments.reduce<Record<string, number>>((acc, m) => {
       if (m.kind === "spin") acc[m.trigger.kind] = (acc[m.trigger.kind] ?? 0) + 1;
       return acc;

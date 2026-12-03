@@ -67,6 +67,7 @@ export const SLOTS = [
   "burnout",
   "doomscroller",
   "touchedGrass",
+  "humble",
   "therapy",
   "gym",
   "viral",
@@ -75,14 +76,25 @@ export const SLOTS = [
 export type SlotId = (typeof SLOTS)[number];
 export type SlotKind = "bad" | "neutral" | "good";
 
+/** The failure wheel spins after bad events, the success wheel after good ones. */
+export const WHEELS = ["failure", "success"] as const;
+export type WheelId = (typeof WHEELS)[number];
+
 export type Trigger =
+  // Failure wheel
   | { kind: "lastPlace" }
   | { kind: "fired"; by: string }
   | { kind: "votedOut" }
   | { kind: "stockCrash"; ticker: Ticker; drop: number }
   | { kind: "bankrupt"; business: BusinessType }
   | { kind: "broke" }
-  | { kind: "gm"; text: string | null };
+  // Success wheel
+  | { kind: "firstPlace" }
+  | { kind: "newCeo" }
+  | { kind: "newCSuite"; title: string }
+  | { kind: "stockBoom"; ticker: Ticker; rise: number }
+  // Either, from the force panel
+  | { kind: "gm"; text: string | null; wheel: WheelId };
 
 // ---------------------------------------------------------------------------
 // Config: what the GM sets up before the game starts.
@@ -301,6 +313,7 @@ type MomentBody =
       kind: "spin";
       playerId: string;
       trigger: Trigger;
+      wheel: WheelId;
       slot: SlotId;
       habit: string;
       immune: boolean;

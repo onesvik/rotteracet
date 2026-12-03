@@ -282,45 +282,73 @@ cost and a small company cost. Balancing makes them about equally bad.
 
 ## Wheel
 
-The wheel is one feature that can be triggered from any screen. When a bad event
-happens, the spin plays right there as an overlay on the TV: the GM presses spin, the
-wheel lands, the status story shows, and the screen continues. The result is decided by
-the seeded random generator; the animation only reveals it. The screen cannot move on
-while a spin is waiting.
+There are two wheels. The **failure wheel** spins after bad events; the **success wheel**
+spins after good ones, because success comes with its own vices. Either can be triggered
+from any screen: the spin plays right there as an overlay on the TV, the GM presses spin,
+the reel stops, the status story shows, and the screen continues. The result is decided
+by the seeded random generator; the animation only reveals it. The screen cannot move on
+while a spin is waiting. The secret baby is not on a wheel: it stays a hidden roll (see
+[Secret baby](#secret-baby)).
 
 **Triggers** and where the spin happens
 
-| Trigger                                            | Screen                            |
-| -------------------------------------------------- | --------------------------------- |
-| Last place in the activity                         | Activity, after the podium        |
-| Fired, or voted out as CEO                         | Decisions, right after it happens |
-| A stock they own drops more than ~40% in one round | Market, on that stock's panel     |
-| A side business goes bankrupt                      | Market, after the explosion       |
-| Goes into debt                                     | Recap, after the costs            |
+| Wheel   | Trigger                                            | Screen                            |
+| ------- | -------------------------------------------------- | --------------------------------- |
+| Failure | Last place in the activity                         | Activity, after the podium        |
+| Failure | Fired, or voted out as CEO                         | Decisions, right after it happens |
+| Failure | A stock they own drops more than ~40% in one round | Market                            |
+| Failure | A side business goes bankrupt                      | Market, after the explosion       |
+| Failure | Goes into debt                                     | Recap, after the costs            |
+| Success | First place in the activity                        | Activity, after the podium        |
+| Success | Becomes CEO (in career, or by winning a vote)      | Career, or decisions after a vote |
+| Success | Gets a C-suite title                               | Career                            |
+| Success | A stock they own rises more than ~60% in one round | Market                            |
 
-In company placings, every member of the last company spins.
+In company placings, every member of the last company spins the failure wheel, and only
+the CEO of the winning company spins the success wheel. A player whose stocks boom spins
+once, for the biggest rise.
 
 Demotions from losing XP in career do not trigger a spin. Every trigger spins, so one
 player can spin more than once in a round; the pity rule keeps that from spiralling.
-Bigger disasters shift the odds toward worse slots. New statuses start costing money from
-the next round's recap; XP effects count in this round's career screen.
+Bigger disasters, and bigger successes (becoming CEO, a stock doubling), shift the odds
+toward worse slots. New statuses start costing money from the next round's recap; XP
+effects count in this round's career screen.
+
+**The reel**
+
+A spin looks like opening a loot case: a horizontal strip of slot cards races past a
+marker line in the middle, slows down and stops on the result, in about 5–6 seconds.
+
+- All spins waiting on a screen run at once: one row per player, stacked, each with the
+  player's avatar, name and trigger. The rows stop one after another, top to bottom,
+  about 0.6 seconds apart. Up to 6 rows fit; more run in batches of 6. The status stories
+  show under the rows once they have all stopped. One spin action resolves them all.
+- Each card has a background colour for how good the result is, like loot rarity
+  (best first): gold, red, pink, purple, blue, light blue, grey. The colour per slot is in
+  the slot table below.
+- The cards that fly past are drawn with the wheel's real odds, so what the players see
+  matches their chances. The strip is seeded too, so undo and replay show the same strip.
+- A tick sound plays for each card that passes the marker, slowing with the reel, and a
+  sound per colour when it stops. Sounds are made in code (Web Audio), no files.
+- Our own look; nothing taken from any game's art, sounds or name.
 
 **Slots**
 
-| Kind    | Slot                   | Effect                                                                                                         |
-| ------- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Bad     | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed amount plus a share of salary.                                               |
-| Bad     | 🎰 Gambling addict     | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win.   |
-| Bad     | 💳 Lifestyle inflation | Living costs go up by a share of salary every round.                                                           |
-| Bad     | 💅 Sugar baby          | Costs a fixed amount plus a share of salary every round. Breaking up costs a year (12 rounds) of living costs. |
-| Bad     | 🪙 Crypto bro          | Must put a % of salary into crypto every round.                                                                |
-| Bad     | 🔥 Burnout             | Half XP for 2–3 rounds, then it ends by itself.                                                                |
-| Bad     | 📱 Doomscroller        | −1 placing in every activity until cured.                                                                      |
-| Neutral | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                            |
-| Good    | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                |
-| Good    | 💪 Gym arc             | +XP for the next 2 rounds.                                                                                     |
-| Good    | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up.                                                                   |
-| Good    | 🎟️ Lottery             | Rare. Big cash.                                                                                                |
+| Wheel   | Kind    | Colour     | Slot                   | Effect                                                                                                         |
+| ------- | ------- | ---------- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Failure | Bad     | Grey       | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed amount plus a share of salary.                                               |
+| Failure | Bad     | Grey       | 🎰 Gambling addict     | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win.   |
+| Failure | Bad     | Light blue | 📱 Doomscroller        | −1 placing in every activity until cured.                                                                      |
+| Failure | Neutral | Blue       | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                            |
+| Failure | Good    | Red        | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                |
+| Failure | Good    | Purple     | 💪 Gym arc             | +XP for the next 2 rounds.                                                                                     |
+| Failure | Good    | Pink       | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up.                                                                   |
+| Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash.                                                                                                |
+| Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                            |
+| Success | Bad     | Grey       | 💳 Lifestyle inflation | Living costs go up by a share of salary every round.                                                           |
+| Success | Bad     | Grey       | 💅 Sugar baby          | Costs a fixed amount plus a share of salary every round. Breaking up costs a year (12 rounds) of living costs. |
+| Success | Bad     | Light blue | 🪙 Crypto bro          | Must put a % of salary into crypto every round.                                                                |
+| Success | Bad     | Light blue | 🔥 Burnout             | Half XP for 2–3 rounds, then it ends by itself.                                                                |
 
 **Rules**
 
@@ -344,8 +372,9 @@ deadpan:
 
 > {trigger}. **{player}** is now **{status}** and {habit}.
 
-- `{trigger}` is a few words about the bad event: "{stock} crashed", "Fired by {ceo}",
-  "Voted out as CEO", "{business} went bankrupt", "Came last", "Broke".
+- `{trigger}` is a few words about the event: "{stock} crashed", "Fired by {ceo}",
+  "Voted out as CEO", "{business} went bankrupt", "Came last", "Broke", "Came first",
+  "Made CEO", "Made CFO", "{stock} went up 80%".
 - `{habit}` is a short, concrete habit picked at random (seeded) from the status's list.
 - Texts use the player's name instead of he/she, since the game does not know anyone's
   pronouns.
@@ -360,6 +389,8 @@ Examples:
 - {business} went bankrupt. **Kari** is now **a gambling addict** and lives at the casino.
 - Came last. **Ola** is now **an alcoholic** and keeps a beer in every jacket.
 - Broke. **Per** is now **a gambling addict** and spends rent money on scratch cards.
+- Made CEO. **Nora** now has **a sugar baby** and pays for brunch every day.
+- Came first. **Emil** **stays humble** and still brings a packed lunch.
 
 ## Market screen
 
@@ -448,7 +479,7 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
 | Force                                                                    | Targets                   | Notes                                                                                                                                                                                              |
 | ------------------------------------------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Give a status (🍾 alcoholic, 🎰 gambling addict, 💳, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
-| Spin the wheel                                                           | One or more players       | A normal spin with the normal odds.                                                                                                                                                                |
+| Spin the wheel                                                           | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                                                |
 | Pick the wheel result                                                    | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
 | Secret baby                                                              | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
 | Side business bankrupt                                                   | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
@@ -582,13 +613,15 @@ repeat them.
 
 Tuning so far (500 games, about 7 players each):
 
-- First CEO in round 2.9 on average; nobody broke after round 3; the leader after round 5
-  wins 42% of games.
-- Levels at the end: top 81, median 62, bottom 39.
-- About 2.3 wheel spins per round: one for last place, the rest mostly stock crashes and
-  firings.
+- First CEO in round 3.0 on average; nobody broke after round 3; the leader after round 5
+  wins 41% of games.
+- Levels at the end: top 79, median 60, bottom 38.
+- About 5 wheel spins per round across both wheels, but they stack into about 2 reels
+  per round (one per screen). Failure: last place, crashes, firings. Success: first
+  place, booms, promotions. About 10 statuses per game at the end (1.5 per player).
 - Taxes take about 21% of salary and bonus.
-- A CEO wins about 80% of games. Open question: becoming CEO may be too decisive.
+- A CEO wins about 74% of games, down from 82% before the success wheel. Open question:
+  becoming CEO may still be too decisive.
 - Nobody goes into debt with bot play; living costs are small next to salaries. Real
   players spend worse than bots, so this waits for the playtest.
 

@@ -17,7 +17,7 @@ import {
   treatmentCost,
 } from "./queries";
 import type { CompanyState, PlayerState, PendingSpin, State, Vote } from "./types";
-import { BUSINESS_TYPES, LIFESTYLES, SLOTS, STATUSES, TICKERS } from "./types";
+import { BUSINESS_TYPES, LIFESTYLES, SLOTS, STATUSES, TICKERS, WHEELS } from "./types";
 import { CURABLE } from "./wheel";
 
 /**
@@ -124,7 +124,8 @@ export interface Available {
   players: Record<string, PlayerActionKind[]>;
   /** Decisions board: what each company's CEO may do. */
   companies: Record<string, CompanyActionKind[]>;
-  spin: PendingSpin | null;
+  /** Everyone waiting to spin; one spin action resolves them all. */
+  spins: PendingSpin[];
   babies: string[];
   vote: Vote | null;
   /** Activity screen: placings can still be entered. */
@@ -153,7 +154,7 @@ export function availableActions(state: State): Available {
         over ? [] : COMPANY_ACTIONS.filter((kind) => companyCan[kind](state, c)),
       ]),
     ),
-    spin: state.pendingSpins[0] ?? null,
+    spins: state.pendingSpins,
     babies: state.pendingBabies,
     vote: state.vote,
     activityOpen: state.screen === "activity" && currentRecord(state).activity === null,
@@ -353,6 +354,7 @@ function checkOrThrow(state: State, action: Action): string | null {
       action.playerIds.forEach((id) => getPlayer(state, id));
       return null;
     case "forceSpin":
+      if (!WHEELS.includes(action.wheel)) return "Unknown wheel";
       if (action.playerIds.length === 0) return "Pick at least one player";
       action.playerIds.forEach((id) => getPlayer(state, id));
       return null;
