@@ -215,6 +215,7 @@ Bigger disasters shift the odds toward worse slots.
 - Cure by paying for treatment (rehab, debt counselling) from the options board, or by
   landing on therapy.
 - Pity rule: a player with 2+ statuses gets better odds, so nobody gets stuck in a spiral.
+- Spins use the seeded random generator, so undo and replay give the same result.
 
 **Status story**
 
@@ -228,16 +229,21 @@ list as fallback. Texts use the player's name instead of he/she, since the game
 does not know anyone's pronouns. Placeholders: `{player}`, `{stock}`, `{drop}`, `{company}`, `{ceo}`,
 `{challenger}`, `{business}`.
 
+Tone: stupid and absurd, escalating, never puns or wordplay.
+
 Examples:
-- **Kari** is now **an alcoholic**. Kari's favourite stock {stock} fell {drop}, so Kari had
-  to compensate by drinking 7 million beers.
-- **Ola** is now **a gambling addict**. {ceo} fired Ola on a Friday, so the whole severance
-  went on red. Then on black. Then on red again.
-- **Per** is now **an alcoholic**. Per found out about the no-confidence vote on Slack and
-  drank the board meeting champagne alone. All of it.
-- **Kari** is now **a gambling addict**. Kari's {business} went bankrupt, and a casino
-  seemed like a natural career move.
-- Spins use the seeded random generator, so undo and replay give the same result.
+- **Kari** is now **an alcoholic**. {stock} fell {drop}, so Kari drank 7 million beers and
+  one (1) Smirnoff Ice for balance.
+- **Ola** is now **a gambling addict**. {ceo} fired Ola, so Ola bet the whole severance on a
+  horse. It was not a horse. It was a dog. Ola lost anyway.
+- **Per** is now **an alcoholic**. Per got voted out as CEO and has been living inside a
+  crate of Smirnoff Ice since Tuesday.
+- **Kari** is now **a gambling addict**. Kari's {business} went bankrupt, so Kari bet
+  everything left that it would go bankrupt again. It did not.
+- **Ola** is now **an alcoholic**. Ola came last in the activity and drank so much
+  Smirnoff Ice that Ola is legally a Smirnoff Ice now.
+- **Per** is now **a gambling addict**. Per is 400k in debt and bet the rest on a coin
+  landing on its side.
 
 ## Market screen
 
