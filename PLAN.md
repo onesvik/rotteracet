@@ -36,7 +36,7 @@ Everyone starts at lvl 1 with no role. No company has a CEO at the start.
 
 One round is one month. Every round runs the same phases; the round type adds rules on top.
 
-1. **News**: market news and random life events (vice, inheritance, lawsuit, burnout).
+1. **News**: market news and random life events (inheritance, lawsuit, tax audit).
 2. **Activity**: played in real life. The GM enters each player's placing.
 3. **Company result**: placings of the company's members, treasury returns and events
    become revenue. Revenue goes to the treasury and raises company value.
@@ -46,10 +46,13 @@ One round is one month. Every round runs the same phases; the round type adds ru
    cannot cover them, salaries are cut proportionally.
 6. **Living costs**: rent and food by lifestyle tier, plus vices.
 7. **Decisions**: players announce actions from the options board; the GM enters them.
-8. **Market**: stock prices and side businesses resolve. The TV shows each player's
-   gain or loss for the round.
+8. **Market**: stock prices and side businesses resolve.
 9. **Promotions and roles**: level changes and automatic role changes (see below).
-10. **Leaderboard**.
+10. **Wheel**: everyone with a queued spin spins the wheel (see [Wheel](#wheel)).
+11. **Recap**: the round's gains and losses play out on the TV (see [Recap](#recap)).
+
+Phases 3–9 are computed by the engine without showing every number as it happens.
+The recap is where players see what the round did to them.
 
 ## Round types
 
@@ -144,13 +147,77 @@ round 2–3 of a 10-round game.
 
 - **Lifestyle**: studio, apartment or penthouse. Sets rent and food per round. Higher
   tiers cost more and give small perks (to be decided in balancing).
-- **Vices**: triggered by events. Example: Smirnoff Ice addiction costs extra every round
-  until the player pays for rehab. Others: gambling, a leased Tesla.
+- **Statuses**: addictions and other conditions from the wheel (see [Wheel](#wheel)).
 - **Stocks**: 4–6 fictional tickers with different volatility (safe index, tech, meme
   stock, crypto). Prices move every round.
 - **Side businesses**: fixed purchase price, steady income per round, a chance to fail
   (kebab shop, Airbnb, dropshipping).
 - **Debt**: a player who cannot pay living costs goes into debt with interest.
+
+## Wheel
+
+When something bad happens to a player, a spin of the wheel is queued for them.
+All spins play in the wheel phase near the end of the round, one player at a time,
+animated on the TV.
+
+**Triggers**
+- A stock they own drops more than ~30% in one round.
+- Fired, or voted out as CEO.
+- Demoted.
+- Last place in the activity.
+- A side business goes bankrupt.
+- Goes into debt.
+
+Bigger disasters shift the odds toward worse slots.
+
+**Slots**
+
+| Kind | Slot | Effect |
+|---|---|---|
+| Bad | 🍾 Alcoholic | Smirnoff Ice costs money every round. |
+| Bad | 🎰 Gambling addict | Forced bet of a % of cash every round. Can win. |
+| Bad | 🛍️ Shopaholic | Lifestyle locked one tier up; cannot downgrade. |
+| Bad | 🪙 Crypto bro | Must put a % of salary into crypto every round. |
+| Bad | 🔥 Burnout | Half XP for 2–3 rounds, then it ends by itself. |
+| Bad | 📱 Doomscroller | −1 placing in the next activity. |
+| Neutral | 😐 Touched grass | Nothing happens. The biggest slice. |
+| Good | 🧘 Therapy | Cures one status, or immunity to the next spin. |
+| Good | 💪 Gym arc | +XP for the next 2 rounds. |
+| Good | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up. |
+| Good | 🎟️ Lottery | Rare. Big cash. |
+
+**Rules**
+- Statuses last until cured, except burnout.
+- Landing on a status the player already has makes it worse (level 2 doubles the cost).
+- Cure by paying for treatment (rehab, debt counselling) from the options board, or by
+  landing on therapy.
+- Pity rule: a player with 2+ statuses gets better odds, so nobody gets stuck in a spiral.
+- Spins use the seeded random generator, so undo and replay give the same result.
+
+## Recap
+
+The last phase of every round shows what the round did to everyone, one effect at a time,
+on the TV.
+
+The board shows every player as a card: name, level and title, role badge, status icons
+and net worth. Then each effect pops up as a big icon in the middle of the screen, and the
+amount flies off (or onto) the cards it affects, with the net worth ticking:
+
+1. 💰 Salary: + on everyone who was paid.
+2. 🎁 Activity bonuses and CEO bonus split.
+3. 🏠 Rent: − on everyone.
+4. 🍔 Food: − on everyone.
+5. One step per status: 🍾 Smirnoff Ice, 🎰 gambling (± per player), 🪙 crypto, and so on.
+   Only the cards that have the status are hit.
+6. 📈 Stocks and side businesses: ± per player.
+7. 💸 Debt interest.
+8. Wheel results that changed money (lottery and so on).
+
+Steps with no affected players are skipped. The GM can skip ahead with one key.
+
+After the effects, the cards reorder by net worth with rank arrows, and highlights appear:
+biggest win, biggest loss, and one funny stat (most spent on Smirnoff Ice). A company
+strip shows each company's value, tier and change this round.
 
 ## End of game
 
@@ -180,8 +247,8 @@ After the final round:
 - Current round, type and phase.
 - News and events, with big moments for promotions, new CEOs and votes.
 - Options board during decisions.
-- Market moves and each player's gain or loss.
-- Leaderboard: players by net worth, companies by value.
+- Wheel spins.
+- Recap: effects popping one by one, then players by net worth and companies by value.
 
 ## Tech
 
@@ -204,7 +271,8 @@ In:
 - Full round flow with real-life activity placings.
 - Companies with startup phase, automatic CEO and C-suite roles, treasury, salaries, equity.
 - No-confidence vote, layoffs, hiring and poaching.
-- Lifestyle, vices, stocks, side businesses, debt.
+- Lifestyle, stocks, side businesses, debt.
+- Wheel with statuses, and the animated recap.
 - End-of-game settlement with pension.
 - GM window, TV window, autosave and undo.
 
@@ -224,7 +292,8 @@ bots playing many games in the engine:
 - Role XP multipliers and demotion size.
 - Activity rewards per placing and how placings turn into company revenue.
 - Company value formula, tier limits, equity shares per role.
-- Living costs per lifestyle tier, vice costs, rehab price.
+- Living costs per lifestyle tier, status costs, treatment prices.
+- Wheel odds per trigger severity, and the pity rule.
 - Stock volatility, side business prices, income and failure odds.
 - Vote cost, severance, minimum poaching offer, pension rate.
 
