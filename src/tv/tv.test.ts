@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import {
+  defaultBalance,
+  demoConfig,
+  nextAutoAction,
+  replay,
+  step,
+  newGame,
+  type Moment,
+} from "../engine";
+import { REEL_ROWS, showsFrom, updateQueue, type SpinMoment } from "./queue";
+import { buildStrip, reelEase, STOP_INDEX, STRIP_LENGTH } from "./reel";
+
+const spin = (playerId: string): Moment => ({
+  kind: "spin",
+  playerId,
+  trigger: { kind: "lastPlace" },
+  wheel: "failure",
+  slot: "alcoholic",
+  habit: "downs 12 beers a day",
+  immune: false,
+  amount: 0,
+  round: 0,
+  screen: "activity",
+});
+const trophy: Moment = {
+  kind: "trophy",
+  name: "1st place",
+  winners: ["a"],
+  cash: 1,
+  xp: 1,
+  round: 0,
+  screen: "activity",
+};
+const baby: Moment = {
+  kind: "secretBaby",
+  playerId: "a",
+  round: 0,
+  screen: "roundStart",
+  gmOnly: true,
+};
+
+describe("TV queue", () => {
+  it("stacks spins in a row into reels of at most six rows", () => {
+    const moments = [trophy, ...Array.from({ length: REEL_ROWS + 1 }, (_, i) => spin(`p${i}`))];
+    const shows = showsFrom(moments, 0);
+    expect(shows.map((s) => (s.kind === "reel" ? s.spins.length : 0))).toEqual([REEL_ROWS, 1]);
+  });
+
+  it("never shows GM-only moments, and splits reels around other moments", () => {
+    const fired: Moment = {
+      kind: "fired",
+      companyId: "c",
+      playerId: "b",
+      by: "a",
+      round: 0,
+      screen: "decisions",
+    };
+    const shows = showsFrom([baby, spin("a"), fired, spin("b")], 0);
+    expect(shows.map((s) => s.kind)).toEqual(["reel", "moment", "reel"]);
+  });
+
+  it("skips history, queues new moments, and drops undone ones", () => {
+    let queue = updateQueue(null, [trophy, spin("a")]);
+    expect(queue.shows).toEqual([]);
+    queue = updateQueue(queue, [trophy, spin("a"), spin("b"), spin("c")]);
+    expect(queue.shows).toHaveLength(1);
+    queue = updateQueue(queue, [trophy, spin("a")]);
+    expect(queue.shows).toEqual([]);
+    expect(queue.seen).toBe(2);
+  });
+});
+
+describe("reel strip", () => {
+  it("lands on the result and looks the same on replay", () => {
+    const game = newGame(demoConfig(), "reel");
+    const state = replay(game);
+    for (let i = 0; i < 400 && !state.moments.some((m) => m.kind === "spin"); i++) {
+      const action = nextAutoAction(state);
+      if (!action) break;
+      step(state, action);
+    }
+    const index = state.moments.findIndex((m) => m.kind === "spin");
+    const moment = state.moments[index] as SpinMoment;
+    const strip = buildStrip(defaultBalance, state.seed, index, moment);
+    expect(strip.cards).toHaveLength(STRIP_LENGTH);
+    expect(strip.cards[STOP_INDEX]).toBe(moment.slot);
+    expect(buildStrip(defaultBalance, state.seed, index, moment)).toEqual(strip);
+    const wheelSlots = Object.keys(defaultBalance.wheel.weights[moment.wheel]);
+    expect(strip.cards.every((c) => wheelSlots.includes(c) || c === moment.slot)).toBe(true);
+  });
+
+  it("eases from 0 to 1", () => {
+    expect(reelEase(0)).toBe(0);
+    expect(reelEase(1)).toBe(1);
+    expect(reelEase(0.5)).toBeGreaterThan(0.9);
+  });
+});

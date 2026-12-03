@@ -9,6 +9,7 @@ import {
   type RoundScreen,
 } from "../engine";
 import type { GameSession } from "../storage";
+import type { Message } from "../sync/channel";
 import { GameContext, useGame, type GameContextValue } from "./context";
 import { describeAction } from "./describe";
 import { ForcePanel } from "./ForcePanel";
@@ -23,12 +24,20 @@ export function Game({
   session,
   name,
   onExit,
+  broadcast,
 }: {
   session: GameSession;
   name: string;
   onExit: () => void;
+  broadcast: (message: Message) => void;
 }) {
   const { game, state } = useSyncExternalStore(session.subscribe, session.snapshot);
+  const [paused, setPaused] = useState(false);
+
+  // The TV replays the log it gets, so every change sends the whole game.
+  useEffect(() => {
+    broadcast({ type: "game", game, paused });
+  }, [broadcast, game, paused]);
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<"force" | "history" | null>(null);
   const [look, setLook] = useState<{ round: number; screen: RoundScreen } | null>(null);
@@ -166,6 +175,36 @@ export function Game({
             >
               ⚡ Force
             </button>
+            <span className="segmented" aria-label="TV">
+              <button
+                type="button"
+                className={paused ? "on" : ""}
+                title="Pause the TV: it shows the logo and the leaderboard"
+                onClick={() => {
+                  setPaused(!paused);
+                }}
+              >
+                {paused ? "▶️ TV" : "⏸️ TV"}
+              </button>
+              <button
+                type="button"
+                title="TV: skip the animation or show the next step"
+                onClick={() => {
+                  broadcast({ type: "cue", cue: "next" });
+                }}
+              >
+                ⏭️
+              </button>
+              <button
+                type="button"
+                title="TV: show everything on this screen"
+                onClick={() => {
+                  broadcast({ type: "cue", cue: "all" });
+                }}
+              >
+                ⏩
+              </button>
+            </span>
             <button
               type="button"
               onClick={onExit}

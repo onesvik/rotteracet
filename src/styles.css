@@ -52,9 +52,18 @@ a {
 .dev {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
   gap: 8px;
   height: 100vh;
   padding: 8px;
+}
+
+.dev-bar {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
 }
 
 .dev iframe {
@@ -67,7 +76,7 @@ a {
 @media (max-width: 800px) {
   .dev {
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: auto 1fr 1fr;
   }
 }
 

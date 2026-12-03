@@ -321,7 +321,8 @@ marker line in the middle, slows down and stops on the result, in about 5–6 se
 
 - All spins waiting on a screen run at once: one row per player, stacked, each with the
   player's avatar, name and trigger. The rows stop one after another, top to bottom,
-  about 0.6 seconds apart. Up to 6 rows fit; more run in batches of 6. The status stories
+  about 0.6 seconds apart. Up to 6 rows fit (smaller cards above 3); more run in batches
+  of 6. The status stories
   show under the rows once they have all stopped. One spin action resolves them all.
 - Each card has a background colour for how good the result is, like loot rarity
   (best first): gold, red, pink, purple, blue, light blue, grey. The colour per slot is in
@@ -510,6 +511,15 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
 **TV window (read-only)**
 
 - The TV side of each round screen, the wheel overlay, and the end-of-game screen.
+- Moments that interrupt the screen (spins, bankruptcies, firings, hires, votes, new
+  roles, tier changes, a new parent) play as overlays in order. They wait while the
+  market or recap is still revealing, so a crash spin comes after its chart.
+- The market reveals one panel at a time and the recap one step at a time, by themselves.
+  The GM can skip an animation or show the next step (⏭️), or show everything (⏩).
+- The recap starts from net worth before the market, so "this round" includes the
+  stock moves; at the end it shows the change in net worth and rank.
+- Sound needs one click in the TV window (browsers block it before that).
+- Opening the TV mid-game does not replay earlier moments.
 
 ## Tech
 
