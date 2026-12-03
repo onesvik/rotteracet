@@ -153,7 +153,7 @@ describe("market", () => {
     const from = price(state, "BRNG");
     const nudged = run(game, state, { type: "nudge", ticker: "BRNG", nudge: "boom" });
     const after = playUntil(nudged, at(0, "market"));
-    expect(price(after.state, "BRNG")).toBeCloseTo(from * 1.35, 2);
+    expect(price(after.state, "BRNG")).toBeCloseTo(from * 1.45, 2);
   });
 
   it("spins the wheel for holders when a stock crashes", () => {
@@ -167,7 +167,7 @@ describe("market", () => {
     );
     expect(bought.state.pendingSpins).toContainEqual({
       playerId: "kari",
-      trigger: { kind: "stockCrash", ticker: "GOOS", drop: expect.closeTo(0.35, 2) as number },
+      trigger: { kind: "stockCrash", ticker: "GOOS", drop: expect.closeTo(0.45, 2) as number },
     });
     const recap = playUntil(bought, at(0, "recap"));
     const stocks = recapSteps(recap.state, 0).find((s) => s.kind === "stocks");

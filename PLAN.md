@@ -125,8 +125,8 @@ Employees:  call no-confidence vote (costs $5k, once per company per game)
 
 | Role     | XP on a good round | XP on a bad round       | Equity share | Powers                                     |
 | -------- | ------------------ | ----------------------- | ------------ | ------------------------------------------ |
-| CEO      | ×3                 | ×3 loss, can be demoted | Largest      | Fire, hire, bonus split, invest treasury   |
-| C-suite  | ×2                 | ×2 loss                 | Medium       | Small perks (e.g. cheaper side businesses) |
+| CEO      | ×4                 | ×3 loss, can be demoted | Largest      | Fire, hire, bonus split, invest treasury   |
+| C-suite  | ×2.5               | ×2 loss                 | Medium       | Small perks (e.g. cheaper side businesses) |
 | Employee | ×1                 | ×0.5 loss               | Small        | Call a no-confidence vote                  |
 
 ### Treasury, value and tier
@@ -290,7 +290,7 @@ while a spin is waiting.
 | -------------------------------------------------- | --------------------------------- |
 | Last place in the activity                         | Activity, after the podium        |
 | Fired, or voted out as CEO                         | Decisions, right after it happens |
-| A stock they own drops more than ~30% in one round | Market, on that stock's panel     |
+| A stock they own drops more than ~40% in one round | Market, on that stock's panel     |
 | A side business goes bankrupt                      | Market, after the explosion       |
 | Goes into debt                                     | Recap, after the costs            |
 
@@ -558,6 +558,25 @@ bots playing many games in the engine:
 
 Targets: first CEO around round 2–3 of 10, no player bankrupt by round 3, and the leader
 after round 5 wins well under 100% of simulated games.
+
+**Simulation** (`pnpm sim [games]`, code in `sim/`): bots with three styles (careful,
+balanced, gambler) play random games of 4–10 players in 2–3 companies, with the round
+plan of a standard evening. The report shows the targets, levels and net worth by round,
+spins by trigger, taxes and win rates. `sim/balance.test.ts` fails the build if a change
+breaks a target. The numbers live in `src/engine/balance.ts`; this document does not
+repeat them.
+
+Tuning so far (500 games, about 7 players each):
+
+- First CEO in round 2.9 on average; nobody broke after round 3; the leader after round 5
+  wins 42% of games.
+- Levels at the end: top 81, median 62, bottom 39.
+- About 2.3 wheel spins per round: one for last place, the rest mostly stock crashes and
+  firings.
+- Taxes take about 21% of salary and bonus.
+- A CEO wins about 80% of games. Open question: becoming CEO may be too decisive.
+- Nobody goes into debt with bot play; living costs are small next to salaries. Real
+  players spend worse than bots, so this waits for the playtest.
 
 ## Build order
 

@@ -23,6 +23,13 @@ export function replay(game: Game): State {
   return state;
 }
 
+/** Applies one action to the state in place. For simulations that do not need history. */
+export function step(state: State, action: Action): void {
+  const reason = check(state, action);
+  if (reason !== null) throw new RuleError(reason);
+  reduce(state, action);
+}
+
 /** Applies one action and returns a new state; the old one is untouched. */
 export function apply(state: State, action: Action): State {
   const reason = check(state, action);

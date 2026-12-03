@@ -8,6 +8,7 @@ same PR when a rule changes.
 
 - `pnpm check`: typecheck, lint, format and tests. Must pass before every commit.
 - `pnpm test <path>` runs one test file. `pnpm format:write` formats everything.
+- `pnpm sim [games]` runs the bot simulation and prints the balance report.
 - `pnpm dev` starts the app at http://localhost:5173/rotteracet/.
 
 ## Architecture

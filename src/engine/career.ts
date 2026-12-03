@@ -14,7 +14,7 @@ export function resolveCareer(state: State): void {
     if (company) {
       const role = roleOf(state, p.id) ?? "employee";
       const score = record.companyScores[company.id] ?? 0.5;
-      const companyXp = Math.round(xp.companyScale * (2 * score - 1) * xpFactor);
+      const companyXp = Math.round((xp.companyBase + xp.companyScale * (2 * score - 1)) * xpFactor);
       gain += xp.baseline + companyXp * (companyXp >= 0 ? xp.good[role] : xp.bad[role]);
     }
     gain += xp.lifestyle[p.lifestyle];

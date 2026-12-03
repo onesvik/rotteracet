@@ -19,6 +19,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ["sim/**"],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ["src/**/*.tsx"],
     ...reactHooks.configs.flat.recommended,
   },
