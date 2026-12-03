@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "check": "pnpm typecheck && pnpm lint && pnpm format && pnpm test"
   },
   "dependencies": {

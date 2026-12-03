@@ -141,13 +141,15 @@ Employees:  call no-confidence vote (costs $5k, once per company per game)
 
 - **No-confidence vote**: only in board meeting rounds. Any employee can call it; it
   costs money and each company can call it once per game. Open show of hands; the GM
-  enters the result. A majority removes the CEO:
+  enters the result. A majority of all members (a missing vote counts as no) removes
+  the CEO:
   - The CEO drops to employee, loses levels (e.g. −20) and the CEO equity bonus.
   - The challenger becomes CEO if they are lvl 30+. Otherwise the highest-level member
     at lvl 30+ takes over. If nobody is 30+, the company is leaderless until someone is.
-  - Optional: a golden parachute the CEO can buy in advance as insurance, paid each round.
-- **Layoffs**: in a recession round every CEO must fire one player. The fired player is
-  paid out their equity at company value plus severance by level and becomes a free agent.
+- **Layoffs**: a CEO can fire a player in any round, and in a recession every CEO must
+  fire one. The fired player is paid out their equity at company value (by outside
+  investors, not the treasury) plus severance by level (from the treasury) and becomes a
+  free agent. Free agents earn no salary and no company XP until hired.
 - **Hiring and poaching**: in a transfer window CEOs can hire free agents or make an offer
   (sign-on bonus) to another company's player. The player decides. The minimum offer
   scales with level. A player who switches keeps their level, is paid out their old
@@ -187,7 +189,8 @@ round 2–3 of a 10-round game.
   | 🏠 Airbnb       | Medium | Medium / medium        | Low                   |
   | 📦 Dropshipping | Low    | Low / large            | High                  |
 
-  A side business sells for less than its price at the end of the game.
+  A side business sells for less than its price (e.g. 50%). Net worth counts it at that
+  resale value from the day it is bought, so the leaderboard never overstates anyone.
 
   A bankruptcy always comes with a reason, picked at random from the type's list and
   shown on the TV. Each type has several so they do not repeat every game:
@@ -198,7 +201,8 @@ round 2–3 of a 10-round game.
   | 🏠 Airbnb       | A squatter took over the house. You felt nice and gave it to him. · A guest threw a 300-person party; the house is gone. · The landlord found out you were subletting.                         |
   | 📦 Dropshipping | A Chinese hacker hacked your website and stole your customers' sensitive data. · 2,000 fidget spinners stuck in customs forever. · A customer got a brick instead of an iPhone and went viral. |
 
-- **Debt**: a player who cannot pay living costs goes into debt with interest.
+- **Debt**: a player who cannot pay living costs goes into debt with interest. Debt is
+  negative cash; interest is charged in the recap while cash is below zero.
 
 ## Stocks
 
@@ -282,6 +286,8 @@ while a spin is waiting.
 | A side business goes bankrupt                      | Market, after the explosion       |
 | Goes into debt                                     | Recap, after the costs            |
 
+In company placings, every member of the last company spins.
+
 Demotions from losing XP in career do not trigger a spin. Every trigger spins, so one
 player can spin more than once in a round; the pity rule keeps that from spiralling.
 Bigger disasters shift the odds toward worse slots. New statuses start costing money from
@@ -296,7 +302,7 @@ the next round's recap; XP effects count in this round's career screen.
 | Bad     | 🛍️ Shopaholic          | Lifestyle locked one tier up; cannot downgrade.                                                              |
 | Bad     | 🪙 Crypto bro          | Must put a % of salary into crypto every round.                                                              |
 | Bad     | 🔥 Burnout             | Half XP for 2–3 rounds, then it ends by itself.                                                              |
-| Bad     | 📱 Doomscroller        | −1 placing in the next activity.                                                                             |
+| Bad     | 📱 Doomscroller        | −1 placing in every activity until cured.                                                                    |
 | Neutral | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                          |
 | Good    | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                              |
 | Good    | 💪 Gym arc             | +XP for the next 2 rounds.                                                                                   |
@@ -457,9 +463,11 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
   repo. A GitHub Action builds and deploys on every push to `main` (live about a minute
   later). Reachable from any network; the Mac does not need to be on. Anyone with the
   link can open it, but no game data leaves the browser.
-- **Two windows, one PC**: the GM window (`/gm`) and the TV window (`/tv`) are two windows
+- **Routes** use the URL hash (`#/gm`, `#/tv`, `#/dev`), because GitHub Pages has no SPA
+  fallback and plain paths would 404 on reload.
+- **Two windows, one PC**: the GM window (`#/gm`) and the TV window (`#/tv`) are two windows
   of the same site and stay in sync through `BroadcastChannel`.
-- **Dev view** (`/dev`): GM and TV side by side in one window, with buttons to load a demo
+- **Dev view** (`#/dev`): GM and TV side by side in one window, with buttons to load a demo
   game and jump to any round or screen. For checking the UI from a phone or another
   computer while building. The GM UI is built for a laptop; on a phone the dev view is
   for looking only.
@@ -518,6 +526,7 @@ Later:
 - Printable role cards.
 - Team-based winner mode.
 - Multi-device (players on their phones).
+- Golden parachute: insurance a CEO pays each round against a no-confidence vote.
 
 ## Balancing
 
