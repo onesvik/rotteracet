@@ -47,7 +47,7 @@ on the TV, talk among themselves, and tell the GM what they do.
 | # | Screen | TV shows | GM does |
 |---|---|---|---|
 | 1 | Round start | Round number, round type banner, newspaper with headlines and stock rumours | See upcoming stock moves, nudge a stock, next |
-| 2 | Activity | Activity name, then a podium with placings | Pick or type the activity, choose per player or per company, enter placings (ties allowed), or skip |
+| 2 | Activity | Activity name, then a podium with placings | Pick or type the activity, choose per player or per company, enter placings (ties allowed), award trophies, or skip |
 | 3 | Decisions | Options board by role, prices, each player's cash and holdings | Enter actions (see [Options board](#options-board)), run votes, firings and offers |
 | 4 | Market | Price charts with holders, side business outcomes (see [Market screen](#market-screen)) | Next, skip animation |
 | 5 | Recap | Money lands on the player cards, starting with the market results (see [Recap](#recap)) | Next step, skip all |
@@ -357,17 +357,21 @@ amount flies off (or onto) the cards it affects, with the net worth ticking:
 1. 📈 Stocks: ± per player, continuing from the market charts.
 2. 🥙 Side businesses: income, and upfront prices lost to bankruptcy.
 3. 💰 Salary: + on everyone who was paid.
-4. 🎁 Activity bonuses and CEO bonus split.
-5. 🏠 Rent: − on everyone.
-6. 🍔 Food: − on everyone.
-7. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
+4. 🏆 Trophies: a trophy shelf where each prize pops up with its name, winner and cash.
+   First the automatic placing prizes (1st, 2nd, 3rd), then any custom trophies the GM
+   awarded this round ("Best trash talk", "Drank the most water"). XP from trophies is
+   shown later on the career screen.
+5. 🎁 CEO bonus split.
+6. 🏠 Rent: − on everyone.
+7. 🍔 Food: − on everyone.
+8. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
    the status are hit.
-8. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
+9. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
    The stake is a % of their cash (more at level 2). Outcomes range from losing the
    stake to a rare jackpot (e.g. ×5). Seeded like every other roll.
-9. 💸 Debt interest. A player who goes into debt this round spins the wheel here.
-10. 🎟️ Wheel results from earlier in the round that changed money (lottery and so on).
-11. ⚖️ GM adjustments.
+10. 💸 Debt interest. A player who goes into debt this round spins the wheel here.
+11. 🎟️ Wheel results from earlier in the round that changed money (lottery and so on).
+12. ⚖️ GM corrections.
 
 Steps with no affected players are skipped. The GM can skip ahead with one key.
 
@@ -392,6 +396,16 @@ After the final round:
 - All randomness uses a seeded generator stored with the game, so results can be replayed
   and checked.
 
+## Trophies
+
+Activity prizes are automatic: the placing decides cash and XP (set in balancing).
+On top of that, the GM can award custom trophies on the activity screen: a free-text name,
+one or more winners, and cash and/or XP. Trophies are for real-life moments the placings
+do not capture, like "Best trash talk" or "Survived the shot round".
+
+Trophies show on the recap's trophy shelf and stay on the player's card for the rest of
+the game, so the end-of-game screen can show who collected the most.
+
 ## GM powers
 
 The GM can make things happen on purpose, for selected players, from a force panel that
@@ -408,7 +422,7 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
 | Stock move | One stock | Boom, crash or flat this round (the nudge). |
 | Round type | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
 | Cure a status | One player | Removes it without treatment cost. |
-| Money or XP | One or more players | The manual adjustment, shown in the recap as ⚖️ GM. |
+| Money or XP | One or more players | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy. |
 
 ## Screens
 
