@@ -363,6 +363,7 @@ function TradeForm({
       >
         {verb} {money(amount)}
       </button>
+      <small className="muted stock-about">{stocks[ticker].about}</small>
     </div>
   );
 }
@@ -440,12 +441,16 @@ function CompanyCard({ company: c, live }: { company: CompanyState; live: boolea
         {tiers[c.tier].label} · value {money(companyValue(state, c))} · treasury {money(c.treasury)}
       </p>
       <p className="small">
-        {staff
-          .map(
-            (p) =>
-              `${p.avatar} ${p.name}${roleOf(state, p.id) === "employee" ? "" : ` (${roles[roleOf(state, p.id) ?? "free"]})`}`,
-          )
-          .join(" · ")}
+        {staff.map((p, i) => {
+          const role = roleOf(state, p.id) ?? "free";
+          return (
+            <span key={p.id}>
+              {i > 0 && " · "}
+              <PlayerName state={state} id={p.id} />
+              {role !== "employee" && ` (${roles[role]})`}
+            </span>
+          );
+        })}
       </p>
       {holdingsLine(state, c.holdings) && (
         <p className="small">Treasury stocks: {holdingsLine(state, c.holdings)}</p>

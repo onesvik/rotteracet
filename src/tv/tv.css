@@ -23,6 +23,11 @@
   margin: 0.2em 0;
 }
 
+/* The shared .small is in rem, which would not follow the window. */
+.tv-root .small {
+  font-size: 0.6em;
+}
+
 .tv-header {
   display: flex;
   justify-content: space-between;
@@ -248,7 +253,7 @@
 .decisions {
   display: flex;
   flex-direction: column;
-  gap: 0.8em;
+  gap: 0.5em;
 }
 
 .rule {
@@ -258,10 +263,16 @@
 }
 
 .ticker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em 1.4em;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4em 1em;
   font-variant-numeric: tabular-nums;
+}
+
+.tv-root .stock-about {
+  color: var(--muted);
+  font-size: 0.7em;
+  line-height: 1.25;
 }
 
 .companies {
@@ -278,8 +289,13 @@
   background: var(--surface);
 }
 
-.tv-company p {
-  margin: 0.2em 0 0.5em;
+.tv-company header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1em;
+  margin-bottom: 0.3em;
 }
 
 .tv-grid {
@@ -360,7 +376,7 @@
 }
 
 .panel {
-  min-height: 11em;
+  min-height: 8em;
   padding: 0.8em 1em;
   border: 1px solid var(--line);
   border-radius: 0.6em;
@@ -405,7 +421,7 @@
 .face-down {
   display: grid;
   place-content: center;
-  height: 6em;
+  height: 2em;
   color: var(--muted);
   font-size: 3em;
 }
@@ -816,6 +832,7 @@
 
 @media (max-width: 800px) {
   .tv-split,
+  .ticker,
   .panels {
     grid-template-columns: minmax(0, 1fr);
   }

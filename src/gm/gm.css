@@ -189,6 +189,10 @@
   color: var(--muted);
 }
 
+.form .stock-about {
+  flex-basis: 100%;
+}
+
 .subform {
   margin-top: 10px;
   padding-top: 10px;
