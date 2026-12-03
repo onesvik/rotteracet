@@ -1,7 +1,201 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { roundTypes, screens } from "../content/rounds";
+import { replayValid, type Game, type State } from "../engine";
+import { openChannel, type Cue } from "../sync/channel";
+import { Overlay } from "./Overlay";
+import { updateQueue, type Queue, type Show } from "./queue";
+import {
+  ActivityTv,
+  CareerTv,
+  DecisionsTv,
+  EndTv,
+  MarketTv,
+  RecapTv,
+  revealSteps,
+  RoundStartTv,
+  StandingsTv,
+} from "./screens";
+import { onSoundChange, soundReady, unlockSound } from "./sound";
+import "./tv.css";
+
+interface Feed {
+  game: Game;
+  state: State;
+  paused: boolean;
+}
+
+/** Time between reveal steps, per screen. */
+const REVEAL_MS: Partial<Record<State["screen"], number>> = { market: 1800, recap: 2600 };
+
+const screenKey = (state: State) => `${state.seed}:${state.round}:${state.screen}`;
+
 export function TvApp() {
+  const [feed, setFeed] = useState<Feed | null>(null);
+  const [queue, setQueue] = useState<Queue | null>(null);
+  const [reveal, setReveal] = useState({ key: "", count: 0 });
+  const [skip, setSkip] = useState(0);
+  const sound = useSyncExternalStore(onSoundChange, soundReady);
+
+  const keyRef = useRef("");
+  const seedRef = useRef<string | null>(null);
+  const overlayRef = useRef(false);
+
+  const onCue = useCallback((cue: Cue) => {
+    if (overlayRef.current) setSkip((n) => n + 1);
+    if (cue === "next" && overlayRef.current) return;
+    setReveal((r) => {
+      const key = keyRef.current;
+      const count = r.key === key ? r.count : 0;
+      return { key, count: cue === "all" ? Number.MAX_SAFE_INTEGER : count + 1 };
+    });
+  }, []);
+
+  // The GM window owns the game; the TV replays the log it is sent.
+  useEffect(() => {
+    const channel = openChannel((message) => {
+      if (message.type === "cue") onCue(message.cue);
+      if (message.type !== "game") return;
+      if (!message.game) {
+        seedRef.current = null;
+        setFeed(null);
+        setQueue(null);
+        return;
+      }
+      const { state } = replayValid(message.game);
+      // A different game starts with an empty queue: its history is not replayed.
+      const fresh = seedRef.current !== message.game.seed;
+      seedRef.current = message.game.seed;
+      keyRef.current = screenKey(state);
+      setFeed({ game: message.game, state, paused: message.paused });
+      setQueue((q) => updateQueue(fresh ? null : q, state.moments));
+    });
+    channel.post({ type: "hello" });
+    return () => {
+      channel.close();
+    };
+  }, [onCue]);
+
+  const state = feed?.state;
+  const key = state ? screenKey(state) : "";
+  const total = state ? revealSteps(state) : 0;
+  const revealed = reveal.key === key ? Math.min(reveal.count, total) : 0;
+
+  // Reveal steps one by one; the GM can jump ahead with a cue.
+  useEffect(() => {
+    if (!state || revealed >= total) return;
+    const timer = setTimeout(
+      () => {
+        setReveal((r) => ({ key, count: (r.key === key ? r.count : 0) + 1 }));
+      },
+      revealed === 0 ? 800 : (REVEAL_MS[state.screen] ?? 2000),
+    );
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [state, key, revealed, total]);
+
+  // Overlays wait while the market or recap is still revealing, and while paused.
+  const show: Show | undefined = queue?.shows[0];
+  const held = !feed || feed.paused || revealed < total;
+  const current = show && !held ? show : undefined;
+  useEffect(() => {
+    overlayRef.current = current !== undefined;
+  });
+
+  const done = useCallback((at: number) => {
+    setQueue((q) => (q ? { ...q, shows: q.shows.filter((s) => s.at !== at) } : q));
+  }, []);
+
   return (
-    <main className="screen tv">
-      <h1>🐀 Rotteracet</h1>
+    <main className="tv-root" onClick={unlockSound}>
+      {!feed ? (
+        <Waiting />
+      ) : feed.paused ? (
+        <Paused state={feed.state} />
+      ) : (
+        <>
+          <TvHeader state={feed.state} />
+          <section className="tv-body">
+            <Screen feed={feed} revealed={revealed} />
+          </section>
+          {current && (
+            <Overlay
+              key={current.at}
+              show={current}
+              state={feed.state}
+              skip={skip}
+              onDone={() => {
+                done(current.at);
+              }}
+            />
+          )}
+        </>
+      )}
+      {!sound && <div className="sound-hint">🔇 Click anywhere for sound</div>}
     </main>
+  );
+}
+
+function Screen({ feed, revealed }: { feed: Feed; revealed: number }) {
+  const { game, state } = feed;
+  switch (state.screen) {
+    case "roundStart":
+      return <RoundStartTv state={state} />;
+    case "activity":
+      return <ActivityTv state={state} />;
+    case "decisions":
+      return <DecisionsTv state={state} />;
+    case "market":
+      return <MarketTv state={state} revealed={revealed} />;
+    case "recap":
+      return <RecapTv game={game} state={state} revealed={revealed} />;
+    case "career":
+      return <CareerTv state={state} />;
+    case "end":
+      return <EndTv state={state} />;
+  }
+}
+
+function TvHeader({ state }: { state: State }) {
+  if (state.screen === "end") {
+    return (
+      <header className="tv-header">
+        <span>🐀 Rotteracet</span>
+        <span>🏁 Game over</span>
+      </header>
+    );
+  }
+  const type = state.roundTypes[state.round] ?? "standard";
+  return (
+    <header className="tv-header">
+      <span>🐀 Rotteracet</span>
+      <span>
+        Round {state.round + 1} of {state.roundTypes.length} · {roundTypes[type].emoji}{" "}
+        {roundTypes[type].label}
+      </span>
+      <span>
+        {screens[state.screen].emoji} {screens[state.screen].label}
+      </span>
+    </header>
+  );
+}
+
+function Waiting() {
+  return (
+    <div className="tv-center">
+      <div className="logo">🐀</div>
+      <h1>Rotteracet</h1>
+      <p className="muted">Waiting for the game master to open a game.</p>
+    </div>
+  );
+}
+
+function Paused({ state }: { state: State }) {
+  return (
+    <div className="tv-center">
+      <div className="logo">🐀</div>
+      <h1>Rotteracet</h1>
+      <StandingsTv state={state} />
+    </div>
   );
 }

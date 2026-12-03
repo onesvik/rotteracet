@@ -1,0 +1,209 @@
+import { businesses } from "./businesses";
+import type { SlotId, SlotKind, StatusId, Trigger } from "../engine/types";
+
+/**
+ * How good a result is, best first. Sets the card's colour on the wheel reel, like loot
+ * rarity: gold is the jackpot, grey the worst.
+ */
+export const SLOT_TIERS = ["gold", "red", "pink", "purple", "blue", "lightBlue", "grey"] as const;
+export type SlotTier = (typeof SLOT_TIERS)[number];
+
+export interface SlotInfo {
+  emoji: string;
+  label: string;
+  kind: SlotKind;
+  tier: SlotTier;
+  /** What happened, after the player's name: "is now an alcoholic". */
+  phrase: string;
+  /** Short, concrete, deadpan. Picked at random (seeded). */
+  habits: string[];
+}
+
+export const slots: Record<SlotId, SlotInfo> = {
+  alcoholic: {
+    emoji: "🍾",
+    label: "Alcoholic",
+    kind: "bad",
+    tier: "grey",
+    phrase: "is now an alcoholic",
+    habits: [
+      "downs 12 beers a day",
+      "keeps a beer in every jacket",
+      "drinks Smirnoff Ice for breakfast",
+      "has a wine subscription for every day of the week",
+    ],
+  },
+  gambler: {
+    emoji: "🎰",
+    label: "Gambling addict",
+    kind: "bad",
+    tier: "grey",
+    phrase: "is now a gambling addict",
+    habits: [
+      "bets on every football match in Asia",
+      "lives at the casino",
+      "spends rent money on scratch cards",
+      "bets on which pigeon leaves first",
+    ],
+  },
+  lifestyleInflation: {
+    emoji: "💳",
+    label: "Lifestyle inflation",
+    kind: "bad",
+    tier: "grey",
+    phrase: "has lifestyle inflation",
+    habits: [
+      "bought a Rolex to check the time",
+      "only drinks $9 oat milk flat whites",
+      "leases a Tesla for a 400-metre commute",
+    ],
+  },
+  sugarBaby: {
+    emoji: "💅",
+    label: "Sugar baby",
+    kind: "bad",
+    tier: "grey",
+    phrase: "now has a sugar baby",
+    habits: [
+      "pays for business class to Dubai",
+      "pays for a new Canada Goose jacket every month",
+      "pays for brunch every day",
+    ],
+  },
+  cryptoBro: {
+    emoji: "🪙",
+    label: "Crypto bro",
+    kind: "bad",
+    tier: "lightBlue",
+    phrase: "is now a crypto bro",
+    habits: [
+      "explains blockchain to the bus driver",
+      "wears a hardware wallet on a necklace",
+      "calls everyone fren",
+    ],
+  },
+  burnout: {
+    emoji: "🔥",
+    label: "Burnout",
+    kind: "bad",
+    tier: "lightBlue",
+    phrase: "has burnout",
+    habits: [
+      "stares at the wall six hours a day",
+      "answers every email with ok",
+      "cried in the printer room",
+    ],
+  },
+  doomscroller: {
+    emoji: "📱",
+    label: "Doomscroller",
+    kind: "bad",
+    tier: "lightBlue",
+    phrase: "is now a doomscroller",
+    habits: [
+      "watches nine hours of TikTok a day",
+      "has read every comment on Reddit",
+      "falls asleep with the phone on the face",
+    ],
+  },
+  touchedGrass: {
+    emoji: "😐",
+    label: "Touched grass",
+    kind: "neutral",
+    tier: "blue",
+    phrase: "touched grass",
+    habits: ["feels fine", "went for a walk", "drank a glass of water"],
+  },
+  humble: {
+    emoji: "😇",
+    label: "Stays humble",
+    kind: "neutral",
+    tier: "blue",
+    phrase: "stays humble",
+    habits: [
+      "still drives a 2009 Toyota Corolla",
+      "still brings a packed lunch",
+      "still has a Nokia",
+    ],
+  },
+  therapy: {
+    emoji: "🧘",
+    label: "Therapy",
+    kind: "good",
+    tier: "red",
+    phrase: "went to therapy",
+    habits: ["talks about boundaries a lot", "journals every morning", "bought a meditation app"],
+  },
+  gym: {
+    emoji: "💪",
+    label: "Gym arc",
+    kind: "good",
+    tier: "purple",
+    phrase: "started a gym arc",
+    habits: [
+      "posts every set on Instagram",
+      "drinks protein shakes in meetings",
+      "wakes up at 4:30",
+    ],
+  },
+  viral: {
+    emoji: "📈",
+    label: "Viral LinkedIn post",
+    kind: "good",
+    tier: "pink",
+    phrase: "went viral on LinkedIn",
+    habits: [
+      "got 2,000 likes for a post about B2B sales",
+      "now has 40,000 followers",
+      "is called a thought leader",
+    ],
+  },
+  lottery: {
+    emoji: "🎟️",
+    label: "Lottery",
+    kind: "good",
+    tier: "gold",
+    phrase: "won the lottery",
+    habits: ["bought a jet ski", "paid for everyone's kebab", "framed the ticket"],
+  },
+};
+
+export const statusInfo: Record<StatusId, { emoji: string; label: string }> = {
+  alcoholic: slots.alcoholic,
+  gambler: slots.gambler,
+  lifestyleInflation: slots.lifestyleInflation,
+  sugarBaby: slots.sugarBaby,
+  cryptoBro: slots.cryptoBro,
+  burnout: slots.burnout,
+  doomscroller: slots.doomscroller,
+  gym: slots.gym,
+  parent: { emoji: "👶", label: "Parent" },
+};
+
+/** The few words about the event that opens a status story. */
+export function triggerText(trigger: Trigger, nameOf: (playerId: string) => string): string {
+  switch (trigger.kind) {
+    case "lastPlace":
+      return "Came last";
+    case "fired":
+      return `Fired by ${nameOf(trigger.by)}`;
+    case "votedOut":
+      return "Voted out as CEO";
+    case "stockCrash":
+      return `${trigger.ticker} crashed`;
+    case "bankrupt":
+      return `The ${businesses[trigger.business].noun} went bankrupt`;
+    case "broke":
+      return "Broke";
+    case "firstPlace":
+      return "Came first";
+    case "newCeo":
+      return "Made CEO";
+    case "newCSuite":
+      return `Made ${trigger.title}`;
+    case "stockBoom":
+      return `${trigger.ticker} went up ${Math.round(trigger.rise * 100)}%`;
+    case "gm":
+      return trigger.text ?? (trigger.wheel === "success" ? "Good day" : "Bad day");
+  }
+}
