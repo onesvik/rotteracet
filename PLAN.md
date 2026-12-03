@@ -12,14 +12,14 @@ Numbers in this document are first guesses. They get tuned in the balancing step
 
 ## Core concepts
 
-| Concept | What it is |
-|---|---|
-| Profile | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps history (games played, best net worth). |
-| Player | A profile inside one game: level, XP, role, cash, investments, vices. |
-| Company | A team of players with a treasury, a value, a tier and roles. The main driver of the game. |
-| Level | 1–100. Drives salary, role eligibility and market value. Not part of net worth. |
-| Role | Intern/employee, C-suite or CEO. Unlocks actions and scales XP gains and losses. |
-| Net worth | Cash + investments + side businesses + equity share of company − debt. Decides the winner. |
+| Concept   | What it is                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Profile   | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps history (games played, best net worth). |
+| Player    | A profile inside one game: level, XP, role, cash, investments, vices.                                                            |
+| Company   | A team of players with a treasury, a value, a tier and roles. The main driver of the game.                                       |
+| Level     | 1–100. Drives salary, role eligibility and market value. Not part of net worth.                                                  |
+| Role      | Intern/employee, C-suite or CEO. Unlocks actions and scales XP gains and losses.                                                 |
+| Net worth | Cash + investments + side businesses + equity share of company − debt. Decides the winner.                                       |
 
 ## Game setup
 
@@ -44,14 +44,14 @@ One round is one month. Every round shows the same six screens on the TV; the ro
 type adds rules on top. All input goes through the GM: players only see their options
 on the TV, talk among themselves, and tell the GM what they do.
 
-| # | Screen | TV shows | GM does |
-|---|---|---|---|
-| 1 | Round start | Round number, round type banner, newspaper with headlines and stock rumours | See upcoming stock moves, nudge a stock, next |
-| 2 | Activity | Activity name, then a podium with placings | Pick or type the activity, choose per player or per company, enter placings (ties allowed), award trophies, or skip |
-| 3 | Decisions | Options board by role, prices, each player's cash and holdings | Enter actions (see [Options board](#options-board)), run votes, firings and offers |
-| 4 | Market | Price charts with holders, side business outcomes (see [Market screen](#market-screen)) | Next, skip animation |
-| 5 | Recap | Money lands on the player cards, starting with the market results (see [Recap](#recap)) | Next step, skip all |
-| 6 | Career | XP gained, progress bars toward the next level, level-ups, new titles, new CEO and C-suite | Next round |
+| #   | Screen      | TV shows                                                                                   | GM does                                                                                                             |
+| --- | ----------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | Round start | Round number, round type banner, newspaper with headlines and stock rumours                | See upcoming stock moves, nudge a stock, next                                                                       |
+| 2   | Activity    | Activity name, then a podium with placings                                                 | Pick or type the activity, choose per player or per company, enter placings (ties allowed), award trophies, or skip |
+| 3   | Decisions   | Options board by role, prices, each player's cash and holdings                             | Enter actions (see [Options board](#options-board)), run votes, firings and offers                                  |
+| 4   | Market      | Price charts with holders, side business outcomes (see [Market screen](#market-screen))    | Next, skip animation                                                                                                |
+| 5   | Recap       | Money lands on the player cards, starting with the market results (see [Recap](#recap))    | Next step, skip all                                                                                                 |
+| 6   | Career      | XP gained, progress bars toward the next level, level-ups, new titles, new CEO and C-suite | Next round                                                                                                          |
 
 After the final round comes the end-of-game screen (see [End of game](#end-of-game)).
 
@@ -59,6 +59,7 @@ Behind the screens, the engine computes the company result, XP, payday and livin
 when the GM moves on. Players see the money in the recap and the XP in career.
 
 Why this order:
+
 - Market flows straight into the recap: first the price charts, then the money lands.
 - Career comes last, so XP effects from wheel spins earlier in the round count at once,
   and the round ends on progress instead of costs.
@@ -66,14 +67,14 @@ Why this order:
 
 ## Round types
 
-| Type | Adds |
-|---|---|
-| Standard | Nothing extra. |
-| Board meeting | CEO splits a bonus pool; employees can call a no-confidence vote. |
+| Type            | Adds                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| Standard        | Nothing extra.                                                         |
+| Board meeting   | CEO splits a bonus pool; employees can call a no-confidence vote.      |
 | Transfer window | CEOs can hire free agents and make offers to other companies' players. |
-| Recession | Market down; every CEO must fire one player. |
-| Bull market | Market up; bigger activity bonuses. |
-| Final round | Double stakes, then the end-of-game settlement. |
+| Recession       | Market down; every CEO must fire one player.                           |
+| Bull market     | Market up; bigger activity bonuses.                                    |
+| Final round     | Double stakes, then the end-of-game settlement.                        |
 
 The GM chooses the type per round in the round planner. Drama comes from placing
 board meetings, transfer windows and recessions where they hurt most.
@@ -122,11 +123,11 @@ Employees:  call no-confidence vote (costs $5k, once per company per game)
 - **C-suite**: the first 1–2 members to reach **lvl 20** get a C-level role (CFO, COO).
 - **Employee**: everyone else.
 
-| Role | XP on a good round | XP on a bad round | Equity share | Powers |
-|---|---|---|---|---|
-| CEO | ×3 | ×3 loss, can be demoted | Largest | Fire, hire, bonus split, invest treasury |
-| C-suite | ×2 | ×2 loss | Medium | Small perks (e.g. cheaper side businesses) |
-| Employee | ×1 | ×0.5 loss | Small | Call a no-confidence vote |
+| Role     | XP on a good round | XP on a bad round       | Equity share | Powers                                     |
+| -------- | ------------------ | ----------------------- | ------------ | ------------------------------------------ |
+| CEO      | ×3                 | ×3 loss, can be demoted | Largest      | Fire, hire, bonus split, invest treasury   |
+| C-suite  | ×2                 | ×2 loss                 | Medium       | Small perks (e.g. cheaper side businesses) |
+| Employee | ×1                 | ×0.5 loss               | Small        | Call a no-confidence vote                  |
 
 ### Treasury, value and tier
 
@@ -180,22 +181,23 @@ round 2–3 of a 10-round game.
 
   Each type has fixed odds, shown when buying. First guesses:
 
-  | Business | Price | Income chance / amount | Fail chance per round |
-  |---|---|---|---|
-  | 🥙 Kebab shop | Low | High / small | Low |
-  | 🏠 Airbnb | Medium | Medium / medium | Low |
-  | 📦 Dropshipping | Low | Low / large | High |
+  | Business        | Price  | Income chance / amount | Fail chance per round |
+  | --------------- | ------ | ---------------------- | --------------------- |
+  | 🥙 Kebab shop   | Low    | High / small           | Low                   |
+  | 🏠 Airbnb       | Medium | Medium / medium        | Low                   |
+  | 📦 Dropshipping | Low    | Low / large            | High                  |
 
   A side business sells for less than its price at the end of the game.
 
   A bankruptcy always comes with a reason, picked at random from the type's list and
   shown on the TV. Each type has several so they do not repeat every game:
 
-  | Business | Bankruptcy reasons |
-  |---|---|
-  | 🥙 Kebab shop | Your employee was dealing weed from the counter. Police shut it down. · The health inspector found a rat in the döner. · A TikTok food critic called it "the worst kebab in Oslo". |
-  | 🏠 Airbnb | A squatter took over the house. You felt nice and gave it to him. · A guest threw a 300-person party; the house is gone. · The landlord found out you were subletting. |
+  | Business        | Bankruptcy reasons                                                                                                                                                                             |
+  | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 🥙 Kebab shop   | Your employee was dealing weed from the counter. Police shut it down. · The health inspector found a rat in the döner. · A TikTok food critic called it "the worst kebab in Oslo".             |
+  | 🏠 Airbnb       | A squatter took over the house. You felt nice and gave it to him. · A guest threw a 300-person party; the house is gone. · The landlord found out you were subletting.                         |
   | 📦 Dropshipping | A Chinese hacker hacked your website and stole your customers' sensitive data. · 2,000 fidget spinners stuck in customs forever. · A customer got a brick instead of an iPhone and went viral. |
+
 - **Debt**: a player who cannot pay living costs goes into debt with interest.
 
 ## Stocks
@@ -204,14 +206,14 @@ Each stock is a fictional company with a ticker, a one-line description of who r
 and what it does, and a volatility. The description shows when buying and on the market
 screen. First draft:
 
-| Ticker | Company | Who runs it, what it does | Risk |
-|---|---|---|---|
-| 🏦 BRNG | Boring Bank | Arne, 61, has never taken a sick day. Lends money to people who already have money. | Low |
-| 🐟 LAKS | Salmon & Sons | A family that has not seen a live salmon since 1998. Farms salmon. | Medium |
-| 🛢️ OILY | North Sea Oil | Kjell-Ove, owns four boats and no shoes. Pumps oil. | Medium |
-| 🤖 GPTX | PromptCorp | A 22-year-old dropout who says "AGI by Friday". Sells an AI that writes LinkedIn posts. | High |
-| 🪿 GOOS | Goose Holdings | An anonymous Discord user called goose_king. Sells pictures of geese. | Very high |
-| 🪙 DOGK | DogeKroner | Nobody. It is a coin. | Extreme |
+| Ticker  | Company        | Who runs it, what it does                                                               | Risk      |
+| ------- | -------------- | --------------------------------------------------------------------------------------- | --------- |
+| 🏦 BRNG | Boring Bank    | Arne, 61, has never taken a sick day. Lends money to people who already have money.     | Low       |
+| 🐟 LAKS | Salmon & Sons  | A family that has not seen a live salmon since 1998. Farms salmon.                      | Medium    |
+| 🛢️ OILY | North Sea Oil  | Kjell-Ove, owns four boats and no shoes. Pumps oil.                                     | Medium    |
+| 🤖 GPTX | PromptCorp     | A 22-year-old dropout who says "AGI by Friday". Sells an AI that writes LinkedIn posts. | High      |
+| 🪿 GOOS | Goose Holdings | An anonymous Discord user called goose_king. Sells pictures of geese.                   | Very high |
+| 🪙 DOGK | DogeKroner     | Nobody. It is a coin.                                                                   | Extreme   |
 
 **How prices move: arc plus noise**
 
@@ -246,12 +248,14 @@ A scandal that can only hit a CEO.
 - It shows **only on the GM screen**. The GM tells the CEO quietly, and the CEO chooses:
 
 **Hush money 🤫**
+
 - Pay a lump sum scaled by salary (e.g. 3× salary). Nothing shows on the TV.
 - On the next round start the newspaper exposes it with a 🗞️ SCANDAL headline.
 - From then on the company's revenue is cut (e.g. −30%) every round until that player is
   no longer CEO (voted out, fired or quits).
 
 **Raise the child 🍼**
+
 - The TV announces it at once: "{player} is now a parent." The player gets the 👶 status.
 - Personal salary −20% for the rest of the game, shown as a 🍼 step in the recap.
 - Company revenue −10% while that player is CEO, because they leave early for
@@ -270,13 +274,13 @@ while a spin is waiting.
 
 **Triggers** and where the spin happens
 
-| Trigger | Screen |
-|---|---|
-| Last place in the activity | Activity, after the podium |
-| Fired, or voted out as CEO | Decisions, right after it happens |
-| A stock they own drops more than ~30% in one round | Market, on that stock's panel |
-| A side business goes bankrupt | Market, after the explosion |
-| Goes into debt | Recap, after the costs |
+| Trigger                                            | Screen                            |
+| -------------------------------------------------- | --------------------------------- |
+| Last place in the activity                         | Activity, after the podium        |
+| Fired, or voted out as CEO                         | Decisions, right after it happens |
+| A stock they own drops more than ~30% in one round | Market, on that stock's panel     |
+| A side business goes bankrupt                      | Market, after the explosion       |
+| Goes into debt                                     | Recap, after the costs            |
 
 Demotions from losing XP in career do not trigger a spin. Every trigger spins, so one
 player can spin more than once in a round; the pity rule keeps that from spiralling.
@@ -285,21 +289,22 @@ the next round's recap; XP effects count in this round's career screen.
 
 **Slots**
 
-| Kind | Slot | Effect |
-|---|---|---|
-| Bad | 🍾 Alcoholic | Smirnoff Ice costs money every round. |
-| Bad | 🎰 Gambling addict | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win. |
-| Bad | 🛍️ Shopaholic | Lifestyle locked one tier up; cannot downgrade. |
-| Bad | 🪙 Crypto bro | Must put a % of salary into crypto every round. |
-| Bad | 🔥 Burnout | Half XP for 2–3 rounds, then it ends by itself. |
-| Bad | 📱 Doomscroller | −1 placing in the next activity. |
-| Neutral | 😐 Touched grass | Nothing happens. The biggest slice. |
-| Good | 🧘 Therapy | Cures one status, or immunity to the next spin. |
-| Good | 💪 Gym arc | +XP for the next 2 rounds. |
-| Good | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up. |
-| Good | 🎟️ Lottery | Rare. Big cash. |
+| Kind    | Slot                   | Effect                                                                                                       |
+| ------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Bad     | 🍾 Alcoholic           | Smirnoff Ice costs money every round.                                                                        |
+| Bad     | 🎰 Gambling addict     | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win. |
+| Bad     | 🛍️ Shopaholic          | Lifestyle locked one tier up; cannot downgrade.                                                              |
+| Bad     | 🪙 Crypto bro          | Must put a % of salary into crypto every round.                                                              |
+| Bad     | 🔥 Burnout             | Half XP for 2–3 rounds, then it ends by itself.                                                              |
+| Bad     | 📱 Doomscroller        | −1 placing in the next activity.                                                                             |
+| Neutral | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                          |
+| Good    | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                              |
+| Good    | 💪 Gym arc             | +XP for the next 2 rounds.                                                                                   |
+| Good    | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up.                                                                 |
+| Good    | 🎟️ Lottery             | Rare. Big cash.                                                                                              |
 
 **Rules**
+
 - Statuses last until cured, except burnout.
 - Landing on a status the player already has makes it worse (level 2 doubles the cost).
 - Cure by paying for treatment (rehab, debt counselling) from the options board, or by
@@ -323,6 +328,7 @@ deadpan:
 Tone: short and sweet. One concrete, stupid fact. No punchlines, no puns.
 
 Examples:
+
 - {stock} crashed. **Kari** is now **an alcoholic** and downs 12 beers a day.
 - Fired by {ceo}. **Ola** is now **a gambling addict** and bets on every football match in Asia.
 - Voted out as CEO. **Per** is now **an alcoholic** and drinks Smirnoff Ice for breakfast.
@@ -412,21 +418,22 @@ The GM can make things happen on purpose, for selected players, from a force pan
 is always available. Every forced event is an action in the log, so undo and replay work.
 On the TV a forced event looks exactly like a natural one; nobody can tell the GM did it.
 
-| Force | Targets | Notes |
-|---|---|---|
-| Give a status (🍾 alcoholic, 🎰 gambling addict, 🛍️, 🪙, 🔥, 📱, 👶) | One or more players | Shows the status story with a trigger the GM picks, or a generic one. |
-| Spin the wheel | One or more players | A normal spin with the normal odds. |
-| Pick the wheel result | One player | The wheel still spins, but lands where the GM chose. |
-| Secret baby | A CEO | Starts the hush money or raise-the-child choice at once. |
-| Side business bankrupt | One business | Picks a reason from the list, or the GM types one. |
-| Stock move | One stock | Boom, crash or flat this round (the nudge). |
-| Round type | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
-| Cure a status | One player | Removes it without treatment cost. |
-| Money or XP | One or more players | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy. |
+| Force                                                                | Targets                   | Notes                                                                                                                                                                                              |
+| -------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give a status (🍾 alcoholic, 🎰 gambling addict, 🛍️, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
+| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds.                                                                                                                                                                |
+| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
+| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
+| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
+| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                                        |
+| Round type                                                           | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
+| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                                                 |
+| Money or XP                                                          | One or more players       | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                                           |
 
 ## Screens
 
 **GM window (laptop)**
+
 - Profiles, game setup, round planner.
 - The GM side of each round screen (see [Round flow](#round-flow)).
 - Always available:
@@ -439,6 +446,7 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
   - Force panel (see [GM powers](#gm-powers)).
 
 **TV window (read-only)**
+
 - The TV side of each round screen, the wheel overlay, and the end-of-game screen.
 
 ## Tech
@@ -493,6 +501,7 @@ sim/          bot simulation for balancing
 ## MVP scope
 
 In:
+
 - Profiles, game setup, round planner with round types and presets.
 - Full round flow with real-life activity placings.
 - Companies with startup phase, automatic CEO and C-suite roles, treasury, salaries, equity.
@@ -503,6 +512,7 @@ In:
 - GM window, TV window, autosave and undo.
 
 Later:
+
 - Minigames played inside the app.
 - Secret voting ("pass the laptop").
 - Printable role cards.
