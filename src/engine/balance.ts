@@ -17,9 +17,8 @@ import type {
 export interface Balance {
   levels: {
     max: number;
-    /** XP to reach level L: base × (L − 1) ^ exponent. */
-    xpBase: number;
-    xpExponent: number;
+    /** Total XP to reach a level, interpolated between [level, xp] keyframes. */
+    xp: [number, number][];
     /** Salary per round at a level, interpolated between [level, amount] keyframes. */
     salary: [number, number][];
     ceo: number;
@@ -30,7 +29,8 @@ export interface Balance {
   xp: {
     /** Every company member, every round. */
     baseline: number;
-    /** Company XP at the best (+) and worst (−) performance. */
+    /** Company XP: base + scale × (2 × performance − 1), then × the role multiplier. */
+    companyBase: number;
     companyScale: number;
     good: Record<Role, number>;
     bad: Record<Role, number>;
@@ -134,8 +134,15 @@ export interface Balance {
 export const defaultBalance: Balance = {
   levels: {
     max: 100,
-    xpBase: 10,
-    xpExponent: 1.6,
+    xp: [
+      [1, 0],
+      [10, 300],
+      [20, 900],
+      [30, 1_500],
+      [50, 4_500],
+      [70, 9_000],
+      [100, 18_000],
+    ],
     salary: [
       [1, 0],
       [10, 5_000],
@@ -151,9 +158,10 @@ export const defaultBalance: Balance = {
     cSuiteTitles: ["CFO", "COO"],
   },
   xp: {
-    baseline: 300,
+    baseline: 150,
+    companyBase: 200,
     companyScale: 400,
-    good: { ceo: 3, cSuite: 2, employee: 1 },
+    good: { ceo: 4, cSuite: 2.5, employee: 1 },
     bad: { ceo: 3, cSuite: 2, employee: 0.5 },
     placing: [500, 300, 150],
     lifestyle: { studio: 0, apartment: 50, penthouse: 150 },
@@ -179,7 +187,7 @@ export const defaultBalance: Balance = {
     tierValue: { startup: 0, scaleup: 250_000, corporation: 600_000, unicorn: 1_500_000 },
     salaryMultiplier: { startup: 1, scaleup: 1.2, corporation: 1.5, unicorn: 2 },
     equityPool: 0.3,
-    equityWeight: { ceo: 4, cSuite: 2, employee: 1, trial: 0.5 },
+    equityWeight: { ceo: 3, cSuite: 2, employee: 1, trial: 0.5 },
     trialRounds: 2,
   },
   living: {
@@ -189,7 +197,7 @@ export const defaultBalance: Balance = {
   },
   stocks: {
     price: { BRNG: 100, LAKS: 60, OILY: 80, GPTX: 40, GOOS: 20, DOGK: 5 },
-    volatility: { BRNG: 0.04, LAKS: 0.1, OILY: 0.1, GPTX: 0.22, GOOS: 0.35, DOGK: 0.5 },
+    volatility: { BRNG: 0.04, LAKS: 0.1, OILY: 0.1, GPTX: 0.22, GOOS: 0.35, DOGK: 0.4 },
     arcs: {
       steadyClimb: [
         [0, 1],
@@ -220,8 +228,8 @@ export const defaultBalance: Balance = {
         [1, 1.05],
       ],
     },
-    nudge: 0.35,
-    crashSpin: 0.3,
+    nudge: 0.45,
+    crashSpin: 0.4,
     rumourAccuracy: 0.7,
     rumoursMin: 1,
     rumoursMax: 3,

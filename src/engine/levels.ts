@@ -14,7 +14,7 @@ export function interpolate(keyframes: readonly [number, number][], x: number): 
 }
 
 export function xpToReach(balance: Balance, level: number): number {
-  return Math.round(balance.levels.xpBase * Math.max(0, level - 1) ** balance.levels.xpExponent);
+  return Math.round(interpolate(balance.levels.xp, level));
 }
 
 export function levelForXp(balance: Balance, xp: number): number {
