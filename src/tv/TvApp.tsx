@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { roundTypes, screens } from "../content/rounds";
 import { replayValid, type Game, type State } from "../engine";
 import { openChannel, type Cue } from "../sync/channel";
+import { Fit } from "./Fit";
 import { Overlay } from "./Overlay";
 import { RecapTv } from "./Recap";
 import { beatMs, buildRecap, type RecapModel } from "./recapBeats";
@@ -121,13 +122,15 @@ export function TvApp() {
       {!feed ? (
         <Waiting />
       ) : feed.paused ? (
-        <Paused state={feed.state} />
+        <Fit screen="paused" center>
+          <Paused state={feed.state} />
+        </Fit>
       ) : (
         <>
           <TvHeader state={feed.state} />
-          <section className="tv-body">
+          <Fit screen={key}>
             <Screen feed={feed} revealed={revealed} recap={recap} />
-          </section>
+          </Fit>
           {current && (
             <Overlay
               key={current.at}

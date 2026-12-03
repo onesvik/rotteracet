@@ -11,7 +11,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
   overflow: hidden;
   font-size: clamp(14px, 1.3vw, 40px);
   cursor: default;
@@ -39,7 +39,18 @@
 
 .tv-body {
   flex: 1;
+  min-height: 0;
   padding: 1.2em 1.6em;
+}
+
+/* Keeps the margins of the first and last element inside the measured height. */
+.tv-body > div {
+  display: flow-root;
+}
+
+.tv-body.center {
+  display: grid;
+  align-items: center;
 }
 
 .tv-center {
@@ -275,6 +286,13 @@
   line-height: 1.25;
 }
 
+.shared {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35em 0.6em;
+}
+
 .companies {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
@@ -376,6 +394,7 @@
 }
 
 .panel {
+  position: relative;
   min-height: 8em;
   padding: 0.8em 1em;
   border: 1px solid var(--line);
@@ -418,10 +437,17 @@
   margin-top: 0.4em;
 }
 
+/* The result is laid out from the start but hidden, so panels keep their size when they
+   turn over. */
+.panel.hidden .result {
+  visibility: hidden;
+}
+
 .face-down {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-content: center;
-  height: 2em;
   color: var(--muted);
   font-size: 3em;
 }
@@ -581,6 +607,10 @@
 
 .machine.result-x5 .machine-result {
   color: var(--tier-gold);
+}
+
+.highlights.waiting {
+  visibility: hidden;
 }
 
 .highlights {
@@ -1031,6 +1061,11 @@
 }
 
 @media (max-width: 800px) {
+  .tv-root {
+    height: auto;
+    min-height: 100vh;
+  }
+
   .tv-split,
   .ticker,
   .panels {
