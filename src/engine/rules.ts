@@ -14,6 +14,7 @@ import {
   price,
   roleOf,
   RuleError,
+  treatmentCost,
 } from "./queries";
 import type { CompanyState, PlayerState, PendingSpin, State, Vote } from "./types";
 import { BUSINESS_TYPES, LIFESTYLES, SLOTS, STATUSES, TICKERS } from "./types";
@@ -57,7 +58,10 @@ const playerCan: Record<PlayerActionKind, (state: State, p: PlayerState) => bool
   setLifestyle: (state) => deciding(state),
   treat: (state, p) =>
     deciding(state) &&
-    CURABLE.some((s) => p.statuses[s] && p.cash >= (state.balance.statuses.treatment[s] ?? 0)),
+    CURABLE.some((s) => {
+      const cost = treatmentCost(state, p.id, s);
+      return p.statuses[s] && cost !== null && p.cash >= cost;
+    }),
   callVote: (state, p) => {
     const company = companyOf(state, p.id);
     return (
@@ -272,14 +276,12 @@ function checkOrThrow(state: State, action: Action): string | null {
     case "setLifestyle": {
       const p = needPlayer(state, action.playerId, "setLifestyle");
       if (!LIFESTYLES.includes(action.lifestyle)) return "Unknown lifestyle";
-      return LIFESTYLES.indexOf(action.lifestyle) < LIFESTYLES.indexOf(p.lifestyleFloor)
-        ? `${p.name} is a shopaholic and cannot downgrade`
-        : null;
+      return action.lifestyle === p.lifestyle ? `${p.name} already lives there` : null;
     }
     case "treat": {
       const p = needPlayer(state, action.playerId, "treat");
-      const cost = state.balance.statuses.treatment[action.status];
-      if (!p.statuses[action.status] || cost === undefined) return "Nothing to treat";
+      const cost = treatmentCost(state, p.id, action.status);
+      if (!p.statuses[action.status] || cost === null) return "Nothing to treat";
       return p.cash >= cost ? null : `${p.name} cannot afford treatment`;
     }
     case "callVote": {

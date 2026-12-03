@@ -1,3 +1,4 @@
+import type { Scaled } from "./balance";
 import { baseSalary } from "./levels";
 import type {
   Business,
@@ -7,6 +8,7 @@ import type {
   Role,
   RoundRecord,
   State,
+  StatusId,
   Ticker,
   Tier,
 } from "./types";
@@ -149,6 +151,39 @@ export function salaryOf(state: State, playerId: string): number {
   return Math.round(
     baseSalary(state.balance, p.level) * state.balance.company.salaryMultiplier[company.tier],
   );
+}
+
+/** Rent and food for one round, with lifestyle inflation on top of the tier's base. */
+export function livingCosts(state: State, playerId: string): { rent: number; food: number } {
+  const { living } = state.balance;
+  const p = getPlayer(state, playerId);
+  return {
+    rent: Math.round(
+      living.rent[p.lifestyle] + living.salaryShare[p.lifestyle] * salaryOf(state, playerId),
+    ),
+    food: living.food[p.lifestyle],
+  };
+}
+
+function scaled(state: State, playerId: string, amount: Scaled): number {
+  return amount.base + amount.salaryShare * salaryOf(state, playerId);
+}
+
+/** What a status costs this round, or 0 for statuses without a running cost. */
+export function statusCost(state: State, playerId: string, status: StatusId): number {
+  const level = getPlayer(state, playerId).statuses[status]?.level ?? 0;
+  const cost = state.balance.statuses.costs[status];
+  return cost ? Math.round(scaled(state, playerId, cost) * level) : 0;
+}
+
+/** The price to cure a status from the options board, or null if it cannot be treated. */
+export function treatmentCost(state: State, playerId: string, status: StatusId): number | null {
+  if (status === "sugarBaby") {
+    const { rent, food } = livingCosts(state, playerId);
+    return (rent + food) * state.balance.statuses.breakUpRounds;
+  }
+  const price = state.balance.statuses.treatment[status];
+  return price ? Math.round(scaled(state, playerId, price)) : null;
 }
 
 export function minimumOffer(state: State, playerId: string): number {

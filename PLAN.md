@@ -172,7 +172,10 @@ round 2–3 of a 10-round game.
 ## Money
 
 - **Lifestyle**: studio, apartment or penthouse. Sets rent and food per round. Higher
-  tiers cost more and give small perks (to be decided in balancing).
+  tiers cost more and give a little XP each round.
+- **Lifestyle inflation**: rent grows with salary. Rent is the tier's fixed amount plus a
+  share of salary (studio 5%, apartment 10%, penthouse 20%), so a raise never feels as big
+  as it looks.
 - **Statuses**: addictions and other conditions from the wheel (see [Wheel](#wheel)).
 - **Stocks**: 6 fictional companies with different risk (see [Stocks](#stocks)).
 - **Side businesses**: bought for a fixed upfront price. Each one rolls every round,
@@ -303,26 +306,34 @@ the next round's recap; XP effects count in this round's career screen.
 
 **Slots**
 
-| Kind    | Slot                   | Effect                                                                                                       |
-| ------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Bad     | 🍾 Alcoholic           | Smirnoff Ice costs money every round.                                                                        |
-| Bad     | 🎰 Gambling addict     | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win. |
-| Bad     | 🛍️ Shopaholic          | Lifestyle locked one tier up; cannot downgrade.                                                              |
-| Bad     | 🪙 Crypto bro          | Must put a % of salary into crypto every round.                                                              |
-| Bad     | 🔥 Burnout             | Half XP for 2–3 rounds, then it ends by itself.                                                              |
-| Bad     | 📱 Doomscroller        | −1 placing in every activity until cured.                                                                    |
-| Neutral | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                          |
-| Good    | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                              |
-| Good    | 💪 Gym arc             | +XP for the next 2 rounds.                                                                                   |
-| Good    | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up.                                                                 |
-| Good    | 🎟️ Lottery             | Rare. Big cash.                                                                                              |
+| Kind    | Slot                   | Effect                                                                                                         |
+| ------- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Bad     | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed amount plus a share of salary.                                               |
+| Bad     | 🎰 Gambling addict     | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win.   |
+| Bad     | 💳 Lifestyle inflation | Living costs go up by a share of salary every round.                                                           |
+| Bad     | 💅 Sugar baby          | Costs a fixed amount plus a share of salary every round. Breaking up costs a year (12 rounds) of living costs. |
+| Bad     | 🪙 Crypto bro          | Must put a % of salary into crypto every round.                                                                |
+| Bad     | 🔥 Burnout             | Half XP for 2–3 rounds, then it ends by itself.                                                                |
+| Bad     | 📱 Doomscroller        | −1 placing in every activity until cured.                                                                      |
+| Neutral | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                            |
+| Good    | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                |
+| Good    | 💪 Gym arc             | +XP for the next 2 rounds.                                                                                     |
+| Good    | 📈 Viral LinkedIn post | +XP, and the minimum poaching offer goes up.                                                                   |
+| Good    | 🎟️ Lottery             | Rare. Big cash.                                                                                                |
 
 **Rules**
 
 - Statuses last until cured, except burnout.
 - Landing on a status the player already has makes it worse (level 2 doubles the cost).
+- Money statuses scale with salary: each costs a fixed part plus a share of salary per
+  round, times the status level. High earners feel their vices too, and interns are not
+  wiped out. The gambling stake already scales with cash and crypto with salary.
 - Cure by paying for treatment (rehab, debt counselling) from the options board, or by
-  landing on therapy.
+  landing on therapy. Treatment also costs a fixed part plus a share of salary. A sugar
+  baby is cured by breaking up, which costs a year (12 rounds) of the player's current
+  living costs so the sugar baby can get back on their feet.
+- Texts call the partner "sugar baby" or "partner", never he or she, since players can be
+  anyone.
 - Pity rule: a player with 2+ statuses gets better odds, so nobody gets stuck in a spiral.
 - Spins use the seeded random generator, so undo and replay give the same result.
 
@@ -385,7 +396,7 @@ amount flies off (or onto) the cards it affects, with the net worth ticking:
 6. 🧾 Income tax on salary and bonus.
 7. 🏠 Rent: − on everyone.
 8. 🍔 Food: − on everyone.
-9. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
+9. One step per status: 🍾 Smirnoff Ice, 💳 lifestyle inflation, 💅 sugar baby, 🪙 crypto, and so on. Only the cards that have
    the status are hit.
 10. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
     The stake is a % of their cash (more at level 2). Outcomes range from losing the
@@ -434,17 +445,17 @@ The GM can make things happen on purpose, for selected players, from a force pan
 is always available. Every forced event is an action in the log, so undo and replay work.
 On the TV a forced event looks exactly like a natural one; nobody can tell the GM did it.
 
-| Force                                                                | Targets                   | Notes                                                                                                                                                                                              |
-| -------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Give a status (🍾 alcoholic, 🎰 gambling addict, 🛍️, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
-| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds.                                                                                                                                                                |
-| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
-| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
-| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
-| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                                        |
-| Round type                                                           | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
-| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                                                 |
-| Money or XP                                                          | One or more players       | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                                           |
+| Force                                                                    | Targets                   | Notes                                                                                                                                                                                              |
+| ------------------------------------------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give a status (🍾 alcoholic, 🎰 gambling addict, 💳, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
+| Spin the wheel                                                           | One or more players       | A normal spin with the normal odds.                                                                                                                                                                |
+| Pick the wheel result                                                    | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
+| Secret baby                                                              | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
+| Side business bankrupt                                                   | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
+| Stock move                                                               | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                                        |
+| Round type                                                               | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
+| Cure a status                                                            | One player                | Removes it without treatment cost.                                                                                                                                                                 |
+| Money or XP                                                              | One or more players       | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                                           |
 
 ## Screens
 

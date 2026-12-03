@@ -48,7 +48,8 @@ export type BusinessType = (typeof BUSINESS_TYPES)[number];
 export const STATUSES = [
   "alcoholic",
   "gambler",
-  "shopaholic",
+  "lifestyleInflation",
+  "sugarBaby",
   "cryptoBro",
   "burnout",
   "doomscroller",
@@ -60,7 +61,8 @@ export type StatusId = (typeof STATUSES)[number];
 export const SLOTS = [
   "alcoholic",
   "gambler",
-  "shopaholic",
+  "lifestyleInflation",
+  "sugarBaby",
   "cryptoBro",
   "burnout",
   "doomscroller",
@@ -153,8 +155,6 @@ export interface PlayerState {
   level: number;
   cash: number;
   lifestyle: Lifestyle;
-  /** Shopaholics cannot go below this lifestyle. */
-  lifestyleFloor: Lifestyle;
   holdings: Partial<Record<Ticker, number>>;
   businesses: Business[];
   statuses: Partial<Record<StatusId, StatusState>>;

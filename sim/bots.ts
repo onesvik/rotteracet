@@ -10,6 +10,7 @@ import {
   minimumOffer,
   price,
   salaryOf,
+  treatmentCost,
 } from "../src/engine/queries";
 import type { Rng } from "../src/engine/rng";
 import type { BusinessType, Lifestyle, State, Ticker } from "../src/engine/types";
@@ -84,8 +85,8 @@ export function playerDecisions(state: State, playerId: string, style: Style, r:
       if ((p.holdings[t] ?? 0) > 0)
         actions.push({ type: "sellStock", playerId, ticker: t, amount: "all" });
     }
-    if (p.lifestyle !== p.lifestyleFloor) {
-      actions.push({ type: "setLifestyle", playerId, lifestyle: p.lifestyleFloor });
+    if (p.lifestyle !== "studio") {
+      actions.push({ type: "setLifestyle", playerId, lifestyle: "studio" });
     }
     return actions;
   }
@@ -95,8 +96,8 @@ export function playerDecisions(state: State, playerId: string, style: Style, r:
 
   let cash = p.cash;
   const status = CURABLE.find((s) => p.statuses[s]);
-  const treatment = status ? state.balance.statuses.treatment[status] : undefined;
-  if (status && treatment !== undefined && cash > treatment * (style === "careful" ? 1.5 : 3)) {
+  const treatment = status ? treatmentCost(state, playerId, status) : null;
+  if (status && treatment !== null && cash > treatment * (style === "careful" ? 1.5 : 3)) {
     actions.push({ type: "treat", playerId, status });
     cash -= treatment;
   }

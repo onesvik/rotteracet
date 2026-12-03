@@ -10,6 +10,12 @@ import type {
   Tier,
 } from "./types";
 
+/** An amount that grows with salary: base + salaryShare × salary. */
+export interface Scaled {
+  base: number;
+  salaryShare: number;
+}
+
 /**
  * Every tunable number. A copy is stored with each game, so retuning never changes a
  * saved game. First guesses; the bot simulation tunes them.
@@ -65,6 +71,8 @@ export interface Balance {
   living: {
     rent: Record<Lifestyle, number>;
     food: Record<Lifestyle, number>;
+    /** Lifestyle inflation: rent also takes this share of salary. */
+    salaryShare: Record<Lifestyle, number>;
     debtInterest: number;
   };
   stocks: {
@@ -97,10 +105,14 @@ export interface Balance {
     gymRounds: number;
   };
   statuses: {
-    alcoholicCost: number;
+    /** Cost per round: (base + salaryShare × salary) × status level. */
+    costs: Partial<Record<StatusId, Scaled>>;
     cryptoShare: number;
     parentSalaryCut: number;
-    treatment: Partial<Record<StatusId, number>>;
+    /** Treatment price: base + salaryShare × salary. */
+    treatment: Partial<Record<StatusId, Scaled>>;
+    /** Breaking up with a sugar baby costs this many rounds of living costs. */
+    breakUpRounds: number;
   };
   slots: {
     stake: number;
@@ -193,6 +205,7 @@ export const defaultBalance: Balance = {
   living: {
     rent: { studio: 1_500, apartment: 4_000, penthouse: 10_000 },
     food: { studio: 500, apartment: 1_000, penthouse: 2_500 },
+    salaryShare: { studio: 0.05, apartment: 0.1, penthouse: 0.2 },
     debtInterest: 0.1,
   },
   stocks: {
@@ -245,7 +258,8 @@ export const defaultBalance: Balance = {
     weights: {
       alcoholic: 10,
       gambler: 8,
-      shopaholic: 6,
+      lifestyleInflation: 6,
+      sugarBaby: 6,
       cryptoBro: 6,
       burnout: 8,
       doomscroller: 6,
@@ -263,17 +277,22 @@ export const defaultBalance: Balance = {
     gymRounds: 2,
   },
   statuses: {
-    alcoholicCost: 1_500,
+    costs: {
+      alcoholic: { base: 1_000, salaryShare: 0.05 },
+      lifestyleInflation: { base: 0, salaryShare: 0.1 },
+      sugarBaby: { base: 2_000, salaryShare: 0.1 },
+    },
     cryptoShare: 0.2,
     parentSalaryCut: 0.2,
     treatment: {
-      alcoholic: 20_000,
-      gambler: 15_000,
-      shopaholic: 10_000,
-      cryptoBro: 10_000,
-      burnout: 10_000,
-      doomscroller: 5_000,
+      alcoholic: { base: 10_000, salaryShare: 1 },
+      gambler: { base: 8_000, salaryShare: 1 },
+      lifestyleInflation: { base: 5_000, salaryShare: 1 },
+      cryptoBro: { base: 5_000, salaryShare: 0.5 },
+      burnout: { base: 5_000, salaryShare: 0.5 },
+      doomscroller: { base: 3_000, salaryShare: 0.5 },
     },
+    breakUpRounds: 12,
   },
   slots: {
     stake: 0.1,
