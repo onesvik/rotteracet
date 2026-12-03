@@ -443,17 +443,52 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
 
 ## Tech
 
-- **App**: React + Vite + TypeScript, run locally in the browser. No server, no accounts.
-- **Two windows, one PC**: the GM window and the TV window stay in sync through
-  `BroadcastChannel`. No network involved.
-- **Engine**: pure TypeScript, no UI. Game state is derived by replaying a log of GM
-  actions with the seeded random generator. This gives:
-  - crash recovery (reload, replay the log, continue),
-  - undo (drop the last action, replay),
-  - easy tests of every rule.
+- **App**: React + Vite + TypeScript. A static site: no server, no accounts. All data
+  lives in the browser that runs the game.
+- **Hosting**: GitHub Pages at `https://onesvik.github.io/rotteracet`, free for a public
+  repo. A GitHub Action builds and deploys on every push to `main` (live about a minute
+  later). Reachable from any network; the Mac does not need to be on. Anyone with the
+  link can open it, but no game data leaves the browser.
+- **Two windows, one PC**: the GM window (`/gm`) and the TV window (`/tv`) are two windows
+  of the same site and stay in sync through `BroadcastChannel`.
+- **Dev view** (`/dev`): GM and TV side by side in one window, with buttons to load a demo
+  game and jump to any round or screen. For checking the UI from a phone or another
+  computer while building. The GM UI is built for a laptop; on a phone the dev view is
+  for looking only.
 - **Storage**: IndexedDB through Dexie. Profiles and every game's action log are saved
-  after each action.
-- **Tests**: Vitest on the engine. UI is checked by playing.
+  after each action. Clearing browser data or switching browser loses them; export and
+  import of saves as JSON can come later.
+- **Tests**: Vitest on the engine. UI is checked with Playwright screenshots and by playing.
+
+### Engine
+
+- **Game = config + balance + seed + action log.** State is the log replayed from the
+  start. Actions are only what the GM enters (placings, buys, votes, forces, next screen);
+  everything else is computed. This gives crash recovery (replay), undo (drop the last
+  action, replay) and easy tests.
+- **Balance numbers are stored with each game**, so tuning later does not change saved games.
+- **Randomness per purpose**: each roll is seeded by game seed + round + purpose + id
+  (e.g. `stock/GPTX`, `wheel/<player>`), not one shared stream. Undoing a typo never
+  changes other rolls.
+- **One source for the rules**: `availableActions(state)` lists what is legal now. It
+  drives the TV options board, the GM buttons and validation.
+- **Ledger**: every money change is an entry (round, player, kind, amount, details). The
+  recap plays the ledger grouped by kind, highlights are queries on it, and net worth is
+  always computed, never stored.
+- **Moments**: the engine emits moments (new CEO, bankruptcy with reason, wheel result,
+  slot spin, trophy) that the TV plays in order. The engine knows nothing about animation.
+- **Pure TypeScript**: no React and no browser APIs in the engine, so it runs in tests and
+  in the bot simulation unchanged. Bots produce actions just like the GM.
+
+```
+src/engine/   state, actions, rules, rng, ledger, moments   (pure TS + Vitest)
+src/content/  stocks, arcs, businesses, statuses, texts      (data)
+src/storage/  Dexie: profiles, games, action logs
+src/gm/       GM window
+src/tv/       TV window
+src/dev/      dev view
+sim/          bot simulation for balancing
+```
 
 ## MVP scope
 
@@ -496,9 +531,10 @@ after round 5 wins well under 100% of simulated games.
 
 ## Build order
 
-1. Engine: state, actions, replay, seeded random, round flow. Tests.
-2. Balancing numbers and the bot simulation.
-3. Storage: profiles and action logs in Dexie; crash recovery and undo.
-4. GM window: setup, round planner, round control.
-5. TV window and `BroadcastChannel` sync.
-6. Playtest with friends, then retune.
+1. Scaffold: Vite app, GitHub Pages deploy, empty `/gm`, `/tv` and `/dev` routes.
+2. Engine: state, actions, replay, seeded random, ledger, round flow. Tests.
+3. Balancing numbers and the bot simulation.
+4. Storage: profiles and action logs in Dexie; crash recovery and undo.
+5. GM window: setup, round planner, round screens, force panel.
+6. TV window, `BroadcastChannel` sync, and the dev view's demo game.
+7. Playtest with friends, then retune.
