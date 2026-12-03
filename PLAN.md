@@ -1,0 +1,241 @@
+# Rotteracet — plan
+
+A party game about climbing the career ladder. Friends play in companies, compete in
+real-life activities between rounds, and the player with the highest personal net worth
+at the end wins. Everyone starts as a lvl 1 unpaid intern.
+
+One PC runs the game. The game master (GM) enters everything on the laptop; a second
+window on the TV shows the players what is happening and what they can do.
+
+Numbers in this document are first guesses. They get tuned in the balancing step
+(see [Balancing](#balancing)) before and during the first playtest.
+
+## Core concepts
+
+| Concept | What it is |
+|---|---|
+| Profile | A person who has played. Lives outside games and keeps history (games played, best net worth). |
+| Player | A profile inside one game: level, XP, role, cash, investments, vices. |
+| Company | A team of players with a treasury, a value, a tier and roles. The main driver of the game. |
+| Level | 1–100. Drives salary, role eligibility and market value. Not part of net worth. |
+| Role | Intern/employee, C-suite or CEO. Unlocks actions and scales XP gains and losses. |
+| Net worth | Cash + investments + side businesses + equity share of company − debt. Decides the winner. |
+
+## Game setup
+
+The GM configures each game:
+
+- **Players**: pick existing profiles or create new ones.
+- **Companies**: how many, names, and who plays in which (manual or random).
+- **Rounds**: how many, and the type of each round in a round planner. Presets such as
+  "Standard evening (10 rounds)" fill the planner in one click.
+
+Everyone starts at lvl 1 with no role. No company has a CEO at the start.
+
+## Round flow
+
+One round is one month. Every round runs the same phases; the round type adds rules on top.
+
+1. **News**: market news and random life events (vice, inheritance, lawsuit, burnout).
+2. **Activity**: played in real life. The GM enters each player's placing.
+3. **Company result**: placings of the company's members, treasury returns and events
+   become revenue. Revenue goes to the treasury and raises company value.
+4. **XP**: each player gets XP from the company result (scaled by role) plus a small
+   amount from their own placing.
+5. **Payday**: the company pays salaries from the treasury by level. If the treasury
+   cannot cover them, salaries are cut proportionally.
+6. **Living costs**: rent and food by lifestyle tier, plus vices.
+7. **Decisions**: players announce actions from the options board; the GM enters them.
+8. **Market**: stock prices and side businesses resolve. The TV shows each player's
+   gain or loss for the round.
+9. **Promotions and roles**: level changes and automatic role changes (see below).
+10. **Leaderboard**.
+
+## Round types
+
+| Type | Adds |
+|---|---|
+| Standard | Nothing extra. |
+| Board meeting | CEO splits a bonus pool; employees can call a no-confidence vote. |
+| Transfer window | CEOs can hire free agents and make offers to other companies' players. |
+| Recession | Market down; every CEO must fire one player. |
+| Bull market | Market up; bigger activity bonuses. |
+| Final round | Double stakes, then the end-of-game settlement. |
+
+The GM chooses the type per round in the round planner. Drama comes from placing
+board meetings, transfer windows and recessions where they hurt most.
+
+## Options board
+
+During the decisions phase the TV shows what each role may do this round. Only legal
+actions are shown, so nobody needs to remember the rules. Players say what they want
+and the GM enters it. The GM ends the phase.
+
+```
+ROUND 6 — BOARD MEETING        Decisions
+Everyone:   buy/sell stocks · buy side business · change lifestyle · rehab (-20k)
+CEO:        split bonus pool (50k) · invest treasury
+Employees:  call no-confidence vote (costs 5k, once per company per game)
+```
+
+## Companies
+
+### Startup phase
+
+- Every company starts as a startup with no CEO.
+- CEO-only actions are locked: no firing, no bonus split, no treasury investing. The
+  treasury sits in a low-interest savings account.
+- Company XP is equal for everyone while there is no CEO, so personal activity placings
+  decide who climbs fastest.
+
+### Roles
+
+- **CEO**: the first member to reach **lvl 30** becomes CEO automatically. A tie in the
+  same round goes to the better activity placing that round. After that, the role only
+  changes through a no-confidence vote.
+- **C-suite**: the first 1–2 members to reach **lvl 20** get a C-level role (CFO, COO).
+- **Employee**: everyone else.
+
+| Role | XP on a good round | XP on a bad round | Equity share | Powers |
+|---|---|---|---|---|
+| CEO | ×3 | ×3 loss, can be demoted | Largest | Fire, hire, bonus split, invest treasury |
+| C-suite | ×2 | ×2 loss | Medium | Small perks (e.g. cheaper side businesses) |
+| Employee | ×1 | ×0.5 loss | Small | Call a no-confidence vote |
+
+### Treasury, value and tier
+
+- Revenue from the company result fills the treasury; salaries and bonuses drain it.
+- Company value grows with revenue and treasury. Tier follows value:
+  startup → scaleup → corporation → unicorn. Higher tier raises the salary multiplier.
+- Each member owns an equity share of the company. The share counts toward personal
+  net worth.
+
+### Leadership drama
+
+- **No-confidence vote**: only in board meeting rounds. Any employee can call it; it
+  costs money and each company can call it once per game. Open show of hands; the GM
+  enters the result. A majority removes the CEO:
+  - The CEO drops to employee, loses levels (e.g. −20) and the CEO equity bonus.
+  - The challenger becomes CEO if they are lvl 30+. Otherwise the highest-level member
+    at lvl 30+ takes over. If nobody is 30+, the company is leaderless until someone is.
+  - Optional: a golden parachute the CEO can buy in advance as insurance, paid each round.
+- **Layoffs**: in a recession round every CEO must fire one player. The fired player is
+  paid out their equity at company value plus severance by level and becomes a free agent.
+- **Hiring and poaching**: in a transfer window CEOs can hire free agents or make an offer
+  (sign-on bonus) to another company's player. The player decides. The minimum offer
+  scales with level. A player who switches keeps their level, is paid out their old
+  equity, and starts with a small trial-period share in the new company.
+
+## Levels and XP
+
+Level is the income engine, not wealth. It affects only:
+
+1. **Salary**: steep curve, e.g. lvl 1 = 0, lvl 10 = 5k, lvl 50 = 40k, lvl 100 = 200k per round.
+2. **Role eligibility**: CEO needs lvl 30+, C-suite lvl 20+.
+3. **Market value**: severance and minimum poaching offers scale with level.
+
+Titles by level: 1 unpaid intern, 10 paid intern, 20 graduate, 30 junior, 40 consultant,
+50 senior, 60 manager, 70 director, 80 VP, 90 C-suite executive, 100 boss.
+
+XP thresholds scale with the number of rounds, tuned so the first CEO appears around
+round 2–3 of a 10-round game.
+
+## Money
+
+- **Lifestyle**: studio, apartment or penthouse. Sets rent and food per round. Higher
+  tiers cost more and give small perks (to be decided in balancing).
+- **Vices**: triggered by events. Example: Smirnoff Ice addiction costs extra every round
+  until the player pays for rehab. Others: gambling, a leased Tesla.
+- **Stocks**: 4–6 fictional tickers with different volatility (safe index, tech, meme
+  stock, crypto). Prices move every round.
+- **Side businesses**: fixed purchase price, steady income per round, a chance to fail
+  (kebab shop, Airbnb, dropshipping).
+- **Debt**: a player who cannot pay living costs goes into debt with interest.
+
+## End of game
+
+After the final round:
+
+1. All stocks and side businesses are sold at current value.
+2. Equity shares are paid out at company value.
+3. **Pension**: each player gets level × a fixed amount, so late promotions still matter
+   and late demotions still hurt.
+4. Debt is subtracted. Highest personal net worth wins.
+
+## Fairness
+
+- Activity bonuses are fixed amounts, not percentages, so leaders do not run away.
+- Players at the bottom get slightly better event odds.
+- All randomness uses a seeded generator stored with the game, so results can be replayed
+  and checked.
+
+## Screens
+
+**GM window (laptop)**
+- Profiles, game setup, round planner.
+- Round control: enter placings, enter actions, resolve votes, advance phase.
+- Undo last action.
+
+**TV window (read-only)**
+- Current round, type and phase.
+- News and events, with big moments for promotions, new CEOs and votes.
+- Options board during decisions.
+- Market moves and each player's gain or loss.
+- Leaderboard: players by net worth, companies by value.
+
+## Tech
+
+- **App**: React + Vite + TypeScript, run locally in the browser. No server, no accounts.
+- **Two windows, one PC**: the GM window and the TV window stay in sync through
+  `BroadcastChannel`. No network involved.
+- **Engine**: pure TypeScript, no UI. Game state is derived by replaying a log of GM
+  actions with the seeded random generator. This gives:
+  - crash recovery (reload, replay the log, continue),
+  - undo (drop the last action, replay),
+  - easy tests of every rule.
+- **Storage**: IndexedDB through Dexie. Profiles and every game's action log are saved
+  after each action.
+- **Tests**: Vitest on the engine. UI is checked by playing.
+
+## MVP scope
+
+In:
+- Profiles, game setup, round planner with round types and presets.
+- Full round flow with real-life activity placings.
+- Companies with startup phase, automatic CEO and C-suite roles, treasury, salaries, equity.
+- No-confidence vote, layoffs, hiring and poaching.
+- Lifestyle, vices, stocks, side businesses, debt.
+- End-of-game settlement with pension.
+- GM window, TV window, autosave and undo.
+
+Later:
+- Minigames played inside the app.
+- Secret voting ("pass the laptop").
+- Printable role cards.
+- Team-based winner mode.
+- Multi-device (players on their phones).
+
+## Balancing
+
+Before coding the UI, decide the starting numbers and test them with a simulation of
+bots playing many games in the engine:
+
+- Salary curve and XP thresholds per level.
+- Role XP multipliers and demotion size.
+- Activity rewards per placing and how placings turn into company revenue.
+- Company value formula, tier limits, equity shares per role.
+- Living costs per lifestyle tier, vice costs, rehab price.
+- Stock volatility, side business prices, income and failure odds.
+- Vote cost, severance, minimum poaching offer, pension rate.
+
+Targets: first CEO around round 2–3 of 10, no player bankrupt by round 3, and the leader
+after round 5 wins well under 100% of simulated games.
+
+## Build order
+
+1. Engine: state, actions, replay, seeded random, round flow. Tests.
+2. Balancing numbers and the bot simulation.
+3. Storage: profiles and action logs in Dexie; crash recovery and undo.
+4. GM window: setup, round planner, round control.
+5. TV window and `BroadcastChannel` sync.
+6. Playtest with friends, then retune.
