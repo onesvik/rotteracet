@@ -1,14 +1,15 @@
 import { slots } from "../content/wheel";
 import { addCash, getPlayer, isUnderdog } from "./queries";
 import { rng } from "./rng";
-import type { Lifestyle, PendingSpin, SlotId, State, StatusId, Trigger } from "./types";
-import { LIFESTYLES, SLOTS } from "./types";
+import type { PendingSpin, SlotId, State, StatusId, Trigger } from "./types";
+import { SLOTS } from "./types";
 
 /** Statuses the wheel and treatment deal with. Gym and parent are not cured. */
 export const CURABLE: readonly StatusId[] = [
   "alcoholic",
   "gambler",
-  "shopaholic",
+  "lifestyleInflation",
+  "sugarBaby",
   "cryptoBro",
   "burnout",
   "doomscroller",
@@ -115,7 +116,8 @@ export function applySlot(state: State, playerId: string, slot: SlotId, roll: nu
       return 0;
     case "alcoholic":
     case "gambler":
-    case "shopaholic":
+    case "lifestyleInflation":
+    case "sugarBaby":
     case "cryptoBro":
     case "doomscroller":
       giveStatus(state, playerId, slot, null);
@@ -138,15 +140,9 @@ export function giveStatus(
     since: existing?.since ?? state.round,
     roundsLeft,
   };
-  if (status === "shopaholic") {
-    const next = LIFESTYLES[Math.min(LIFESTYLES.indexOf(p.lifestyle) + 1, LIFESTYLES.length - 1)];
-    p.lifestyle = next as Lifestyle;
-    p.lifestyleFloor = p.lifestyle;
-  }
 }
 
 export function cure(state: State, playerId: string, status: StatusId): void {
   const p = getPlayer(state, playerId);
   delete p.statuses[status];
-  if (status === "shopaholic") p.lifestyleFloor = "studio";
 }

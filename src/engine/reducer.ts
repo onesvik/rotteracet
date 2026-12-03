@@ -1,7 +1,15 @@
 import type { Action } from "./actions";
 import * as drama from "./drama";
 import { advance, recordActivity, settle, startBaby } from "./flow";
-import { addCash, businessPrice, currentRecord, getCompany, getPlayer, price } from "./queries";
+import {
+  addCash,
+  businessPrice,
+  currentRecord,
+  getCompany,
+  getPlayer,
+  price,
+  treatmentCost,
+} from "./queries";
 import { writeRumours } from "./market";
 import type { State, Ticker } from "./types";
 import { applySlot, cure, giveStatus, resolveSpin } from "./wheel";
@@ -119,7 +127,7 @@ export function reduce(state: State, action: Action): void {
         state,
         action.playerId,
         "treatment",
-        -(state.balance.statuses.treatment[action.status] ?? 0),
+        -(treatmentCost(state, action.playerId, action.status) ?? 0),
         action.status,
       );
       cure(state, action.playerId, action.status);

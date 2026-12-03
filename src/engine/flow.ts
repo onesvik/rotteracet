@@ -58,7 +58,6 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       level: 1,
       cash: config.startingCash,
       lifestyle: "studio",
-      lifestyleFloor: "studio",
       holdings: {},
       businesses: [],
       statuses: {},

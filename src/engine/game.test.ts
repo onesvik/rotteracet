@@ -3,7 +3,7 @@ import type { Action } from "./actions";
 import { nextAutoAction } from "./autoplay";
 import { demoConfig } from "./demo";
 import { act, apply, newGame, replay, undo } from "./game";
-import { leaderboard, netWorth, price, roleOf } from "./queries";
+import { leaderboard, livingCosts, netWorth, price, roleOf, salaryOf } from "./queries";
 import { recapSteps } from "./recap";
 import { availableActions, check } from "./rules";
 import type { Game, Screen, State } from "./types";
@@ -220,9 +220,61 @@ describe("wheel", () => {
     });
     const round0 = playUntil(drunk, at(0, "career"));
     expect(recapSteps(round0.state, 0).some((s) => s.note === "alcoholic")).toBe(false);
-    const round1 = playUntil(round0, at(1, "career"));
+    const round1 = playUntil(round0, at(1, "recap"));
     const step = recapSteps(round1.state, 1).find((s) => s.note === "alcoholic");
-    expect(step?.entries).toContainEqual({ playerId: "per", amount: -1_500 });
+    expect(step?.entries).toContainEqual({
+      playerId: "per",
+      amount: -Math.round(1_000 + 0.05 * salaryOf(round1.state, "per")),
+    });
+  });
+
+  it("charges a sugar baby a base plus a share of salary, from the next round", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const taken = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["per"],
+      status: "sugarBaby",
+      trigger: null,
+    });
+    const recap = playUntil(taken, at(1, "recap"));
+    const salary = salaryOf(recap.state, "per");
+    expect(salary).toBeGreaterThan(0);
+    const step = recapSteps(recap.state, 1).find((s) => s.note === "sugarBaby");
+    expect(step?.entries).toContainEqual({
+      playerId: "per",
+      amount: -Math.round(2_000 + 0.1 * salary),
+    });
+  });
+
+  it("lets a player break up with a sugar baby for a year of living costs", () => {
+    const { game, state } = playUntil(start(), at(1, "decisions"));
+    const taken = run(
+      game,
+      state,
+      { type: "adjust", playerIds: ["per"], cash: 500_000, xp: 0, reason: "test" },
+      { type: "forceStatus", playerIds: ["per"], status: "sugarBaby", trigger: null },
+    );
+    const { rent, food } = livingCosts(taken.state, "per");
+    const before = taken.state.players.per?.cash ?? 0;
+    const broken = run(taken.game, taken.state, {
+      type: "treat",
+      playerId: "per",
+      status: "sugarBaby",
+    });
+    expect(broken.state.players.per?.statuses.sugarBaby).toBeUndefined();
+    expect(broken.state.players.per?.cash).toBe(before - 12 * (rent + food));
+  });
+
+  it("makes rent grow with salary", () => {
+    const { state } = playUntil(start(), at(1, "recap"));
+    const salary = salaryOf(state, "kari");
+    const rent = state.ledger.find(
+      (e) => e.round === 1 && e.playerId === "kari" && e.kind === "rent",
+    );
+    const lifestyle = state.players.kari?.lifestyle ?? "studio";
+    const share = { studio: 0.05, apartment: 0.1, penthouse: 0.2 }[lifestyle];
+    const base = { studio: 1_500, apartment: 4_000, penthouse: 10_000 }[lifestyle];
+    expect(rent?.amount).toBe(-Math.round(base + share * salary));
   });
 
   it("makes a repeated status worse", () => {

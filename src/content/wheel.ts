@@ -36,15 +36,26 @@ export const slots: Record<SlotId, SlotInfo> = {
       "bets on which pigeon leaves first",
     ],
   },
-  shopaholic: {
-    emoji: "🛍️",
-    label: "Shopaholic",
+  lifestyleInflation: {
+    emoji: "💳",
+    label: "Lifestyle inflation",
     kind: "bad",
-    phrase: "is now a shopaholic",
+    phrase: "has lifestyle inflation",
     habits: [
-      "owns 40 pairs of the same sneakers",
-      "orders something from Temu every hour",
-      "bought a second sofa for the first sofa",
+      "bought a Rolex to check the time",
+      "only drinks $9 oat milk flat whites",
+      "leases a Tesla for a 400-metre commute",
+    ],
+  },
+  sugarBaby: {
+    emoji: "💅",
+    label: "Sugar baby",
+    kind: "bad",
+    phrase: "now has a sugar baby",
+    habits: [
+      "pays for business class to Dubai",
+      "pays for a new Canada Goose jacket every month",
+      "pays for brunch every day",
     ],
   },
   cryptoBro: {
@@ -128,7 +139,8 @@ export const slots: Record<SlotId, SlotInfo> = {
 export const statusInfo: Record<StatusId, { emoji: string; label: string }> = {
   alcoholic: slots.alcoholic,
   gambler: slots.gambler,
-  shopaholic: slots.shopaholic,
+  lifestyleInflation: slots.lifestyleInflation,
+  sugarBaby: slots.sugarBaby,
   cryptoBro: slots.cryptoBro,
   burnout: slots.burnout,
   doomscroller: slots.doomscroller,

@@ -6,21 +6,20 @@ import {
   currentRecord,
   currentType,
   getPlayer,
+  livingCosts,
   members,
   netWorth,
   price,
   salaryOf,
+  statusCost,
   tierFor,
 } from "./queries";
 import { rng } from "./rng";
-import type { State } from "./types";
+import type { State, StatusId } from "./types";
+import { STATUSES } from "./types";
 
 /** A status gained this round starts costing money from the next round's recap. */
-function hasOldStatus(
-  state: State,
-  playerId: string,
-  status: "alcoholic" | "gambler" | "cryptoBro",
-) {
+function hasOldStatus(state: State, playerId: string, status: StatusId) {
   const s = getPlayer(state, playerId).statuses[status];
   return s !== undefined && s.since < state.round ? s : null;
 }
@@ -121,18 +120,14 @@ export function resolveRecap(state: State): void {
   }
 
   for (const p of activePlayers(state)) {
-    addCash(state, p.id, "rent", -balance.living.rent[p.lifestyle], p.lifestyle);
-    addCash(state, p.id, "food", -balance.living.food[p.lifestyle], p.lifestyle);
+    const living = livingCosts(state, p.id);
+    addCash(state, p.id, "rent", -living.rent, p.lifestyle);
+    addCash(state, p.id, "food", -living.food, p.lifestyle);
 
-    const alcoholic = hasOldStatus(state, p.id, "alcoholic");
-    if (alcoholic) {
-      addCash(
-        state,
-        p.id,
-        "status",
-        -balance.statuses.alcoholicCost * alcoholic.level,
-        "alcoholic",
-      );
+    for (const status of STATUSES) {
+      if (hasOldStatus(state, p.id, status)) {
+        addCash(state, p.id, "status", -statusCost(state, p.id, status), status);
+      }
     }
 
     const crypto = hasOldStatus(state, p.id, "cryptoBro");
