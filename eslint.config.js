@@ -14,6 +14,8 @@ export default tseslint.config(
     },
     rules: {
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+      // Game state uses records keyed by id; deleting by key is the normal operation.
+      "@typescript-eslint/no-dynamic-delete": "off",
     },
   },
   {

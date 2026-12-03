@@ -1,0 +1,44 @@
+import type { Action } from "./actions";
+import { defaultBalance, type Balance } from "./balance";
+import { createState } from "./flow";
+import { RuleError } from "./queries";
+import { reduce } from "./reducer";
+import { check } from "./rules";
+import type { Game, GameConfig, State } from "./types";
+
+export function newGame(config: GameConfig, seed: string, balance: Balance = defaultBalance): Game {
+  const game: Game = { config, balance: structuredClone(balance), seed, actions: [] };
+  createState(game.config, game.balance, game.seed); // validates the config
+  return game;
+}
+
+/** Rebuilds the state from the start. Throws if a logged action is no longer valid. */
+export function replay(game: Game): State {
+  const state = createState(structuredClone(game.config), game.balance, game.seed);
+  game.actions.forEach((action, index) => {
+    const reason = check(state, action);
+    if (reason !== null) throw new RuleError(`Action ${index} (${action.type}): ${reason}`);
+    reduce(state, action);
+  });
+  return state;
+}
+
+/** Applies one action and returns a new state; the old one is untouched. */
+export function apply(state: State, action: Action): State {
+  const reason = check(state, action);
+  if (reason !== null) throw new RuleError(reason);
+  const next = structuredClone(state);
+  reduce(next, action);
+  return next;
+}
+
+/** Applies an action to a game: the new action log and its state. */
+export function act(game: Game, state: State, action: Action): { game: Game; state: State } {
+  return { game: { ...game, actions: [...game.actions, action] }, state: apply(state, action) };
+}
+
+/** Drops the last action and replays. */
+export function undo(game: Game): { game: Game; state: State } {
+  const previous = { ...game, actions: game.actions.slice(0, -1) };
+  return { game: previous, state: replay(previous) };
+}
