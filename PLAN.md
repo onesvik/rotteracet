@@ -166,6 +166,15 @@ round 2–3 of a 10-round game.
   | 📦 Dropshipping | Low | Low / large | High |
 
   A side business sells for less than its price at the end of the game.
+
+  A bankruptcy always comes with a reason, picked at random from the type's list and
+  shown on the TV. Each type has several so they do not repeat every game:
+
+  | Business | Bankruptcy reasons |
+  |---|---|
+  | 🥙 Kebab shop | Your employee was dealing weed from the counter. Police shut it down. · The health inspector found a rat in the döner. · A TikTok food critic called it "the worst kebab in Oslo". |
+  | 🏠 Airbnb | A squatter took over the house. You felt nice and gave it to him. · A guest threw a 300-person party; the house is gone. · The landlord found out you were subletting. |
+  | 📦 Dropshipping | A Chinese hacker hacked your website and stole your customers' sensitive data. · 2,000 fidget spinners stuck in customs forever. · A customer got a brick instead of an iPhone and went viral. |
 - **Debt**: a player who cannot pay living costs goes into debt with interest.
 
 ## Wheel
@@ -220,7 +229,8 @@ triggers their spin.
 - Panels reveal one at a time for suspense; the GM can skip ahead.
 - Side businesses get a panel per type after the stocks, in the same style: the owners'
   avatars, each with this round's outcome (💰 income with amount, 😐 quiet, 💥 bankrupt
-  with the upfront price lost). Bankruptcies get their own explosion moment.
+  with the upfront price lost). Bankruptcies get their own explosion moment with the
+  reason in big text.
 
 ## Recap
 
