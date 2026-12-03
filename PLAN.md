@@ -224,17 +224,18 @@ When a spin lands on a status, the TV announces it in one fixed shape:
 
 The reason is written in the third person and tied to the trigger that caused the spin.
 Reasons are picked at random (seeded) from a list per trigger × status, with a generic
-list as fallback. Placeholders: `{player}`, `{stock}`, `{drop}`, `{company}`, `{ceo}`,
+list as fallback. Texts use the player's name instead of he/she, since the game
+does not know anyone's pronouns. Placeholders: `{player}`, `{stock}`, `{drop}`, `{company}`, `{ceo}`,
 `{challenger}`, `{business}`.
 
 Examples:
-- **Kari** is now **an alcoholic**. Her favourite stock {stock} fell {drop}, so she had to
-  compensate by drinking 7 million beers.
-- **Ola** is now **a gambling addict**. {ceo} fired him on a Friday, so he put his whole
-  severance on red. Then on black. Then on red again.
-- **Per** is now **an alcoholic**. He found out about the no-confidence vote on Slack and
+- **Kari** is now **an alcoholic**. Kari's favourite stock {stock} fell {drop}, so Kari had
+  to compensate by drinking 7 million beers.
+- **Ola** is now **a gambling addict**. {ceo} fired Ola on a Friday, so the whole severance
+  went on red. Then on black. Then on red again.
+- **Per** is now **an alcoholic**. Per found out about the no-confidence vote on Slack and
   drank the board meeting champagne alone. All of it.
-- **Kari** is now **a gambling addict**. Her {business} went bankrupt, and a casino
+- **Kari** is now **a gambling addict**. Kari's {business} went bankrupt, and a casino
   seemed like a natural career move.
 - Spins use the seeded random generator, so undo and replay give the same result.
 
