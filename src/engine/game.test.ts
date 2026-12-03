@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Action } from "./actions";
 import { nextAutoAction } from "./autoplay";
 import { demoConfig } from "./demo";
+import { babyChance } from "./flow";
 import { act, apply, newGame, replay, undo } from "./game";
 import { leaderboard, livingCosts, netWorth, price, roleOf, salaryOf } from "./queries";
 import { recapSteps } from "./recap";
@@ -244,6 +245,18 @@ describe("wheel", () => {
       playerId: "per",
       amount: -Math.round(2_000 + 0.1 * salary),
     });
+  });
+
+  it("makes a secret baby likelier with a sugar baby", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const taken = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["per"],
+      status: "sugarBaby",
+      trigger: null,
+    });
+    const base = taken.state.players.per?.babyChance ?? 0;
+    expect(babyChance(taken.state, "per")).toBeCloseTo(base + 0.1);
   });
 
   it("lets a player break up with a sugar baby for a year of living costs", () => {

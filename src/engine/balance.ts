@@ -129,6 +129,8 @@ export interface Balance {
   baby: {
     chance: number;
     step: number;
+    /** Extra chance per sugar baby level. */
+    sugarBaby: number;
     hushSalaries: number;
     scandalRevenueCut: number;
     parentRevenueCut: number;
@@ -314,6 +316,7 @@ export const defaultBalance: Balance = {
   baby: {
     chance: 0.03,
     step: 0.03,
+    sugarBaby: 0.1,
     hushSalaries: 3,
     scandalRevenueCut: 0.3,
     parentRevenueCut: 0.1,
