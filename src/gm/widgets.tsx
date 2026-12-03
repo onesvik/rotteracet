@@ -102,11 +102,17 @@ export function PlayerSelect({
       }}
     >
       <option value="">{placeholder}</option>
-      {ids.map((id) => (
-        <option key={id} value={id}>
-          {state.players[id]?.avatar} {state.players[id]?.name}
-        </option>
-      ))}
+      {ids.map((id) => {
+        const p = state.players[id];
+        // An option only holds text, so a photo avatar is left out.
+        const emoji = p && !p.avatar.startsWith("data:") ? `${p.avatar} ` : "";
+        return (
+          <option key={id} value={id}>
+            {emoji}
+            {p?.name}
+          </option>
+        );
+      })}
     </select>
   );
 }

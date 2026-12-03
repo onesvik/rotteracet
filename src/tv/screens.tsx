@@ -211,19 +211,21 @@ export function DecisionsTv({ state }: { state: State }) {
           const now = price(state, t);
           const before = history[history.length - 2] ?? now;
           return (
-            <span key={t}>
-              {stocks[t].emoji} {t} {stockPrice(now)}{" "}
+            <div key={t}>
+              {stocks[t].emoji} <strong>{t}</strong> {stockPrice(now)}{" "}
               <small className={now >= before ? "good" : "bad"}>
                 {signedPercent(now / before - 1)}
               </small>
-            </span>
+              <div className="stock-about">{stocks[t].about}</div>
+            </div>
           );
         })}
-        <span className="muted">
-          {BUSINESS_TYPES.map(
-            (b) => `${businesses[b].emoji} ${money(state.balance.businesses[b].price)}`,
-          ).join(" · ")}
-        </span>
+      </div>
+      <div className="muted">
+        {BUSINESS_TYPES.map(
+          (b) =>
+            `${businesses[b].emoji} ${businesses[b].name} ${money(state.balance.businesses[b].price)}`,
+        ).join(" · ")}
       </div>
       <div className="companies">
         {Object.values(state.companies).map((c) => {
@@ -231,12 +233,21 @@ export function DecisionsTv({ state }: { state: State }) {
           const ceo = c.ceoId ? state.players[c.ceoId] : null;
           return (
             <div key={c.id} className="tv-company">
-              <h3>
-                {tiers[c.tier].emoji} {c.name}
-              </h3>
-              <p className="muted">
-                Treasury {money(c.treasury)} · CEO {ceo ? `${ceo.avatar} ${ceo.name}` : "none yet"}
-              </p>
+              <header>
+                <h3>
+                  {tiers[c.tier].emoji} {c.name}
+                </h3>
+                <span className="muted">
+                  Treasury {money(c.treasury)} · CEO{" "}
+                  {ceo ? (
+                    <>
+                      <Avatar avatar={ceo.avatar} /> {ceo.name}
+                    </>
+                  ) : (
+                    "none yet"
+                  )}
+                </span>
+              </header>
               <div className="chips">
                 {kinds.map((k) => (
                   <span key={k} className="chip">
@@ -259,7 +270,7 @@ export function DecisionsTv({ state }: { state: State }) {
             className={done.includes(p.id) ? "done" : ""}
           >
             <div className="tv-money">
-              {money(p.cash)}
+              {money(p.cash)} <small>{lifestyles[p.lifestyle].emoji}</small>
               {done.includes(p.id) && <span className="tick"> ✓</span>}
             </div>
             <div className="chips small">
@@ -271,7 +282,6 @@ export function DecisionsTv({ state }: { state: State }) {
                 </span>
               ))}
             </div>
-            <div className="muted small">{lifestyles[p.lifestyle].emoji}</div>
           </PlayerCard>
         ))}
       </div>
@@ -341,6 +351,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
                   </span>
                 )}
               </header>
+              <div className="stock-about">{stocks[t].about}</div>
               {shown ? (
                 <>
                   <Chart prices={state.prices[t]} />
