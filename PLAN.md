@@ -392,6 +392,24 @@ After the final round:
 - All randomness uses a seeded generator stored with the game, so results can be replayed
   and checked.
 
+## GM powers
+
+The GM can make things happen on purpose, for selected players, from a force panel that
+is always available. Every forced event is an action in the log, so undo and replay work.
+On the TV a forced event looks exactly like a natural one; nobody can tell the GM did it.
+
+| Force | Targets | Notes |
+|---|---|---|
+| Give a status (🍾 alcoholic, 🎰 gambling addict, 🛍️, 🪙, 🔥, 📱, 👶) | One or more players | Shows the status story with a trigger the GM picks, or a generic one. |
+| Spin the wheel | One or more players | A normal spin with the normal odds. |
+| Pick the wheel result | One player | The wheel still spins, but lands where the GM chose. |
+| Secret baby | A CEO | Starts the hush money or raise-the-child choice at once. |
+| Side business bankrupt | One business | Picks a reason from the list, or the GM types one. |
+| Stock move | One stock | Boom, crash or flat this round (the nudge). |
+| Round type | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
+| Cure a status | One player | Removes it without treatment cost. |
+| Money or XP | One or more players | The manual adjustment, shown in the recap as ⚖️ GM. |
+
 ## Screens
 
 **GM window (laptop)**
@@ -404,6 +422,7 @@ After the final round:
   - Manual adjustment: give or take money or XP with a reason. Shows in the recap as ⚖️ GM.
   - Edit a player (name, avatar), or remove one who leaves (equity paid out).
   - End the game early.
+  - Force panel (see [GM powers](#gm-powers)).
 
 **TV window (read-only)**
 - The TV side of each round screen, the wheel overlay, and the end-of-game screen.
