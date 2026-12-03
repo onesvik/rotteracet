@@ -215,6 +215,27 @@ Bigger disasters shift the odds toward worse slots.
 - Cure by paying for treatment (rehab, debt counselling) from the options board, or by
   landing on therapy.
 - Pity rule: a player with 2+ statuses gets better odds, so nobody gets stuck in a spiral.
+
+**Status story**
+
+When a spin lands on a status, the TV announces it in one fixed shape:
+
+> **{player}** is now **{status}**. {reason}
+
+The reason is written in the third person and tied to the trigger that caused the spin.
+Reasons are picked at random (seeded) from a list per trigger × status, with a generic
+list as fallback. Placeholders: `{player}`, `{stock}`, `{drop}`, `{company}`, `{ceo}`,
+`{challenger}`, `{business}`.
+
+Examples:
+- **Kari** is now **an alcoholic**. Her favourite stock {stock} fell {drop}, so she had to
+  compensate by drinking 7 million beers.
+- **Ola** is now **a gambling addict**. {ceo} fired him on a Friday, so he put his whole
+  severance on red. Then on black. Then on red again.
+- **Per** is now **an alcoholic**. He found out about the no-confidence vote on Slack and
+  drank the board meeting champagne alone. All of it.
+- **Kari** is now **a gambling addict**. Her {business} went bankrupt, and a casino
+  seemed like a natural career move.
 - Spins use the seeded random generator, so undo and replay give the same result.
 
 ## Market screen
