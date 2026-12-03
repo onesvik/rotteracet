@@ -175,7 +175,7 @@ Bigger disasters shift the odds toward worse slots.
 | Kind | Slot | Effect |
 |---|---|---|
 | Bad | 🍾 Alcoholic | Smirnoff Ice costs money every round. |
-| Bad | 🎰 Gambling addict | Forced bet of a % of cash every round. Can win. |
+| Bad | 🎰 Gambling addict | Forced slot machine spin in every recap with a % of cash at stake. Usually loses; small chance of a big win. |
 | Bad | 🛍️ Shopaholic | Lifestyle locked one tier up; cannot downgrade. |
 | Bad | 🪙 Crypto bro | Must put a % of salary into crypto every round. |
 | Bad | 🔥 Burnout | Half XP for 2–3 rounds, then it ends by itself. |
@@ -207,11 +207,14 @@ amount flies off (or onto) the cards it affects, with the net worth ticking:
 2. 🎁 Activity bonuses and CEO bonus split.
 3. 🏠 Rent: − on everyone.
 4. 🍔 Food: − on everyone.
-5. One step per status: 🍾 Smirnoff Ice, 🎰 gambling (± per player), 🪙 crypto, and so on.
-   Only the cards that have the status are hit.
-6. 📈 Stocks and side businesses: ± per player.
-7. 💸 Debt interest.
-8. Wheel results that changed money (lottery and so on).
+5. One step per status: 🍾 Smirnoff Ice, 🪙 crypto, and so on. Only the cards that have
+   the status are hit.
+6. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
+   The stake is a % of their cash (more at level 2). Outcomes range from losing the
+   stake to a rare jackpot (e.g. ×5). Seeded like every other roll.
+7. 📈 Stocks and side businesses: ± per player.
+8. 💸 Debt interest.
+9. Wheel results that changed money (lottery and so on).
 
 Steps with no affected players are skipped. The GM can skip ahead with one key.
 
@@ -294,6 +297,7 @@ bots playing many games in the engine:
 - Company value formula, tier limits, equity shares per role.
 - Living costs per lifestyle tier, status costs, treatment prices.
 - Wheel odds per trigger severity, and the pity rule.
+- Slot machine stake and payout table (expected value below zero, jackpot rare).
 - Stock volatility, side business prices, income and failure odds.
 - Vote cost, severance, minimum poaching offer, pension rate.
 
