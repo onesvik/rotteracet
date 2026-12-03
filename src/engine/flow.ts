@@ -152,7 +152,7 @@ function enterRoundStart(state: State): void {
     if (company.ceoId === null) continue;
     const ceo = getPlayer(state, company.ceoId);
     if (ceo.hadBaby) continue;
-    if (rng(state.seed, "baby", state.round, ceo.id).chance(ceo.babyChance)) {
+    if (rng(state.seed, "baby", state.round, ceo.id).chance(babyChance(state, ceo.id))) {
       startBaby(state, ceo.id);
     } else {
       ceo.babyChance += state.balance.baby.step;
@@ -160,6 +160,12 @@ function enterRoundStart(state: State): void {
   }
 
   currentRecord(state).rumours = writeRumours(state);
+}
+
+/** A CEO's chance of a secret baby this round. A sugar baby makes it much likelier. */
+export function babyChance(state: State, playerId: string): number {
+  const p = getPlayer(state, playerId);
+  return p.babyChance + (p.statuses.sugarBaby?.level ?? 0) * state.balance.baby.sugarBaby;
 }
 
 export function startBaby(state: State, playerId: string): void {

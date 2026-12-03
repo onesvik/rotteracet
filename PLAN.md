@@ -260,6 +260,7 @@ A scandal that can only hit a CEO.
 
 - Checked on the round start screen. The chance starts low (e.g. 3%) and rises each round
   it does not happen (e.g. +3%), and resets after it does. At most once per player per game.
+- A CEO with a 💅 sugar baby is much more likely to get one: +10% per sugar baby level.
 - It shows **only on the GM screen**. The GM tells the CEO quietly, and the CEO chooses:
 
 **Hush money 🤫**
@@ -332,8 +333,7 @@ the next round's recap; XP effects count in this round's career screen.
   landing on therapy. Treatment also costs a fixed part plus a share of salary. A sugar
   baby is cured by breaking up, which costs a year (12 rounds) of the player's current
   living costs so the sugar baby can get back on their feet.
-- Texts call the partner "sugar baby" or "partner", never he or she, since players can be
-  anyone.
+- Texts say "sugar baby", never he or she, since players can be anyone.
 - Pity rule: a player with 2+ statuses gets better odds, so nobody gets stuck in a spiral.
 - Spins use the seeded random generator, so undo and replay give the same result.
 
