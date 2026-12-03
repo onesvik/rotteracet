@@ -96,3 +96,16 @@ describe("reel strip", () => {
     expect(reelEase(0.5)).toBeGreaterThan(0.9);
   });
 });
+
+describe("slot machine faces", () => {
+  it("shows three of a kind for a win and never for a loss", async () => {
+    const { slotFaces, slotStrip, RESULT_INDEX } = await import("./slotFaces");
+    expect(slotFaces("s", 0, "a", 5)).toEqual(["🐀", "🐀", "🐀"]);
+    expect(slotFaces("s", 0, "a", 1)).toEqual(["🍒", "🍒", "🍒"]);
+    for (let i = 0; i < 200; i++) {
+      const [a, b, c] = slotFaces("s", i, "a", 0);
+      expect(a === b && b === c).toBe(false);
+    }
+    expect(slotStrip("s", 0, "a", 2, "💎")[RESULT_INDEX]).toBe("💎");
+  });
+});
