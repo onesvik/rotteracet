@@ -1,6 +1,6 @@
 export type { Action, ActionType, TrophyAward } from "./actions";
 export { defaultBalance, type Balance } from "./balance";
-export { act, apply, newGame, replay, undo } from "./game";
+export { act, apply, newGame, replay, replayValid, step, undo } from "./game";
 export { baseSalary, levelForXp, xpToReach } from "./levels";
 export { previewMarket } from "./market";
 export {

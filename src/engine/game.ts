@@ -23,6 +23,21 @@ export function replay(game: Game): State {
   return state;
 }
 
+/**
+ * Replays as far as the log stays valid. A save from an older version whose rules have
+ * since changed still loads up to the first action that no longer fits.
+ */
+export function replayValid(game: Game): { state: State; applied: number } {
+  const state = createState(structuredClone(game.config), game.balance, game.seed);
+  let applied = 0;
+  for (const action of game.actions) {
+    if (check(state, action) !== null) break;
+    reduce(state, action);
+    applied++;
+  }
+  return { state, applied };
+}
+
 /** Applies one action to the state in place. For simulations that do not need history. */
 export function step(state: State, action: Action): void {
   const reason = check(state, action);

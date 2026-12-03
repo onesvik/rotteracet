@@ -493,8 +493,11 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
   computer while building. The GM UI is built for a laptop; on a phone the dev view is
   for looking only.
 - **Storage**: IndexedDB through Dexie. Profiles and every game's action log are saved
-  after each action. Clearing browser data or switching browser loses them; export and
-  import of saves as JSON can come later.
+  after each action, and the app asks the browser to keep the data. On load, the newest
+  unfinished game is offered for recovery. A save whose rules have changed since loads
+  up to the first action that no longer fits. When a game ends, the final standings are
+  added to each player's profile (games played, wins, best net worth). Clearing browser
+  data or switching browser loses saves, so a game can be exported and imported as JSON.
 - **Tests**: Vitest on the engine. UI is checked with Playwright screenshots and by playing.
 
 ### Engine

@@ -16,6 +16,8 @@ same PR when a rule changes.
 - `src/engine/`: pure TypeScript. No React, no browser APIs, no storage (lint enforces it).
   A game is config + balance + seed + action log; state is the log replayed.
 - `src/content/`: data only (stocks, arcs, businesses, statuses, texts).
+- `src/storage/`: Dexie saves (profiles, games) and `GameSession`, which applies, saves
+  and broadcasts each GM action. Tests use `fake-indexeddb`.
 - `src/gm/`, `src/tv/`, `src/dev/`: the windows, routed by hash (`#/gm`, `#/tv`, `#/dev`)
   because GitHub Pages has no SPA fallback.
 - `sim/`: bot simulation for balancing.
