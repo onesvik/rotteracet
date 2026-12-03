@@ -125,3 +125,31 @@ export function sting(good: boolean): void {
     tone(NOTES.C5 * 0.75, 0.15, 0.5, { type: "triangle" });
   }
 }
+
+let lastCoin = 0;
+
+/** Money landing on a card while its net worth counts. Rate-limited across all cards. */
+export function coin(up: boolean): void {
+  if (!ctx || ctx.state !== "running") return;
+  const now = ctx.currentTime;
+  if (now - lastCoin < 0.06) return;
+  lastCoin = now;
+  if (up) {
+    tone(1568, 0, 0.06, { type: "square", volume: 0.05 });
+    tone(2093, 0.04, 0.08, { type: "square", volume: 0.05 });
+  } else {
+    tone(220, 0, 0.08, { type: "triangle", volume: 0.12 });
+  }
+}
+
+/** A recap step's icon popping up. */
+export function pop(): void {
+  tone(880, 0, 0.08, { type: "triangle", volume: 0.15 });
+  tone(1320, 0.05, 0.12, { type: "triangle", volume: 0.12 });
+}
+
+/** A slot machine reel locking into place. */
+export function clunk(): void {
+  tone(140, 0, 0.12, { type: "square", volume: 0.12 });
+  noise(0, 0.08, 0.25);
+}

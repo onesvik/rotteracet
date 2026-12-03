@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { roundTypes, screens } from "../content/rounds";
 import { replayValid, type Game, type State } from "../engine";
 import { openChannel, type Cue } from "../sync/channel";
 import { Overlay } from "./Overlay";
+import { RecapTv } from "./Recap";
+import { beatMs, buildRecap, type RecapModel } from "./recapBeats";
 import { updateQueue, type Queue, type Show } from "./queue";
 import {
   ActivityTv,
@@ -10,7 +12,6 @@ import {
   DecisionsTv,
   EndTv,
   MarketTv,
-  RecapTv,
   revealSteps,
   RoundStartTv,
   StandingsTv,
@@ -25,7 +26,7 @@ interface Feed {
 }
 
 /** Time between reveal steps, per screen. */
-const REVEAL_MS: Partial<Record<State["screen"], number>> = { market: 1800, recap: 2600 };
+const REVEAL_MS: Partial<Record<State["screen"], number>> = { market: 1800 };
 
 const screenKey = (state: State) => `${state.seed}:${state.round}:${state.screen}`;
 
@@ -77,7 +78,12 @@ export function TvApp() {
 
   const state = feed?.state;
   const key = state ? screenKey(state) : "";
-  const total = state ? revealSteps(state) : 0;
+  // Rebuilt on every change in the recap: spins and corrections there change the beats.
+  const recap = useMemo(
+    () => (feed && feed.state.screen === "recap" ? buildRecap(feed.game, feed.state) : null),
+    [feed],
+  );
+  const total = state ? revealSteps(state, recap) : 0;
   const revealed = reveal.key === key ? Math.min(reveal.count, total) : 0;
 
   // Reveal steps one by one; the GM can jump ahead with a cue.
@@ -87,12 +93,16 @@ export function TvApp() {
       () => {
         setReveal((r) => ({ key, count: (r.key === key ? r.count : 0) + 1 }));
       },
-      revealed === 0 ? 800 : (REVEAL_MS[state.screen] ?? 2000),
+      revealed === 0
+        ? 800
+        : recap
+          ? beatMs(recap.beats[revealed - 1])
+          : (REVEAL_MS[state.screen] ?? 2000),
     );
     return () => {
       clearTimeout(timer);
     };
-  }, [state, key, revealed, total]);
+  }, [state, key, revealed, total, recap]);
 
   // Overlays wait while the market or recap is still revealing, and while paused.
   const show: Show | undefined = queue?.shows[0];
@@ -116,7 +126,7 @@ export function TvApp() {
         <>
           <TvHeader state={feed.state} />
           <section className="tv-body">
-            <Screen feed={feed} revealed={revealed} />
+            <Screen feed={feed} revealed={revealed} recap={recap} />
           </section>
           {current && (
             <Overlay
@@ -136,8 +146,16 @@ export function TvApp() {
   );
 }
 
-function Screen({ feed, revealed }: { feed: Feed; revealed: number }) {
-  const { game, state } = feed;
+function Screen({
+  feed,
+  revealed,
+  recap,
+}: {
+  feed: Feed;
+  revealed: number;
+  recap: RecapModel | null;
+}) {
+  const { state } = feed;
   switch (state.screen) {
     case "roundStart":
       return <RoundStartTv state={state} />;
@@ -148,7 +166,7 @@ function Screen({ feed, revealed }: { feed: Feed; revealed: number }) {
     case "market":
       return <MarketTv state={state} revealed={revealed} />;
     case "recap":
-      return <RecapTv game={game} state={state} revealed={revealed} />;
+      return recap && <RecapTv model={recap} state={state} revealed={revealed} />;
     case "career":
       return <CareerTv state={state} />;
     case "end":

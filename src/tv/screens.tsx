@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { businesses } from "../content/businesses";
-import { recapLabel } from "../content/recap";
 import { lifestyles, roles, roundTypes, tiers } from "../content/rounds";
 import { stocks } from "../content/stocks";
 import { titleFor } from "../content/titles";
@@ -9,21 +8,16 @@ import {
   bonusPool,
   BUSINESS_TYPES,
   businessPrice,
-  companyValue,
   currentRecord,
   currentType,
   leaderboard,
   members,
-  netWorth,
   price,
-  recapSteps,
-  replayValid,
   roleOf,
   TICKERS,
   xpToReach,
   type BusinessType,
   type CompanyActionKind,
-  type Game,
   type PlayerActionKind,
   type State,
 } from "../engine";
@@ -31,12 +25,13 @@ import { availableActions } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money, signedMoney, signedPercent, stockPrice } from "../ui/format";
 import { Chart } from "./Chart";
+import type { RecapModel } from "./recapBeats";
 import { PlayerCard } from "./PlayerCard";
 
 /** How many reveal steps a screen has; the TV shows them one by one. */
-export function revealSteps(state: State): number {
+export function revealSteps(state: State, recap: RecapModel | null): number {
   if (state.screen === "market") return TICKERS.length + marketBusinessTypes(state).length;
-  if (state.screen === "recap") return recapSteps(state, state.round).length + 1;
+  if (state.screen === "recap" && recap) return recap.beats.length + 1;
   return 0;
 }
 
@@ -408,138 +403,6 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
 }
 
 // ---------------------------------------------------------------------------
-
-/**
- * The state when the decisions screen ended, before the market moved: the baseline for
- * this round's change in net worth and rank.
- */
-function useBeforeMarket(game: Game): State {
-  // In the recap, the second-to-last advance in the log is the one into the market.
-  const advances = game.actions.flatMap((a, i) => (a.type === "advance" ? [i] : []));
-  const index = advances[advances.length - 2] ?? 0;
-  return useMemo(
-    () => replayValid({ ...game, actions: game.actions.slice(0, index) }).state,
-    // Later actions in the recap (spins, corrections) do not move the baseline.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [game.seed, index],
-  );
-}
-
-export function RecapTv({ game, state, revealed }: { game: Game; state: State; revealed: number }) {
-  const steps = recapSteps(state, state.round);
-  const before = useBeforeMarket(game);
-  const finished = revealed > steps.length;
-  const current = !finished && revealed > 0 ? steps[revealed - 1] : undefined;
-  const shownSteps = steps.slice(0, revealed);
-  const running = (id: string) =>
-    shownSteps.reduce((sum, s) => sum + (s.entries.find((e) => e.playerId === id)?.amount ?? 0), 0);
-  const beforeWorth = (id: string) => (before.players[id] ? netWorth(before, id) : 0);
-  const beforeRank = new Map(leaderboard(before).map((s) => [s.playerId, s.rank]));
-  const board = finished
-    ? leaderboard(state)
-    : leaderboard(before).filter(
-        (s) => state.players[s.playerId] && !state.players[s.playerId]?.removed,
-      );
-  const label = current ? recapLabel(current.kind, current.note) : null;
-  const slotsMoments = state.moments.filter((m) => m.kind === "slots" && m.round === state.round);
-  return (
-    <div className="recap">
-      <div className="recap-step">
-        {label ? (
-          <span key={revealed} className="pop">
-            {label.emoji} {label.label}
-          </span>
-        ) : finished ? (
-          <span className="pop">🏁 Standings</span>
-        ) : (
-          <span className="muted">💸 Payday</span>
-        )}
-        {current?.kind === "slots" &&
-          slotsMoments.map((m, i) =>
-            m.kind === "slots" ? (
-              <small key={i} className="slot-line">
-                🎰 {state.players[m.playerId]?.name} bet {money(m.stake)}: ×{m.multiplier}
-              </small>
-            ) : null,
-          )}
-      </div>
-      <div className="tv-grid">
-        {board.map((s) => {
-          const id = s.playerId;
-          const amount = current?.entries.find((e) => e.playerId === id)?.amount;
-          // During the steps: the money moved so far. At the end: the change in net worth.
-          const total = finished ? s.netWorth - beforeWorth(id) : running(id);
-          const rankBefore = beforeRank.get(id) ?? s.rank;
-          return (
-            <PlayerCard key={id} state={state} id={id}>
-              <div className="tv-money">
-                {finished ? money(s.netWorth) : money(beforeWorth(id))}
-                {finished && rankBefore !== s.rank && (
-                  <span className={rankBefore > s.rank ? "good" : "bad"}>
-                    {" "}
-                    {rankBefore > s.rank ? "▲" : "▼"}
-                    {Math.abs(rankBefore - s.rank)}
-                  </span>
-                )}
-              </div>
-              <div className="small">
-                This round <span className={total >= 0 ? "good" : "bad"}>{signedMoney(total)}</span>
-              </div>
-              {amount !== undefined && (
-                <div key={revealed} className={`fly ${amount >= 0 ? "good" : "bad"}`}>
-                  {signedMoney(amount)}
-                </div>
-              )}
-            </PlayerCard>
-          );
-        })}
-      </div>
-      {finished && <Highlights state={state} before={before} />}
-    </div>
-  );
-}
-
-function Highlights({ state, before }: { state: State; before: State }) {
-  const changes = activePlayers(state)
-    .filter((p) => before.players[p.id])
-    .map((p) => ({ p, delta: netWorth(state, p.id) - netWorth(before, p.id) }))
-    .sort((a, b) => b.delta - a.delta);
-  const best = changes[0];
-  const worst = changes[changes.length - 1];
-  const smirnoff = state.ledger
-    .filter((e) => e.round === state.round && e.kind === "status" && e.note === "alcoholic")
-    .sort((a, b) => a.amount - b.amount)[0];
-  return (
-    <div className="highlights">
-      {best && best.delta > 0 && (
-        <span>
-          📈 Biggest win: {best.p.name} {signedMoney(best.delta)}
-        </span>
-      )}
-      {worst && worst !== best && worst.delta < 0 && (
-        <span>
-          📉 Biggest loss: {worst.p.name} {signedMoney(worst.delta)}
-        </span>
-      )}
-      {smirnoff && (
-        <span>
-          🍾 Most on Smirnoff Ice: {state.players[smirnoff.playerId]?.name}{" "}
-          {money(-smirnoff.amount)}
-        </span>
-      )}
-      {Object.values(state.companies).map((c) => {
-        const was = before.companies[c.id];
-        const delta = was ? companyValue(state, c) - companyValue(before, was) : 0;
-        return (
-          <span key={c.id}>
-            {tiers[c.tier].emoji} {c.name} {money(companyValue(state, c))}{" "}
-            <small className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</small>
-          </span>
-        );
-      })}
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 

@@ -106,9 +106,10 @@ export function resolveMarket(state: State): void {
       const forced = business.id in state.forcedBankruptcies;
       let outcome: BusinessOutcome;
       if (forced || roll < odds.failChance) {
-        const reason =
+        const reason = (
           state.forcedBankruptcies[business.id] ??
-          r.pick(businessContent[business.type].bankruptcyReasons);
+          r.pick(businessContent[business.type].bankruptcyReasons)
+        ).replaceAll("{name}", p.name);
         p.businesses = p.businesses.filter((b) => b.id !== business.id);
         outcome = {
           playerId: p.id,

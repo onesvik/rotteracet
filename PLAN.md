@@ -198,11 +198,11 @@ round 2–3 of a 10-round game.
   A bankruptcy always comes with a reason, picked at random from the type's list and
   shown on the TV. Each type has several so they do not repeat every game:
 
-  | Business        | Bankruptcy reasons                                                                                                                                                                             |
-  | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | 🥙 Kebab shop   | Your employee was dealing weed from the counter. Police shut it down. · The health inspector found a rat in the döner. · A TikTok food critic called it "the worst kebab in Oslo".             |
-  | 🏠 Airbnb       | A squatter took over the house. You felt nice and gave it to him. · A guest threw a 300-person party; the house is gone. · The landlord found out you were subletting.                         |
-  | 📦 Dropshipping | A Chinese hacker hacked your website and stole your customers' sensitive data. · 2,000 fidget spinners stuck in customs forever. · A customer got a brick instead of an iPhone and went viral. |
+  | Business        | Bankruptcy reasons                                                                                                                                                                              |
+  | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 🥙 Kebab shop   | Kari's employee was dealing weed from the counter. Police shut it down. · The health inspector found a rat in the döner. · A TikTok food critic called it "the worst kebab in Oslo".            |
+  | 🏠 Airbnb       | A squatter took over the house. Ola felt nice and gave it away. · A guest threw a 300-person party; the house is gone. · The landlord found out Per was subletting.                             |
+  | 📦 Dropshipping | A Chinese hacker hacked Nora's website and stole the customers' sensitive data. · 2,000 fidget spinners stuck in customs forever. · A customer got a brick instead of an iPhone and went viral. |
 
 - **Debt**: a player who cannot pay living costs goes into debt with interest. Debt is
   negative cash; interest is charged in the recap while cash is below zero.
@@ -414,14 +414,26 @@ Screen 5 of the round, straight after the market. It shows what the round did to
 everyone's money, one effect at a time, on the TV.
 
 The board shows every player as a card: name, level and title, role badge, status icons
-and net worth. Then each effect pops up as a big icon in the middle of the screen, and the
-amount flies off (or onto) the cards it affects, with the net worth ticking:
+and net worth at the start of the round. Then each effect plays as a beat, about 2.5
+seconds each, in the spirit of score counting in games like Balatro and coin counting in
+Mario Party:
+
+- The effect's icon bounces in big in the middle of the screen (🏠 Rent).
+- The icon drops onto every card it hits, and the amount pops up there.
+- Each hit card's net worth counts up or down to its new value, with a coin sound.
+  Cards that gain glow green; cards that lose shake and glow red.
+- "This round" on each card keeps the running total.
+
+The beats add up exactly: net worth at the start of the round plus every beat is net
+worth now. Whatever no step explains (mostly company shares changing value with the
+company's result, plus trades) is a 🏢 Company shares beat after salary and bonus.
+Treatment, a no-confidence vote's cost, and severance and sign-on bonuses get their own
+beats. Hush money stays hidden inside company shares.
 
 1. 📈 Stocks: ± per player, continuing from the market charts.
 2. 🥙 Side businesses: income, and upfront prices lost to bankruptcy.
 3. 💰 Salary: + on everyone who was paid.
-4. 🏆 Trophies: a trophy shelf where each prize pops up with its name, winner and cash.
-   First the automatic placing prizes (1st, 2nd, 3rd), then any custom trophies the GM
+4. 🏆 Trophies: the placing prizes (1st, 2nd, 3rd) and any custom trophies the GM
    awarded this round ("Best trash talk", "Drank the most water"). XP from trophies is
    shown later on the career screen.
 5. 🎁 CEO bonus split.
@@ -430,9 +442,12 @@ amount flies off (or onto) the cards it affects, with the net worth ticking:
 8. 🍔 Food: − on everyone.
 9. One step per status: 🍾 Smirnoff Ice, 💳 lifestyle inflation, 💅 sugar baby, 🪙 crypto, and so on. Only the cards that have
    the status are hit.
-10. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine spin.
-    The stake is a % of their cash (more at level 2). Outcomes range from losing the
-    stake to a rare jackpot (e.g. ×5). Seeded like every other roll.
+10. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine: three
+    reels that stop left to right, about 5 seconds per gambler. The stake is a % of their
+    cash (more at level 2). The engine decides the payout; the reels show it: 🍒🍒🍒
+    money back, 💎💎💎 ×2, 🐀🐀🐀 jackpot ×5, anything else loses (half the losses are
+    near misses where the first two match). Seeded like every other roll. The money lands
+    on the cards after the last machine.
 11. 🏛️ Wealth tax on net worth above the threshold.
 12. 💸 Debt interest. A player who goes into debt this round spins the wheel here.
 13. 🎟️ Wheel results from earlier in the round that changed money (lottery and so on).
@@ -468,8 +483,8 @@ On top of that, the GM can award custom trophies on the activity screen: a free-
 one or more winners, and cash and/or XP. Trophies are for real-life moments the placings
 do not capture, like "Best trash talk" or "Survived the shot round".
 
-Trophies show on the recap's trophy shelf and stay on the player's card for the rest of
-the game, so the end-of-game screen can show who collected the most.
+Trophies show once, on the activity screen and in the recap, so everyone sees where the
+money came from. The end-of-game screen shows who collected the most.
 
 ## GM powers
 
@@ -516,8 +531,8 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
   market or recap is still revealing, so a crash spin comes after its chart.
 - The market reveals one panel at a time and the recap one step at a time, by themselves.
   The GM can skip an animation or show the next step (⏭️), or show everything (⏩).
-- The recap starts from net worth before the market, so "this round" includes the
-  stock moves; at the end it shows the change in net worth and rank.
+- The recap starts from net worth at the start of the round (see [Recap](#recap)); at
+  the end the cards slide into their new order with rank arrows.
 - Sound needs one click in the TV window (browsers block it before that).
 - Opening the TV mid-game does not replay earlier moments.
 
