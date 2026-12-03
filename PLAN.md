@@ -151,8 +151,21 @@ round 2–3 of a 10-round game.
 - **Statuses**: addictions and other conditions from the wheel (see [Wheel](#wheel)).
 - **Stocks**: 4–6 fictional tickers with different volatility (safe index, tech, meme
   stock, crypto). Prices move every round.
-- **Side businesses**: fixed purchase price, steady income per round, a chance to fail
-  (kebab shop, Airbnb, dropshipping).
+- **Side businesses**: bought for a fixed upfront price. Each one rolls every round,
+  independently per owner, with three outcomes:
+  - 💰 **Income**: pays out this round.
+  - 😐 **Quiet**: nothing this round.
+  - 💥 **Bankrupt**: gone for good; the upfront price is lost. Queues a wheel spin.
+
+  Each type has fixed odds, shown when buying. First guesses:
+
+  | Business | Price | Income chance / amount | Fail chance per round |
+  |---|---|---|---|
+  | 🥙 Kebab shop | Low | High / small | Low |
+  | 🏠 Airbnb | Medium | Medium / medium | Low |
+  | 📦 Dropshipping | Low | Low / large | High |
+
+  A side business sells for less than its price at the end of the game.
 - **Debt**: a player who cannot pay living costs goes into debt with interest.
 
 ## Wheel
@@ -205,8 +218,9 @@ triggers their spin.
 - Next to each chart: the avatars of the players who hold that stock, each with their
   gain or loss on it this round. A stock nobody holds still shows, without avatars.
 - Panels reveal one at a time for suspense; the GM can skip ahead.
-- Side businesses get a short strip after the stocks: income paid, or which one went
-  bankrupt.
+- Side businesses get a panel per type after the stocks, in the same style: the owners'
+  avatars, each with this round's outcome (💰 income with amount, 😐 quiet, 💥 bankrupt
+  with the upfront price lost). Bankruptcies get their own explosion moment.
 
 ## Recap
 
@@ -313,7 +327,7 @@ bots playing many games in the engine:
 - Living costs per lifestyle tier, status costs, treatment prices.
 - Wheel odds per trigger severity, and the pity rule.
 - Slot machine stake and payout table (expected value below zero, jackpot rare).
-- Stock volatility, side business prices, income and failure odds.
+- Stock volatility, side business prices, income and failure odds per type.
 - Vote cost, severance, minimum poaching offer, pension rate.
 
 Targets: first CEO around round 2–3 of 10, no player bankrupt by round 3, and the leader
