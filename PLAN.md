@@ -14,7 +14,7 @@ Numbers in this document are first guesses. They get tuned in the balancing step
 
 | Concept | What it is |
 |---|---|
-| Profile | A person who has played. Lives outside games and keeps history (games played, best net worth). |
+| Profile | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps history (games played, best net worth). |
 | Player | A profile inside one game: level, XP, role, cash, investments, vices. |
 | Company | A team of players with a treasury, a value, a tier and roles. The main driver of the game. |
 | Level | 1–100. Drives salary, role eligibility and market value. Not part of net worth. |
@@ -46,7 +46,8 @@ One round is one month. Every round runs the same phases; the round type adds ru
    cannot cover them, salaries are cut proportionally.
 6. **Living costs**: rent and food by lifestyle tier, plus vices.
 7. **Decisions**: players announce actions from the options board; the GM enters them.
-8. **Market**: stock prices and side businesses resolve.
+8. **Market**: stock prices and side businesses resolve. The TV shows the market screen
+   (see [Market screen](#market-screen)).
 9. **Promotions and roles**: level changes and automatic role changes (see below).
 10. **Wheel**: everyone with a queued spin spins the wheel (see [Wheel](#wheel)).
 11. **Recap**: the round's gains and losses play out on the TV (see [Recap](#recap)).
@@ -194,6 +195,19 @@ Bigger disasters shift the odds toward worse slots.
 - Pity rule: a player with 2+ statuses gets better odds, so nobody gets stuck in a spiral.
 - Spins use the seeded random generator, so undo and replay give the same result.
 
+## Market screen
+
+Shown on the TV in the market phase, before the wheel, so players see the crash that
+triggers their spin.
+
+- One panel per stock: a line chart of its price over every round so far, with this
+  round's move highlighted and the change in % (green up, red down).
+- Next to each chart: the avatars of the players who hold that stock, each with their
+  gain or loss on it this round. A stock nobody holds still shows, without avatars.
+- Panels reveal one at a time for suspense; the GM can skip ahead.
+- Side businesses get a short strip after the stocks: income paid, or which one went
+  bankrupt.
+
 ## Recap
 
 The last phase of every round shows what the round did to everyone, one effect at a time,
@@ -250,6 +264,7 @@ After the final round:
 - Current round, type and phase.
 - News and events, with big moments for promotions, new CEOs and votes.
 - Options board during decisions.
+- Market screen: price charts with holders' avatars.
 - Wheel spins.
 - Recap: effects popping one by one, then players by net worth and companies by value.
 
