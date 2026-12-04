@@ -70,12 +70,8 @@ export function reduce(state: State, action: Action): void {
       return;
     }
 
-    case "markDone": {
-      const record = currentRecord(state);
-      record.done = record.done.filter((id) => id !== action.playerId);
-      if (action.done) record.done.push(action.playerId);
+    case "markDone":
       return;
-    }
     case "buyStock": {
       const p = getPlayer(state, action.playerId);
       addCash(state, p.id, "stockTrade", -action.amount, action.ticker);

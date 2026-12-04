@@ -4,6 +4,7 @@ import type {
   Business,
   CompanyState,
   LedgerKind,
+  Lifestyle,
   PlayerState,
   Role,
   RoundRecord,
@@ -153,15 +154,21 @@ export function salaryOf(state: State, playerId: string): number {
   );
 }
 
-/** Rent and food for one round, with lifestyle inflation on top of the tier's base. */
-export function livingCosts(state: State, playerId: string): { rent: number; food: number } {
+/**
+ * Rent and food for one round, with lifestyle inflation on top of the tier's base. For the
+ * player's current home, or what another one would cost them.
+ */
+export function livingCosts(
+  state: State,
+  playerId: string,
+  lifestyle: Lifestyle = getPlayer(state, playerId).lifestyle,
+): { rent: number; food: number } {
   const { living } = state.balance;
-  const p = getPlayer(state, playerId);
   return {
     rent: Math.round(
-      living.rent[p.lifestyle] + living.salaryShare[p.lifestyle] * salaryOf(state, playerId),
+      living.rent[lifestyle] + living.salaryShare[lifestyle] * salaryOf(state, playerId),
     ),
-    food: living.food[p.lifestyle],
+    food: living.food[lifestyle],
   };
 }
 

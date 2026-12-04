@@ -11,7 +11,7 @@ import {
 import type { GameSession } from "../storage";
 import type { Message } from "../sync/channel";
 import { GameContext, useGame, type GameContextValue } from "./context";
-import { describeAction } from "./describe";
+import { describeAction } from "../ui/describe";
 import { ForcePanel } from "./ForcePanel";
 import { Leaderboard } from "./Leaderboard";
 import { Pending } from "./Pending";

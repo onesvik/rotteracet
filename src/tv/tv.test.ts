@@ -8,7 +8,7 @@ import {
   newGame,
   type Moment,
 } from "../engine";
-import { REEL_ROWS, showsFrom, updateQueue, type SpinMoment } from "./queue";
+import { MOMENT_MS, REEL_ROWS, showsFrom, playTimes, updateQueue, type SpinMoment } from "./queue";
 import { buildStrip, reelEase, STOP_INDEX, STRIP_LENGTH } from "./reel";
 
 const spin = (playerId: string): Moment => ({
@@ -41,6 +41,25 @@ const baby: Moment = {
 };
 
 describe("TV queue", () => {
+  it("keeps wheel results secret until the last reel has stopped", () => {
+    expect(playTimes([trophy, baby], 0)).toEqual({ reelsStop: 0, end: 0 });
+    const one = playTimes([spin("a")], 0);
+    expect(one.reelsStop).toBeGreaterThan(5_000);
+    expect(one.end).toBeGreaterThan(one.reelsStop);
+    expect(playTimes([spin("a"), spin("b")], 0).reelsStop).toBeGreaterThan(one.reelsStop);
+    expect(playTimes([spin("a")], 1).reelsStop).toBe(0);
+    const fired: Moment = {
+      kind: "fired",
+      companyId: "c",
+      playerId: "b",
+      by: "a",
+      round: 0,
+      screen: "decisions",
+    };
+    expect(playTimes([fired], 0)).toEqual({ reelsStop: 0, end: MOMENT_MS });
+    expect(playTimes([fired, spin("b")], 0).reelsStop).toBe(MOMENT_MS + one.reelsStop);
+  });
+
   it("stacks spins in a row into reels of at most six rows", () => {
     const moments = [trophy, ...Array.from({ length: REEL_ROWS + 1 }, (_, i) => spin(`p${i}`))];
     const shows = showsFrom(moments, 0);

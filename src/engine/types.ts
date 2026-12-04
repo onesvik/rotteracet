@@ -256,8 +256,6 @@ export interface RoundRecord {
   career: Record<string, CareerResult>;
   /** Companies whose CEO fired someone this round. */
   fired: string[];
-  /** Players the GM ticked as done on the decisions screen. */
-  done: string[];
 }
 
 export interface PendingSpin {

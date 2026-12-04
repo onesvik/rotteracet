@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { roundTypes, screens } from "../content/rounds";
 import { replayValid, type Game, type State } from "../engine";
-import { openChannel, type Cue } from "../sync/channel";
+import { openChannel, type Channel, type Cue } from "../sync/channel";
 import { Fit } from "./Fit";
 import { Overlay } from "./Overlay";
 import { RecapTv } from "./Recap";
@@ -41,6 +41,7 @@ export function TvApp() {
   const keyRef = useRef("");
   const seedRef = useRef<string | null>(null);
   const overlayRef = useRef(false);
+  const channelRef = useRef<Channel | null>(null);
 
   const onCue = useCallback((cue: Cue) => {
     if (overlayRef.current) setSkip((n) => n + 1);
@@ -71,6 +72,7 @@ export function TvApp() {
       setFeed({ game: message.game, state, paused: message.paused });
       setQueue((q) => updateQueue(fresh ? null : q, state.moments));
     });
+    channelRef.current = channel;
     channel.post({ type: "hello" });
     return () => {
       channel.close();
@@ -112,6 +114,12 @@ export function TvApp() {
   useEffect(() => {
     overlayRef.current = current !== undefined;
   });
+
+  // Lets the menu window show wheel results as soon as they are no longer a secret.
+  const played = queue && queue.shows.length === 0 ? queue.seen : null;
+  useEffect(() => {
+    if (played !== null) channelRef.current?.post({ type: "played", moments: played });
+  }, [played]);
 
   const done = useCallback((at: number) => {
     setQueue((q) => (q ? { ...q, shows: q.shows.filter((s) => s.at !== at) } : q));
@@ -165,7 +173,7 @@ function Screen({
     case "activity":
       return <ActivityTv state={state} />;
     case "decisions":
-      return <DecisionsTv state={state} />;
+      return <DecisionsTv game={feed.game} state={state} />;
     case "market":
       return <MarketTv state={state} revealed={revealed} />;
     case "recap":

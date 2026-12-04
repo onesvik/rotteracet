@@ -2,7 +2,7 @@ import { businesses } from "../content/businesses";
 import { lifestyles, roundTypes } from "../content/rounds";
 import { slots, statusInfo } from "../content/wheel";
 import type { Action, State } from "../engine";
-import { money } from "../ui/format";
+import { money } from "./format";
 
 /** One line per logged action, for the undo button and the history list. */
 export function describeAction(action: Action, state: State): string {
