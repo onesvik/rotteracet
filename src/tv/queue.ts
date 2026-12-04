@@ -10,6 +10,11 @@ export type Show =
 /** At most this many reel rows at once; more spins run in the next batch. */
 export const REEL_ROWS = 6;
 
+export const SPIN_MS = 5200;
+export const ROW_DELAY_MS = 600;
+export const STORY_MS = 7000;
+export const MOMENT_MS = 5000;
+
 /** Moments that interrupt the screen. The rest show on the screen itself. */
 function isOverlay(m: Moment): boolean {
   if (m.gmOnly) return false;
@@ -76,4 +81,25 @@ export function updateQueue(queue: Queue | null, moments: readonly Moment[]): Qu
     return { seen: moments.length, shows: queue.shows.filter((s) => s.at < moments.length) };
   }
   return { seen: moments.length, shows: [...queue.shows, ...showsFrom(moments, queue.seen)] };
+}
+
+/**
+ * How long the TV needs for the moments from `from`: until the last reel has stopped (0
+ * without one), and until everything has played. The menu window waits for the reels.
+ */
+export function playTimes(
+  moments: readonly Moment[],
+  from: number,
+): { reelsStop: number; end: number } {
+  let end = 0;
+  let reelsStop = 0;
+  for (const show of showsFrom(moments, from)) {
+    if (show.kind === "moment") {
+      end += MOMENT_MS;
+      continue;
+    }
+    reelsStop = end + SPIN_MS + (show.spins.length - 1) * ROW_DELAY_MS + 500;
+    end = reelsStop + STORY_MS + show.spins.length * 1000;
+  }
+  return { reelsStop, end };
 }

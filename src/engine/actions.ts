@@ -40,6 +40,7 @@ export type Action =
   // Wheel: resolves every pending spin
   | { type: "spin" }
   // Decisions: per player
+  /** No longer entered, and does nothing. Kept so saves that have it still load. */
   | { type: "markDone"; playerId: string; done: boolean }
   | { type: "buyStock"; playerId: string; ticker: Ticker; amount: number }
   | { type: "sellStock"; playerId: string; ticker: Ticker; amount: number | "all" }

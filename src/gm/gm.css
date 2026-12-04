@@ -136,10 +136,6 @@
   background: #24182f;
 }
 
-.card.done {
-  opacity: 0.6;
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -187,16 +183,6 @@
   gap: 2px;
   font-size: 0.85rem;
   color: var(--muted);
-}
-
-.form .stock-about {
-  flex-basis: 100%;
-}
-
-.subform {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--line);
 }
 
 .plain {
@@ -311,6 +297,72 @@
 
 .power .form {
   padding-bottom: 12px;
+}
+
+/* Decisions: who orders, then everything they can order. */
+
+.who-row {
+  display: grid;
+  grid-template-columns: 11em minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 0;
+}
+
+.who .chip small {
+  margin-left: 0.4em;
+}
+
+.warn {
+  color: var(--warn);
+}
+
+.card.order {
+  border-color: var(--accent);
+}
+
+.stock-table th {
+  padding: 2px 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stock-table td {
+  padding: 3px 6px;
+}
+
+.stock-table .segmented button {
+  flex-direction: column;
+  gap: 0;
+  padding: 0.15em 0.6em;
+  line-height: 1.2;
+}
+
+.stock-table .segmented small {
+  font-size: 0.7rem;
+}
+
+.order-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+
+.order-group h4 {
+  margin: 4px 0;
+}
+
+.order-group small {
+  color: var(--muted);
+}
+
+.company-orders {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
 }
 
 .history {

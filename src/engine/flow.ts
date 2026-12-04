@@ -121,7 +121,6 @@ function emptyRecord(state: State): RoundRecord {
     companyResults: {},
     career: {},
     fired: [],
-    done: [],
   };
 }
 

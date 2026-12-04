@@ -21,7 +21,7 @@ same PR when a rule changes.
 - `src/sync/`: the `BroadcastChannel` between windows. The GM sends the whole game after
   every change; the TV replays it.
 - `src/ui/`: formatting and small components shared by the windows.
-- `src/gm/`, `src/tv/`, `src/dev/`: the windows, routed by hash (`#/gm`, `#/tv`, `#/dev`)
+- `src/gm/`, `src/tv/`, `src/dev/`: the windows, routed by hash (`#/gm`, `#/tv`, `#/menu`, `#/dev`)
   because GitHub Pages has no SPA fallback.
 - `sim/`: bot simulation for balancing.
 

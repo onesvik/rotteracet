@@ -12,7 +12,9 @@ export type Message =
   | { type: "game"; game: Game | null; paused: boolean }
   /** GM → TV */
   | { type: "cue"; cue: Cue }
-  /** TV → GM: a TV window opened and wants the current game. */
+  /** TV → menu: everything up to this many moments has played. */
+  | { type: "played"; moments: number }
+  /** TV or menu → GM: a window opened and wants the current game. */
   | { type: "hello" }
   /** Dev view → GM: open this saved game. */
   | { type: "open"; id: string };

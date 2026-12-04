@@ -89,8 +89,12 @@ Actions open to more or less everyone (stocks, side businesses, moving) show onc
 "Everyone" line with the prices. Player cards only show what is special to that player:
 treatment and calling a vote.
 
-The GM panel lists every player with a tick for "done", so nobody is forgotten, but
-the GM can end the screen at any time. The same list of legal actions
+It is each player's own job to say they want something: whoever says nothing does nothing,
+and the GM can end the screen at any time. The GM taps the player, sees everything that
+player can order, and one more tap enters it (10%, 25%, 50% or all of the cash for stocks,
+or an exact amount). A CEO's panel also has the company's orders. The GM sees the list of
+orders this round to read back. The TV shows the latest order and lights up that player's
+card, so a wrong entry is noticed and undone. The same list of legal actions
 (`availableActions`) drives the TV board, the GM buttons and validation.
 
 GM actions per player: buy or sell stock, buy or sell a side business, change lifestyle,
@@ -98,6 +102,18 @@ pay for treatment, call a no-confidence vote (board meeting). Per company, for t
 split the bonus pool, invest the treasury, fire a player (required in a recession before
 the screen can end), hire a free agent or make an offer (transfer window; the player
 answers yes or no on the spot).
+
+**Menu window** (`#/menu`): an optional page of its own with everything players can choose,
+for a second screen or to switch to on the TV. The game runs the same without it.
+
+- Shared part: stock prices, side businesses with their odds, what each home costs, and
+  what each role can do.
+- One card per player during decisions: cash, living costs, what they can sell, what each
+  status does to them and what treating it costs, and CEO or vote options.
+- With more than 8 players each company gets its own page. The pages turn by themselves
+  every 15 seconds; a click turns to the next.
+- It never spoils the TV: outside decisions it shows only the shared part, without stock
+  prices once the market has moved, and wheel results wait until the reel has stopped.
 
 A no-confidence vote opens a sub-screen: the TV shows challenger against CEO, players
 vote by show of hands, the GM enters each member's vote.
@@ -550,11 +566,12 @@ On the TV a forced event looks exactly like a natural one; nobody can tell the G
   repo. A GitHub Action builds and deploys on every push to `main` (live about a minute
   later). Reachable from any network; the Mac does not need to be on. Anyone with the
   link can open it, but no game data leaves the browser.
-- **Routes** use the URL hash (`#/gm`, `#/tv`, `#/dev`), because GitHub Pages has no SPA
+- **Routes** use the URL hash (`#/gm`, `#/tv`, `#/menu`, `#/dev`), because GitHub Pages has no SPA
   fallback and plain paths would 404 on reload.
 - **Two windows, one PC**: the GM window (`#/gm`) and the TV window (`#/tv`) are two windows
-  of the same site and stay in sync through `BroadcastChannel`.
-- **Dev view** (`#/dev`): GM and TV side by side in one window, with buttons to load a demo
+  of the same site and stay in sync through `BroadcastChannel`. The menu window (`#/menu`) is
+  an optional third.
+- **Dev view** (`#/dev`): GM and TV (or the menu) side by side in one window, with buttons to load a demo
   game (6 or 15 players) and jump to any round or screen. For checking the UI from a phone or another
   computer while building. The GM UI is built for a laptop; on a phone the dev view is
   for looking only.
@@ -591,7 +608,7 @@ src/engine/   state, actions, rules, rng, ledger, moments   (pure TS + Vitest)
 src/content/  stocks, arcs, businesses, statuses, texts      (data)
 src/storage/  Dexie: profiles, games, action logs
 src/gm/       GM window
-src/tv/       TV window
+src/tv/       TV and menu windows
 src/dev/      dev view
 sim/          bot simulation for balancing
 ```

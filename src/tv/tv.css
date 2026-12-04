@@ -326,10 +326,6 @@
   position: relative;
 }
 
-.tv-player.done {
-  opacity: 0.55;
-}
-
 .tv-player-head {
   display: flex;
   align-items: center;
@@ -356,8 +352,15 @@
   font-size: 0.6em;
 }
 
-.tick {
-  color: var(--good);
+/* One line from the start, so the first order does not move the rest. */
+.latest-order {
+  overflow: hidden;
+  margin: 0;
+  font-size: 1.3em;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: pop 0.4s ease-out;
 }
 
 .vote {
@@ -383,6 +386,100 @@
   justify-content: center;
   gap: 1.2em;
   font-size: 1.3em;
+}
+
+/* Menu window */
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+}
+
+.menu p {
+  margin: 0 0 0.3em;
+}
+
+.menu-shared {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8em 2em;
+}
+
+.menu-shared p,
+.menu-shared small {
+  font-size: 0.8em;
+}
+
+.menu-shared ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-shared li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.1em 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-shared .menu-roles li {
+  display: block;
+}
+
+.menu-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  color: var(--muted);
+}
+
+.menu-pages .on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.menu-players .small {
+  font-size: 0.8em;
+}
+
+.menu-players.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.menu-players.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.menu-players.cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.menu-money {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0.2em 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-money strong {
+  font-size: 1.3em;
+}
+
+.menu-line {
+  padding: 0.1em 0;
+  font-size: 0.85em;
+}
+
+.menu-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.8em;
 }
 
 /* Market */
@@ -1068,6 +1165,8 @@
 
   .tv-split,
   .ticker,
+  .tv-grid.menu-players,
+  .menu-shared,
   .panels {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -5,16 +5,12 @@ import { slots, triggerText } from "../content/wheel";
 import type { State } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money, signedMoney } from "../ui/format";
-import type { Show } from "./queue";
+import { MOMENT_MS, ROW_DELAY_MS, SPIN_MS, STORY_MS, type Show } from "./queue";
 import { buildStrip, reelEase, STOP_INDEX } from "./reel";
 import { explosion, reveal, sting, tick } from "./sound";
 
 /** Card width in px, gap included. Matches .reel-card in tv.css. */
 const CARD = 150;
-const SPIN_MS = 5200;
-const ROW_DELAY_MS = 600;
-const STORY_MS = 7000;
-const MOMENT_MS = 5000;
 
 export function Overlay({
   show,

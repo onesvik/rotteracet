@@ -17,12 +17,15 @@ import {
   xpToReach,
   type BusinessType,
   type CompanyActionKind,
+  type Game,
   type PlayerActionKind,
   type State,
 } from "../engine";
 import { availableActions } from "../engine";
 import { Avatar } from "../ui/Avatar";
+import { describeAction } from "../ui/describe";
 import { money, signedMoney, signedPercent, stockPrice } from "../ui/format";
+import { orderedBy, ordersIn } from "../ui/orders";
 import { Chart } from "./Chart";
 import type { RecapModel } from "./recapBeats";
 import { PlayerCard } from "./PlayerCard";
@@ -196,11 +199,13 @@ const COMPANY_ICONS: Record<CompanyActionKind, string> = {
   offer: "💼 Poach a player",
 };
 
-export function DecisionsTv({ state }: { state: State }) {
+export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const available = availableActions(state);
   const type = currentType(state);
-  const done = currentRecord(state).done;
   if (state.vote) return <VoteTv state={state} />;
+  const orders = ordersIn(game, state.round);
+  const latest = orders[orders.length - 1];
+  const by = latest ? orderedBy(latest, state) : null;
   return (
     <div className="decisions">
       {type !== "standard" && (
@@ -208,6 +213,13 @@ export function DecisionsTv({ state }: { state: State }) {
           {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
         </p>
       )}
+      <p className="latest-order" key={orders.length}>
+        {latest ? (
+          <>🧾 {describeAction(latest, state)}</>
+        ) : (
+          <span className="muted">Want to do something? Tell the game master.</span>
+        )}
+      </p>
       <div className="ticker">
         {TICKERS.map((t) => {
           const history = state.prices[t];
@@ -277,15 +289,15 @@ export function DecisionsTv({ state }: { state: State }) {
       </div>
       <div className="tv-grid">
         {activePlayers(state).map((p) => (
+          // A new key per order restarts the glow, so the player sees it was entered.
           <PlayerCard
-            key={p.id}
+            key={p.id === by ? `${p.id}:${orders.length}` : p.id}
             state={state}
             id={p.id}
-            className={done.includes(p.id) ? "done" : ""}
+            className={p.id === by ? "hit-good" : ""}
           >
             <div className="tv-money">
               {money(p.cash)} <small>{lifestyles[p.lifestyle].emoji}</small>
-              {done.includes(p.id) && <span className="tick"> ✓</span>}
             </div>
             <div className="chips small">
               {(available.players[p.id] ?? [])

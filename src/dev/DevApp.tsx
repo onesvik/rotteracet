@@ -12,6 +12,7 @@ export function DevApp() {
   const [round, setRound] = useState(0);
   const [screen, setScreen] = useState<Screen>("activity");
   const [party, setParty] = useState(false);
+  const [view, setView] = useState<"tv" | "menu">("tv");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -73,10 +74,20 @@ export function DevApp() {
         <button type="button" disabled={busy} onClick={() => void load()}>
           Load
         </button>
+        <select
+          aria-label="Window on the right"
+          value={view}
+          onChange={(e) => {
+            setView(e.target.value as "tv" | "menu");
+          }}
+        >
+          <option value="tv">Show the TV</option>
+          <option value="menu">Show the menu</option>
+        </select>
         <span className="muted">Plays the demo with bots up to there and opens it in the GM.</span>
       </div>
       <iframe title="Game master" src="#/gm" />
-      <iframe title="TV" src="#/tv" />
+      <iframe key={view} title={view === "tv" ? "TV" : "Menu"} src={`#/${view}`} />
     </main>
   );
 }
