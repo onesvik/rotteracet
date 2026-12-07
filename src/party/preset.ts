@@ -1,4 +1,4 @@
-import { ROUND_TYPES, type RoundConfig, type RoundType } from "../engine";
+import { ROUND_TYPES, STATUSES, type RoundConfig, type RoundType, type StatusId } from "../engine";
 
 /** One player in party.json: a photo from party/photos, or an emoji. */
 export interface PartyPlayer {
@@ -6,6 +6,8 @@ export interface PartyPlayer {
   /** File name in party/photos, e.g. "kari.jpg". */
   photo?: string;
   emoji?: string;
+  /** Statuses to start with, for trying them out. "all" in party.json gives every one. */
+  statuses?: StatusId[];
 }
 
 /** A company in party.json. Name, ticker and CEO can wait until the day. */
@@ -71,10 +73,21 @@ export function parseParty(
       if (photo !== undefined && !photos.includes(photo)) {
         problems.push(`${name}: no ${photo} in party/photos`);
       }
+      const statuses = p.statuses === "all" ? [...STATUSES] : p.statuses;
+      if (
+        statuses !== undefined &&
+        (!Array.isArray(statuses) || !statuses.every((s) => STATUSES.includes(s as StatusId)))
+      ) {
+        problems.push(`${name}: statuses must be "all" or a list of ${STATUSES.join(", ")}`);
+        continue;
+      }
       players.push({
         name,
         ...(photo !== undefined ? { photo } : {}),
         ...(typeof p.emoji === "string" ? { emoji: p.emoji } : {}),
+        ...(statuses !== undefined && statuses.length > 0
+          ? { statuses: statuses as StatusId[] }
+          : {}),
       });
     }
   }

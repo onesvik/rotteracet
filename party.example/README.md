@@ -23,7 +23,7 @@ Only `players` is required. Everything else can still be changed in the setup.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`         | The game's name.                                                                                                                                  |
 | `startingCash` | Starting cash per company, whole dollars.                                                                                                         |
-| `players`      | `name`, and `photo` (a file in `photos/`) or `emoji`. Neither: a random animal.                                                                   |
+| `players`      | `name`, and `photo` (a file in `photos/`) or `emoji`. Neither: a random animal. `statuses`: `"all"` or a list, to try them from round 1.          |
 | `companies`    | 2 to 4. `members` by name; optional `name`, `ticker` and `ceo`. Leave `name` out to name it at the table. Without `companies`, deal in the setup. |
 | `rounds`       | `type` (standard, boardMeeting, transferWindow, recession, bullMarket, final), `mode` (individual or team, default individual), `activity`.       |
 

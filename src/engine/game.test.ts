@@ -17,7 +17,8 @@ import {
 } from "./queries";
 import { recapSteps } from "./recap";
 import { availableActions, check } from "./rules";
-import type { Game, GameConfig, Screen, State } from "./types";
+import type { Game, GameConfig, Screen, State, StatusId } from "./types";
+import { STATUSES } from "./types";
 
 function start(seed = "test", config: GameConfig = demoConfig()) {
   const game = newGame(config, seed);
@@ -502,6 +503,31 @@ describe("wheel and statuses", () => {
         playerIds: ["per"],
       },
     ]);
+  });
+
+  it("lets a player start with every status, working from round 1", () => {
+    const config = demoConfig();
+    config.players = config.players.map((p) =>
+      p.id === "per" ? { ...p, statuses: [...STATUSES] } : p,
+    );
+    const first = quietUntil(start("test", config), at(0, "standings"));
+    expect(Object.keys(first.state.players.per?.statuses ?? {}).sort()).toEqual(
+      [...STATUSES].sort(),
+    );
+    expect(first.state.moments.filter((m) => m.kind === "doomscroll")).toEqual([
+      expect.objectContaining({ round: 0, playerIds: ["per"] }),
+    ]);
+    const notes = recapSteps(first.state, 0).map((s) => s.note);
+    expect(notes).toContain("doomscroller");
+    expect(notes).toContain("alcoholic");
+    expect(first.state.companies.rats?.holdings.DOGK).toBeGreaterThan(0);
+    expect(quietUntil(first, (s) => s.screen === "end").state.screen).toBe("end");
+  });
+
+  it("refuses an unknown starting status", () => {
+    const config = demoConfig();
+    config.players = config.players.map((p) => ({ ...p, statuses: ["vegan" as StatusId] }));
+    expect(() => start("test", config)).toThrow(/unknown status vegan/);
   });
 
   it("makes a crypto bro's company buy DOGK every round", () => {

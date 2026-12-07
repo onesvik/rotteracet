@@ -90,7 +90,9 @@ describe("game setup", () => {
     const draft = draftFromParty(
       {
         name: "Julebord",
-        players: [...ids.keys()].map((name) => ({ name })),
+        players: [...ids.keys()].map((name) =>
+          name === "Cy" ? { name, statuses: ["gym" as const] } : { name },
+        ),
         companies: [
           { members: ["Ann", "Bo"], ceo: "Bo" },
           { members: ["Cy", "Di"], name: "Mus Inc" },
@@ -107,5 +109,8 @@ describe("game setup", () => {
     ]);
     expect(draft.rounds).toHaveLength(1);
     expect(draftProblems(draft)).toEqual(["Every company needs a name"]);
+    const named = { ...draft, companies: draft.companies.map((c) => ({ ...c, name: "X" })) };
+    const players = toConfig(named, ["ann", "bo", "cy", "di"].map(profile)).players;
+    expect(players.map((p) => p.statuses)).toEqual([undefined, undefined, ["gym"], undefined]);
   });
 });

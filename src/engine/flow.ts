@@ -19,8 +19,8 @@ import {
   tierFor,
 } from "./queries";
 import { rng } from "./rng";
-import type { ActivityMode, GameConfig, RoundRecord, State } from "./types";
-import { ARCS, SCREENS, TICKERS, TIERS } from "./types";
+import type { ActivityMode, GameConfig, PlayerState, RoundRecord, State, StatusId } from "./types";
+import { ARCS, SCREENS, STATUSES, TICKERS, TIERS } from "./types";
 
 export function createState(config: GameConfig, balance: Balance, seed: string): State {
   validateConfig(config);
@@ -62,7 +62,7 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       name: p.name,
       avatar: p.avatar,
       companyId: config.companies.find((c) => c.members.includes(p.id))?.id ?? null,
-      statuses: {},
+      statuses: startingStatuses(p.statuses ?? [], balance),
       immune: false,
       trophies: [],
       babyChance: balance.baby.chance,
@@ -91,12 +91,34 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
   return state;
 }
 
+/**
+ * Statuses a player starts the game with. They count as gained before round 1, so their
+ * costs and effects already work in round 1; timed ones get their longest run.
+ */
+function startingStatuses(ids: readonly StatusId[], balance: Balance): PlayerState["statuses"] {
+  const statuses: PlayerState["statuses"] = {};
+  for (const id of new Set(ids)) {
+    const roundsLeft =
+      id === "burnout"
+        ? balance.wheel.burnoutRounds[1]
+        : id === "gym"
+          ? balance.wheel.gymRounds
+          : null;
+    statuses[id] = { level: 1, since: -1, roundsLeft };
+  }
+  return statuses;
+}
+
 function validateConfig(config: GameConfig): void {
   const ids = new Set(config.players.map((p) => p.id));
   if (ids.size !== config.players.length) throw new RuleError("Player ids must be unique");
   if (config.players.length < 2) throw new RuleError("A game needs at least 2 players");
   if (config.companies.length < 2) throw new RuleError("A game needs at least 2 companies");
   if (config.rounds.length < 1) throw new RuleError("A game needs at least 1 round");
+  for (const p of config.players) {
+    const unknown = p.statuses?.find((s) => !STATUSES.includes(s));
+    if (unknown !== undefined) throw new RuleError(`${p.name} has an unknown status ${unknown}`);
+  }
   const seen = new Set<string>();
   for (const c of config.companies) {
     if (c.members.length === 0) throw new RuleError(`Company ${c.name} has no players`);

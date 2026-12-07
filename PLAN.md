@@ -51,6 +51,8 @@ The GM configures each game:
   the players with photos, the companies, the rounds and the doomscroll reels, so a party
   is set up in advance. On the day the GM only names the companies, picks tickers and
   CEOs. It only works when the app runs locally (`pnpm dev`); the public site never has it.
+  For a test run, a player can start with statuses (`"statuses": "all"`): they count as
+  gained before round 1, so their costs and effects work from round 1.
 
 All money is in dollars ($), whole numbers only.
 
