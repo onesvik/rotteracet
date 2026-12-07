@@ -212,9 +212,10 @@ There are no free agents: every player is always in a company.
 
 ## Career points
 
-Each player's personal score. They decide the MVP, give players a reason to want the
-CEO seat or a better company, and keep everyone in the game when the company decides.
-They do not touch the economy.
+Each player's personal score, used only to crown the MVP at the end. They change nothing
+else in the game: not money, not votes, not who can be CEO. They still give players a
+reason to want the CEO seat or a better company, and keep everyone in the game when
+their company is out of the race.
 
 | Source                               | Points (first guess)                                                               |
 | ------------------------------------ | ---------------------------------------------------------------------------------- |
