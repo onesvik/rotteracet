@@ -178,3 +178,17 @@ input[type="number"] {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* A company's own ticker next to its name. */
+.ticker-tag {
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}

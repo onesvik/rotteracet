@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newGame } from "../engine";
 import type { Profile } from "../storage";
 import {
+  draftFromParty,
   draftProblems,
   emptyDraft,
   movePlayer,
@@ -63,5 +64,48 @@ describe("game setup", () => {
       { type: "standard", mode: "individual", activity: "Beer pong" },
     ]);
     expect(() => newGame(config, "seed")).not.toThrow();
+  });
+
+  it("gives each company a ticker, and refuses clashes", () => {
+    const draft = setCompanyCount(withPlayers(["a", "b", "c", "d"]), 2);
+    const named = {
+      ...draft,
+      companies: draft.companies.map((c, i) => ({ ...c, name: ["Rotte AS", "Mus Inc"][i] ?? "" })),
+    };
+    expect(toConfig(named, profiles).companies.map((c) => c.ticker)).toEqual(["ROTT", "MUS"]);
+    const own = {
+      ...named,
+      companies: named.companies.map((c) => ({ ...c, ticker: "RAT" })),
+    };
+    expect(draftProblems(own)).toContain("Two companies have $RAT");
+    const stock = {
+      ...own,
+      companies: own.companies.map((c, i) => ({ ...c, ticker: i ? "X" : "LAKS" })),
+    };
+    expect(draftProblems(stock)).toContain("$LAKS is already a stock");
+  });
+
+  it("fills the setup from the party folder, leaving names for the day", () => {
+    const ids = new Map(["Ann", "Bo", "Cy", "Di"].map((n) => [n, n.toLowerCase()]));
+    const draft = draftFromParty(
+      {
+        name: "Julebord",
+        players: [...ids.keys()].map((name) => ({ name })),
+        companies: [
+          { members: ["Ann", "Bo"], ceo: "Bo" },
+          { members: ["Cy", "Di"], name: "Mus Inc" },
+        ],
+        rounds: [{ type: "standard", mode: "team", activity: "Stafett" }],
+        startingCash: 50_000,
+      },
+      ids,
+    );
+    expect(draft.playerIds).toEqual(["ann", "bo", "cy", "di"]);
+    expect(draft.companies.map((c) => [c.name, c.members, c.ceoId])).toEqual([
+      ["", ["ann", "bo"], "bo"],
+      ["Mus Inc", ["cy", "di"], undefined],
+    ]);
+    expect(draft.rounds).toHaveLength(1);
+    expect(draftProblems(draft)).toEqual(["Every company needs a name"]);
   });
 });

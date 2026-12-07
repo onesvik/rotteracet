@@ -89,6 +89,8 @@ export interface Balance {
     costs: Partial<Record<StatusId, number>>;
     /** DOGK a crypto bro makes the company buy every round, × level. */
     crypto: number;
+    /** Share of the company's revenue a doomscroller loses every round, × level. */
+    doomscroll: number;
     /** Treatment price at the startup tier. */
     treatment: Partial<Record<StatusId, number>>;
     /** Breaking up with a sugar baby costs this many rounds of its cost. */
@@ -228,6 +230,7 @@ export const defaultBalance: Balance = {
   statuses: {
     costs: { alcoholic: 3_000, sugarBaby: 5_000, parent: 3_000 },
     crypto: 5_000,
+    doomscroll: 0.05,
     treatment: {
       alcoholic: 15_000,
       gambler: 15_000,

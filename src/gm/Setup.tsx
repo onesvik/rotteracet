@@ -9,17 +9,21 @@ import {
   type ArcId,
   type RoundType,
 } from "../engine";
+import { party } from "../party";
 import { newId, saves, type Profile } from "../storage";
 import { Avatar } from "../ui/Avatar";
+import { loadParty } from "./loadParty";
 import { ProfileForm } from "./ProfileForm";
 import {
   ceoOf,
+  cleanTicker,
   draftProblems,
   emptyDraft,
   movePlayer,
   setCeo,
   setCompanyCount,
   shuffleCompanies,
+  tickerOf,
   toConfig,
   togglePlayer,
   type SetupDraft,
@@ -27,28 +31,68 @@ import {
 import { Card, NumberInput } from "./widgets";
 
 export function Setup({
+  fromParty,
   onStart,
   onCancel,
 }: {
+  /** Fill everything from the party folder on open. */
+  fromParty: boolean;
   onStart: (id: string) => void;
   onCancel: () => void;
 }) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [draft, setDraft] = useState<SetupDraft>(emptyDraft);
   const [starting, setStarting] = useState(false);
+  const [loading, setLoading] = useState(fromParty && party !== null);
+
+  /** Profiles and setup from the party folder. Resolves to null when there is none. */
+  const partySetup = () => (party ? loadParty(party) : Promise.resolve(null));
+
+  const fillFromParty = async () => {
+    setLoading(true);
+    try {
+      const loaded = await partySetup();
+      if (loaded) {
+        setProfiles(loaded.profiles);
+        setDraft(loaded.draft);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
-    void saves.listProfiles().then((p) => {
-      if (alive) setProfiles(p);
-    });
+    if (fromParty && party) {
+      void partySetup()
+        .then((loaded) => {
+          if (!alive || !loaded) return;
+          setProfiles(loaded.profiles);
+          setDraft(loaded.draft);
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+    } else {
+      void saves.listProfiles().then((p) => {
+        if (alive) setProfiles(p);
+      });
+    }
     return () => {
       alive = false;
     };
+    // Load once, when the setup opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const problems = draftProblems(draft);
   const byId = new Map(profiles.map((p) => [p.id, p]));
+  const setCompany = (id: string, change: Partial<SetupDraft["companies"][number]>) => {
+    setDraft({
+      ...draft,
+      companies: draft.companies.map((c) => (c.id === id ? { ...c, ...change } : c)),
+    });
+  };
   const setRound = (i: number, change: Partial<SetupDraft["rounds"][number]>) => {
     setDraft({
       ...draft,
@@ -73,6 +117,11 @@ export function Setup({
     <main className="setup">
       <header className="row">
         <h1 className="grow">New game</h1>
+        {party && (
+          <button type="button" disabled={loading} onClick={() => void fillFromParty()}>
+            {loading ? "Loading the party…" : "🎉 Fill from the party folder"}
+          </button>
+        )}
         <button type="button" onClick={onCancel}>
           Cancel
         </button>
@@ -168,18 +217,26 @@ export function Setup({
         <div className="grid">
           {draft.companies.map((c) => (
             <div key={c.id} className="company-draft">
-              <input
-                aria-label="Company name"
-                value={c.name}
-                onChange={(e) => {
-                  setDraft({
-                    ...draft,
-                    companies: draft.companies.map((x) =>
-                      x.id === c.id ? { ...x, name: e.target.value } : x,
-                    ),
-                  });
-                }}
-              />
+              <div className="row">
+                <input
+                  className="grow"
+                  aria-label="Company name"
+                  placeholder={`Company ${c.id.slice(1)} name`}
+                  value={c.name}
+                  onChange={(e) => {
+                    setCompany(c.id, { name: e.target.value });
+                  }}
+                />
+                <input
+                  className="ticker-input"
+                  aria-label="Ticker"
+                  placeholder={tickerOf({ ...c, ticker: "" }) || "TICK"}
+                  value={c.ticker ?? ""}
+                  onChange={(e) => {
+                    setCompany(c.id, { ticker: cleanTicker(e.target.value) });
+                  }}
+                />
+              </div>
               <ul className="plain">
                 {c.members.map((id) => (
                   <li key={id} className="row">
@@ -206,7 +263,7 @@ export function Setup({
                     >
                       {draft.companies.map((x) => (
                         <option key={x.id} value={x.id}>
-                          {x.name}
+                          {x.name || `Company ${x.id.slice(1)}`}
                         </option>
                       ))}
                     </select>

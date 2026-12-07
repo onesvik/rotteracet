@@ -502,3 +502,9 @@ details > summary {
   gap: 0.1em;
   padding: 0.5em 0.9em;
 }
+
+.ticker-input {
+  width: 5.5em;
+  font-family: ui-monospace, monospace;
+  text-transform: uppercase;
+}

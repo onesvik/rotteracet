@@ -14,6 +14,8 @@ export const SPIN_MS = 5200;
 export const ROW_DELAY_MS = 600;
 export const STORY_MS = 7000;
 export const MOMENT_MS = 5000;
+/** The longest a doomscroll reel plays before the TV moves on. */
+export const DOOMSCROLL_MS = 60_000;
 
 /** Moments that interrupt the screen. The rest show on the screen itself. */
 function isOverlay(m: Moment): boolean {
@@ -26,6 +28,7 @@ function isOverlay(m: Moment): boolean {
     case "joined":
     case "offerDeclined":
     case "coup":
+    case "doomscroll":
     case "tierChange":
     case "officeMove":
       return true;
@@ -93,7 +96,7 @@ export function playTimes(
   let reelsStop = 0;
   for (const show of showsFrom(moments, from)) {
     if (show.kind === "moment") {
-      end += MOMENT_MS;
+      end += show.moment.kind === "doomscroll" ? DOOMSCROLL_MS : MOMENT_MS;
       continue;
     }
     reelsStop = end + SPIN_MS + (show.spins.length - 1) * ROW_DELAY_MS + 500;

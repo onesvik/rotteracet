@@ -5,6 +5,7 @@ import { slots, triggerText } from "../content/wheel";
 import { OFFICES, TIERS as TIER_ORDER, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money, signedMoney } from "../ui/format";
+import { Doomscroll } from "./Doomscroll";
 import { MOMENT_MS, ROW_DELAY_MS, SPIN_MS, STORY_MS, type Show } from "./queue";
 import { buildStrip, reelEase, STOP_INDEX } from "./reel";
 import { explosion, reveal, sting, tick } from "./sound";
@@ -28,6 +29,8 @@ export function Overlay({
     <div className="overlay">
       {show.kind === "reel" ? (
         <Reel show={show} state={state} skip={skip} onDone={onDone} />
+      ) : show.moment.kind === "doomscroll" ? (
+        <DoomscrollShow show={show} state={state} skip={skip} onDone={onDone} />
       ) : (
         <MomentCard show={show} state={state} skip={skip} onDone={onDone} />
       )}
@@ -45,6 +48,22 @@ function useSkip(skip: number, onSkip: () => void) {
   useEffect(() => {
     if (skip !== first.current) latest.current();
   }, [skip]);
+}
+
+function DoomscrollShow({
+  show,
+  state,
+  skip,
+  onDone,
+}: {
+  show: Extract<Show, { kind: "moment" }>;
+  state: State;
+  skip: number;
+  onDone: () => void;
+}) {
+  useSkip(skip, onDone);
+  if (show.moment.kind !== "doomscroll") return null;
+  return <Doomscroll moment={show.moment} index={show.at} state={state} onDone={onDone} />;
 }
 
 function Reel({

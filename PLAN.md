@@ -33,7 +33,8 @@ company, and the GM enters a few orders per company instead of one per player.
 The GM configures each game:
 
 - **Players**: pick existing profiles or create new ones.
-- **Companies**: how many, names, and who plays in which (manual or random). Sizes start
+- **Companies**: how many, names, tickers (e.g. `$RAT`, shown next to the name; made from
+  the name when left blank) and who plays in which (manual or random). Sizes start
   even, differing by at most one (15 players in 3 companies is 5–5–5). During the game
   they may drift at most two apart (`maxSizeGap` in the balance), so firing and offers are
   possible at 5–5–5.
@@ -46,6 +47,10 @@ The GM configures each game:
   during the round.
 - **Starting cash**: the same amount for every company, whatever its size.
 - **Stock arcs**: an arc per stock, picked by the GM or at random (see [Stocks](#stocks)).
+- **Party folder**: `party/` in the repo root (in `.gitignore`, see `party.example/`) holds
+  the players with photos, the companies, the rounds and the doomscroll reels, so a party
+  is set up in advance. On the day the GM only names the companies, picks tickers and
+  CEOs. It only works when the app runs locally (`pnpm dev`); the public site never has it.
 
 All money is in dollars ($), whole numbers only.
 
@@ -433,20 +438,20 @@ marker line in the middle, slows down and stops on the result, in about 5–6 se
 
 **Slots**
 
-| Wheel   | Kind    | Colour     | Slot                   | Effect                                                                                                                                        |
-| ------- | ------- | ---------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Failure | Bad     | Grey       | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed cost to the company.                                                                                        |
-| Failure | Bad     | Grey       | 🎰 Gambling addict     | Forced slot machine spin in every recap with a small % of the company's cash at stake. Usually loses.                                         |
-| Failure | Bad     | Light blue | 📱 Doomscroller        | −1 placing in every individual activity until cured.                                                                                          |
-| Failure | Neutral | Blue       | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                                                           |
-| Failure | Good    | Red        | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                                               |
-| Failure | Good    | Purple     | 💪 Gym arc             | +1 placing in the next 2 individual activities.                                                                                               |
-| Failure | Good    | Pink       | 📈 Viral LinkedIn post | +3 career points, and the company's revenue +10% next round.                                                                                  |
-| Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash for the company.                                                                                                               |
-| Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                                                           |
-| Success | Bad     | Grey       | 💅 Sugar baby          | Shops on the company card: a fixed cost every round. Breaking up costs 12 rounds of it at once, so the sugar baby can get back on their feet. |
-| Success | Bad     | Light blue | 🪙 Crypto bro          | The company must buy a fixed amount of DOGK every round.                                                                                      |
-| Success | Bad     | Light blue | 🔥 Burnout             | No career points for 2–3 rounds, then it ends by itself.                                                                                      |
+| Wheel   | Kind    | Colour     | Slot                   | Effect                                                                                                                                                                                   |
+| ------- | ------- | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Failure | Bad     | Grey       | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed cost to the company.                                                                                                                                   |
+| Failure | Bad     | Grey       | 🎰 Gambling addict     | Forced slot machine spin in every recap with a small % of the company's cash at stake. Usually loses.                                                                                    |
+| Failure | Bad     | Light blue | 📱 Doomscroller        | −5% of the company's revenue every round until cured (× level). Every round starts with a doomscroll break: the TV plays a reel from the party folder, none twice until all have played. |
+| Failure | Neutral | Blue       | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                                                                                                      |
+| Failure | Good    | Red        | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                                                                                          |
+| Failure | Good    | Purple     | 💪 Gym arc             | +1 placing in the next 2 individual activities.                                                                                                                                          |
+| Failure | Good    | Pink       | 📈 Viral LinkedIn post | +3 career points, and the company's revenue +10% next round.                                                                                                                             |
+| Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash for the company.                                                                                                                                                          |
+| Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                                                                                                      |
+| Success | Bad     | Grey       | 💅 Sugar baby          | Shops on the company card: a fixed cost every round. Breaking up costs 12 rounds of it at once, so the sugar baby can get back on their feet.                                            |
+| Success | Bad     | Light blue | 🪙 Crypto bro          | The company must buy a fixed amount of DOGK every round.                                                                                                                                 |
+| Success | Bad     | Light blue | 🔥 Burnout             | No career points for 2–3 rounds, then it ends by itself.                                                                                                                                 |
 
 **Rules**
 
@@ -619,7 +624,7 @@ event looks exactly like a natural one; nobody can tell the GM did it.
 
 - The TV side of each round screen, the wheel overlay, and the end-of-game screen.
 - Moments that interrupt the screen (spins, bankruptcies, firings, offers, coups, tier
-  changes, a new parent) play as overlays in order. They wait while the market or recap
+  changes, a new parent, the doomscroll break) play as overlays in order. They wait while the market or recap
   is still revealing, so a crash spin comes after its chart.
 - The market reveals one panel at a time and the recap one step at a time, by themselves.
   The GM can skip an animation or show the next step (⏭️), or show everything (⏩).

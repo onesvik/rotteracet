@@ -1,0 +1,32 @@
+{
+  "name": "Julebord 2026",
+  "startingCash": 100000,
+  "players": [
+    { "name": "Ann", "photo": "ann.jpg" },
+    { "name": "Bo", "photo": "bo.jpg" },
+    { "name": "Cy", "emoji": "🦊" },
+    { "name": "Di" },
+    { "name": "Ed" },
+    { "name": "Fi" },
+    { "name": "Gus" },
+    { "name": "Hal" }
+  ],
+  "companies": [
+    { "members": ["Ann", "Bo"] },
+    { "members": ["Cy", "Di"] },
+    { "members": ["Ed", "Fi"] },
+    { "members": ["Gus", "Hal"] }
+  ],
+  "rounds": [
+    { "type": "standard", "mode": "team", "activity": "Flip it lick it suck it" },
+    { "type": "standard", "mode": "individual", "activity": "Beer pong" },
+    { "type": "boardMeeting", "mode": "team" },
+    { "type": "bullMarket" },
+    { "type": "transferWindow", "mode": "team" },
+    { "type": "recession" },
+    { "type": "standard", "mode": "team" },
+    { "type": "boardMeeting" },
+    { "type": "standard", "mode": "team" },
+    { "type": "final" }
+  ]
+}

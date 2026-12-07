@@ -8,7 +8,7 @@ import "./gm.css";
 
 type View =
   | { kind: "home" }
-  | { kind: "setup" }
+  | { kind: "setup"; fromParty: boolean }
   | { kind: "loading"; id: string }
   | { kind: "game"; session: GameSession; name: string };
 
@@ -68,13 +68,13 @@ export function GmApp() {
       return (
         <Home
           onOpen={open}
-          onNew={() => {
-            setView({ kind: "setup" });
+          onNew={(fromParty) => {
+            setView({ kind: "setup", fromParty });
           }}
         />
       );
     case "setup":
-      return <Setup onStart={open} onCancel={home} />;
+      return <Setup fromParty={view.fromParty} onStart={open} onCancel={home} />;
     case "loading":
       return <main className="screen muted">Loading…</main>;
     case "game":

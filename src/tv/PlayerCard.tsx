@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { offices, tiers } from "../content/rounds";
+import { offices } from "../content/rounds";
 import { statusInfo } from "../content/wheel";
 import { members, type State, type StatusId } from "../engine";
 import { Avatar } from "../ui/Avatar";
+import { CompanyName } from "../ui/CompanyName";
 
 export function StatusIcons({ state, id }: { state: State; id: string }) {
   const p = state.players[id];
@@ -89,7 +90,7 @@ export function CompanyCard({
     <div className={`tv-company ${className}`}>
       <header>
         <h3>
-          {tiers[c.tier].emoji} {c.name}
+          <CompanyName company={c} />
         </h3>
         <span className="muted">
           {offices[c.office].emoji} {offices[c.office].label}

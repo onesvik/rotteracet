@@ -1,5 +1,13 @@
 import { companyNames, roundPresets } from "../content/rounds";
-import { rng, type ArcId, type GameConfig, type RoundConfig, type Ticker } from "../engine";
+import {
+  rng,
+  TICKERS,
+  type ArcId,
+  type GameConfig,
+  type RoundConfig,
+  type Ticker,
+} from "../engine";
+import type { Party } from "../party";
 import type { Profile } from "../storage";
 
 export interface DraftCompany {
@@ -8,6 +16,8 @@ export interface DraftCompany {
   members: string[];
   /** Picked by the company at the table. Defaults to the first member. */
   ceoId?: string;
+  /** The company's own ticker. Empty: made from the name. */
+  ticker?: string;
 }
 
 /** The setup form before it becomes a game config. */
@@ -89,6 +99,20 @@ export function movePlayer(draft: SetupDraft, playerId: string, companyId: strin
   };
 }
 
+/** Capitals and digits only, at most 5: "rat!" is "RAT". */
+export function cleanTicker(text: string): string {
+  return text
+    .toUpperCase()
+    .replace(/[^A-Z0-9ÆØÅ]/g, "")
+    .slice(0, 5);
+}
+
+/** The ticker the company gets: its own, or the first letters of its name's first word. */
+export function tickerOf(company: DraftCompany): string {
+  const own = cleanTicker(company.ticker ?? "");
+  return own || cleanTicker(company.name.trim().split(/\s+/)[0] ?? "").slice(0, 4);
+}
+
 /** Why the game cannot start yet. Empty when it can. */
 export function draftProblems(draft: SetupDraft): string[] {
   const problems: string[] = [];
@@ -101,9 +125,15 @@ export function draftProblems(draft: SetupDraft): string[] {
     if (!c.name.trim()) problems.push("Every company needs a name");
     if (c.members.length === 0) problems.push(`${c.name || "A company"} has no players`);
   }
+  const tickers = draft.companies.map(tickerOf);
+  for (const [i, t] of tickers.entries()) {
+    if (!t) continue;
+    if ((TICKERS as readonly string[]).includes(t)) problems.push(`$${t} is already a stock`);
+    else if (tickers.indexOf(t) !== i) problems.push(`Two companies have $${t}`);
+  }
   const placed = new Set(draft.companies.flatMap((c) => c.members));
   if (draft.playerIds.some((id) => !placed.has(id))) problems.push("Put every player in a company");
-  return problems;
+  return [...new Set(problems)];
 }
 
 /** The company's CEO: the one picked, if still a member, else the first member. */
@@ -130,11 +160,13 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
     }),
     companies: draft.companies.map((c) => {
       const ceoId = ceoOf(c);
+      const ticker = tickerOf(c);
       return {
         id: c.id,
         name: c.name.trim(),
         members: c.members,
         ...(ceoId === undefined ? {} : { ceoId }),
+        ...(ticker ? { ticker } : {}),
       };
     }),
     rounds: draft.rounds.map((r) => ({
@@ -144,5 +176,36 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
     })),
     startingCash: draft.startingCash,
     ...(Object.keys(draft.arcs).length > 0 ? { arcs: draft.arcs } : {}),
+  };
+}
+
+/**
+ * A setup filled from party.json. `ids` maps each party player's name to their profile.
+ * Companies without a name in the file start blank, for the table to name on the day.
+ */
+export function draftFromParty(party: Party, ids: ReadonlyMap<string, string>): SetupDraft {
+  const id = (name: string) => {
+    const found = ids.get(name);
+    if (found === undefined) throw new Error(`No profile for ${name}`);
+    return found;
+  };
+  const base = emptyDraft();
+  const draft: SetupDraft = {
+    ...base,
+    name: party.name ?? "",
+    playerIds: party.players.map((p) => id(p.name)),
+    rounds: party.rounds ?? base.rounds,
+    startingCash: party.startingCash ?? base.startingCash,
+  };
+  if (!party.companies) return setCompanyCount(draft, base.companies.length);
+  return {
+    ...draft,
+    companies: party.companies.map((c, i) => ({
+      id: `c${i + 1}`,
+      name: c.name ?? "",
+      members: c.members.map(id),
+      ...(c.ceo === undefined ? {} : { ceoId: id(c.ceo) }),
+      ...(c.ticker === undefined ? {} : { ticker: cleanTicker(c.ticker) }),
+    })),
   };
 }

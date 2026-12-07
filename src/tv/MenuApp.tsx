@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { businesses } from "../content/businesses";
-import { offices, roundTypes, tiers } from "../content/rounds";
+import { offices, roundTypes } from "../content/rounds";
 import { stocks } from "../content/stocks";
 import { statusInfo } from "../content/wheel";
 import {
@@ -33,6 +33,7 @@ import { statusEffect, TREATMENT } from "../ui/statusEffect";
 import { Fit } from "./Fit";
 import { playTimes } from "./queue";
 import "./tv.css";
+import { CompanyName } from "../ui/CompanyName";
 
 /**
  * The menu: what every company can order, and what each one can do on its own. An
@@ -263,7 +264,7 @@ function CompanyMenu({ state, company: c }: { state: State; company: CompanyStat
     <div className="tv-company menu-company">
       <header>
         <h3>
-          {tiers[c.tier].emoji} {c.name}
+          <CompanyName company={c} />
         </h3>
       </header>
       <div className="menu-money">

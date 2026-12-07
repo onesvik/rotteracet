@@ -1,9 +1,10 @@
-import { offices, tiers } from "../content/rounds";
+import { offices } from "../content/rounds";
 import { statusInfo } from "../content/wheel";
 import { careerPoints, leaderboard, members, mvpRace, type State, type StatusId } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money } from "../ui/format";
 import { Card } from "./widgets";
+import { CompanyName } from "../ui/CompanyName";
 
 export function Statuses({ state, id }: { state: State; id: string }) {
   const p = state.players[id];
@@ -37,7 +38,7 @@ export function Leaderboard({ state }: { state: State }) {
                 <span className="rank">{s.rank}</span>
                 <span className="grow">
                   <strong>
-                    {tiers[c.tier].emoji} {c.name}
+                    <CompanyName company={c} />
                   </strong>{" "}
                   <small className="muted">{offices[c.office].emoji}</small>
                   <br />
