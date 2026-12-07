@@ -109,7 +109,6 @@ function Placings() {
       <ul className="plain placings">
         {entrants.map((e) => {
           const p = team ? undefined : state.players[e.id];
-          const doom = p?.statuses.doomscroller;
           const gym = p?.statuses.gym;
           return (
             <li key={e.id} className="row">
@@ -139,7 +138,6 @@ function Placings() {
                   </option>
                 ))}
               </select>
-              {doom && <small className="muted">📱 drops {doom.level} place(s)</small>}
               {gym && <small className="muted">💪 climbs a place</small>}
               {team && (
                 <SitOut

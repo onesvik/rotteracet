@@ -75,6 +75,7 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     state.companies[c.id] = {
       id: c.id,
       name: c.name,
+      ticker: c.ticker ?? null,
       cash: config.startingCash,
       holdings: {},
       businesses: [],
@@ -139,6 +140,20 @@ function enterRoundStart(state: State): void {
     round: state.round,
     screen: state.screen,
   });
+
+  // Doomscrollers from earlier rounds scroll through a reel together.
+  const scrollers = activePlayers(state).filter((p) => {
+    const doom = p.statuses.doomscroller;
+    return doom !== undefined && doom.since < state.round;
+  });
+  if (scrollers.length > 0) {
+    state.moments.push({
+      kind: "doomscroll",
+      playerIds: scrollers.map((p) => p.id),
+      round: state.round,
+      screen: state.screen,
+    });
+  }
 
   // Hush money paid last round is in today's paper.
   for (const p of activePlayers(state)) {
@@ -306,8 +321,8 @@ function placesBy(values: Map<string, number>): Map<string, number> {
 
 /**
  * Activity placings. Team: the GM places companies, and everyone who played gets the
- * company's points. Individual: the GM places players; a doomscroller drops a place per
- * level and a gym arc climbs one; companies are placed by their players' average place.
+ * company's points. Individual: the GM places players; a gym arc climbs a place; companies
+ * are placed by their players' average place.
  */
 export function recordActivity(
   state: State,
@@ -334,9 +349,8 @@ export function recordActivity(
   } else {
     for (const [id, place] of Object.entries(placings)) {
       const p = getPlayer(state, id);
-      const doom = p.statuses.doomscroller?.level ?? 0;
       const gym = p.statuses.gym ? 1 : 0;
-      players.set(id, Math.min(n, Math.max(1, place + doom - gym)));
+      players.set(id, Math.min(n, Math.max(1, place - gym)));
     }
     const averages = new Map<string, number>();
     for (const company of allCompanies(state)) {

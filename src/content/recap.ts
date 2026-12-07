@@ -28,6 +28,7 @@ const statusSteps: Partial<Record<StatusId, string>> = {
   alcoholic: "Smirnoff Ice",
   sugarBaby: "Sugar baby shopping",
   parent: "Kindergarten",
+  doomscroller: "Doomscrolling",
 };
 
 export function recapLabel(kind: BeatKind, note: string | null) {

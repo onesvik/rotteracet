@@ -28,6 +28,7 @@ import { orderedBy, ordersIn } from "../ui/orders";
 import { Chart } from "./Chart";
 import { CompanyCard } from "./PlayerCard";
 import type { RecapModel } from "./recapBeats";
+import { CompanyName } from "../ui/CompanyName";
 
 /** How many reveal steps a screen has; the TV shows them one by one. */
 export function revealSteps(state: State, recap: RecapModel | null): number {
@@ -453,7 +454,7 @@ export function StandingsTv({ state }: { state: State }) {
               <div className="grow">
                 <div className="growth-head">
                   <strong>
-                    {tiers[c.tier].emoji} {c.name}
+                    <CompanyName company={c} />
                   </strong>
                   <span className="num">{money(s.value)}</span>
                   <span className={`num ${growth >= 0 ? "good" : "bad"}`}>
@@ -522,7 +523,7 @@ export function LeaderboardTv({ state }: { state: State }) {
           <li key={c.id}>
             <span className="rank">{s.rank}</span>
             <span className="grow">
-              {tiers[c.tier].emoji} {c.name}{" "}
+              <CompanyName company={c} />{" "}
               <span>
                 {members(state, c.id).map((p) => (
                   <Avatar key={p.id} avatar={p.avatar} size="1.2em" />
@@ -560,7 +561,7 @@ export function EndTv({ state }: { state: State }) {
             ))}
           </div>
           <h1>
-            {tiers[winner.tier].emoji} {winner.name} wins
+            <CompanyName company={winner} /> wins
           </h1>
           <h2>{money(board[0]?.value ?? 0)}</h2>
         </div>

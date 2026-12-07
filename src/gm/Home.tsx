@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { party, partyProblems, partyReels } from "../party";
 import { isOldRules, saves, type FinalResult, type Profile, type SavedGame } from "../storage";
 import { Avatar } from "../ui/Avatar";
 import { money } from "../ui/format";
@@ -17,7 +18,14 @@ function download(name: string, json: string) {
 const date = (ms: number) =>
   new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function Home({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => void }) {
+export function Home({
+  onOpen,
+  onNew,
+}: {
+  onOpen: (id: string) => void;
+  /** Opens the setup, filled from the party folder when asked. */
+  onNew: (fromParty: boolean) => void;
+}) {
   const [games, setGames] = useState<SavedGame[] | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [version, setVersion] = useState(0);
@@ -56,7 +64,24 @@ export function Home({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
             ▶️ Resume “{unfinished.name}”
           </button>
         )}
-        <button type="button" className={unfinished ? "big" : "primary big"} onClick={onNew}>
+        {party && (
+          <button
+            type="button"
+            className={unfinished ? "big" : "primary big"}
+            onClick={() => {
+              onNew(true);
+            }}
+          >
+            🎉 New game: {party.name ?? "the party"}
+          </button>
+        )}
+        <button
+          type="button"
+          className={unfinished || party ? "big" : "primary big"}
+          onClick={() => {
+            onNew(false);
+          }}
+        >
           ➕ New game
         </button>
         <a className="button big" href="#/tv" target="rotteracet-tv">
@@ -67,6 +92,24 @@ export function Home({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
         </a>
       </div>
       {message && <p className="note">{message}</p>}
+      {party && (
+        <p className="muted">
+          🎉 Party folder: {party.players.length} players
+          {party.companies ? `, ${party.companies.length} companies` : ""}
+          {party.rounds ? `, ${party.rounds.length} rounds` : ""}, {partyReels.length} doomscroll
+          reels.
+        </p>
+      )}
+      {partyProblems.length > 0 && (
+        <div className="note">
+          <strong>party/party.json has problems:</strong>
+          <ul>
+            {partyProblems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <Card
         title="Saved games"

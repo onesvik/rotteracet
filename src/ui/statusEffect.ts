@@ -21,7 +21,7 @@ export function statusEffect(state: State, playerId: string, status: StatusId): 
       return `${money(amount)} into DOGK every round`;
     }
     case "doomscroller":
-      return `drops ${level} place${level === 1 ? "" : "s"} in individual activities`;
+      return `−${percent(statuses.doomscroll * level)} of the company's revenue every round`;
     case "burnout":
       return `no career points${rounds(roundsLeft)}`;
     case "gym":

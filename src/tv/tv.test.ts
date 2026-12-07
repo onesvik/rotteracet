@@ -141,3 +141,25 @@ describe("slot machine faces", () => {
     expect(slotStrip("s", 0, "a", 2, "💎")[RESULT_INDEX]).toBe("💎");
   });
 });
+
+describe("doomscroll reels", () => {
+  it("plays every reel before any repeats, and never the same twice in a row", async () => {
+    const { pickReel } = await import("./reelPick");
+    const reels = ["a.mp4", "b.mp4", "c.mp4"];
+    let played: string[] = [];
+    const picks: (string | null)[] = [];
+    for (let i = 0; i < 30; i++) {
+      const next = pickReel(reels, played, `seed${i % 4}`, i);
+      picks.push(next.reel);
+      played = next.played;
+    }
+    expect(new Set(picks.slice(0, 3)).size).toBe(3);
+    for (let i = 1; i < picks.length; i++) expect(picks[i]).not.toBe(picks[i - 1]);
+    // A reel that was removed from the folder is forgotten; a new one plays first.
+    expect(pickReel(["a.mp4", "d.mp4"], ["a.mp4", "gone.mp4"], "s", 0)).toEqual({
+      reel: "d.mp4",
+      played: ["a.mp4", "d.mp4"],
+    });
+    expect(pickReel([], [], "s", 0).reel).toBeNull();
+  });
+});

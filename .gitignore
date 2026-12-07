@@ -5,3 +5,6 @@ coverage/
 .env*
 !.env.example
 .pnpm-store/
+
+# Party folder: real names, photos and reels. Never commit (see party.example/).
+/party/

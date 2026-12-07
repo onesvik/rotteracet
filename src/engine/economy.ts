@@ -54,6 +54,16 @@ export function resolveRecap(state: State): void {
     company.revenueBoost = 0;
     addCash(state, company.id, "revenue", revenue);
 
+    // Doomscrollers get less done: revenue lost, shown as the status's cost.
+    let scrolled = 0;
+    for (const p of staff) {
+      const doom = hasOldStatus(state, p.id, "doomscroller");
+      if (!doom) continue;
+      const lost = Math.round(revenue * balance.statuses.doomscroll * doom.level);
+      scrolled += lost;
+      addCash(state, company.id, "status", -lost, "doomscroller", p.id);
+    }
+
     const businessIncome = state.ledger
       .filter((e) => e.round === state.round && e.companyId === company.id && e.kind === "business")
       .reduce((sum, e) => sum + e.amount, 0);
@@ -61,7 +71,7 @@ export function resolveRecap(state: State): void {
       state,
       company.id,
       "tax",
-      -(revenue + businessIncome) * balance.taxes.corporate,
+      -(revenue - scrolled + businessIncome) * balance.taxes.corporate,
       "corporate",
     );
 

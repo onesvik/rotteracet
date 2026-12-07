@@ -113,6 +113,8 @@ export interface CompanyConfig {
   members: string[];
   /** Picked by the company before round 1. Defaults to the first member. */
   ceoId?: string;
+  /** The company's own ticker, picked at the table: "RAT". Shown next to its name. */
+  ticker?: string;
 }
 
 export interface RoundConfig {
@@ -178,6 +180,7 @@ export interface PlayerState {
 export interface CompanyState {
   id: string;
   name: string;
+  ticker: string | null;
   /** Negative cash is debt. */
   cash: number;
   holdings: Partial<Record<Ticker, number>>;
@@ -303,6 +306,8 @@ export interface PointsEntry {
 
 type MomentBody =
   | { kind: "roundStart"; roundType: RoundType }
+  /** The round's doomscroll break: the TV plays a reel for everyone who doomscrolls. */
+  | { kind: "doomscroll"; playerIds: string[] }
   | { kind: "scandal"; playerId: string; companyId: string | null }
   | { kind: "secretBaby"; playerId: string }
   | { kind: "parent"; playerId: string }

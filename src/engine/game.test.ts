@@ -478,6 +478,32 @@ describe("wheel and statuses", () => {
     ]);
   });
 
+  it("costs a doomscroller's company a share of its revenue, and starts a reel break", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const scroller = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["per"],
+      status: "doomscroller",
+      trigger: null,
+    });
+    const round0 = quietUntil(scroller, at(0, "standings"));
+    expect(recapSteps(round0.state, 0).some((s) => s.note === "doomscroller")).toBe(false);
+    expect(round0.state.moments.some((m) => m.kind === "doomscroll")).toBe(false);
+
+    const round1 = quietUntil(round0, at(1, "recap"));
+    const breaks = round1.state.moments.filter((m) => m.kind === "doomscroll");
+    expect(breaks).toEqual([expect.objectContaining({ round: 1, playerIds: ["per"] })]);
+    const revenue = round1.state.rounds[1]?.revenue.rats ?? 0;
+    const step = recapSteps(round1.state, 1).find((s) => s.note === "doomscroller");
+    expect(step?.entries).toEqual([
+      {
+        companyId: "rats",
+        amount: -Math.round(revenue * defaultBalance.statuses.doomscroll),
+        playerIds: ["per"],
+      },
+    ]);
+  });
+
   it("makes a crypto bro's company buy DOGK every round", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const bro = run(game, state, {
