@@ -69,14 +69,14 @@ moves on. Players see the money in the recap and the points in standings.
 
 ## Round types
 
-| Type            | Adds                                                                     |
-| --------------- | ------------------------------------------------------------------------ |
-| Standard        | Nothing extra.                                                           |
-| Board meeting   | The CEO splits a bonus pool of career points; members can stage a coup.  |
-| Transfer window | Companies can make offers for other companies' players, or swap players. |
-| Recession       | Market and revenue down; every company must fire one player.             |
-| Bull market     | Market and revenue up.                                                   |
-| Final round     | Double stakes, then the end-of-game settlement.                          |
+| Type            | Adds                                                         |
+| --------------- | ------------------------------------------------------------ |
+| Standard        | Nothing extra.                                               |
+| Board meeting   | The CEO splits a bonus pool of career points.                |
+| Transfer window | Companies can make offers for other companies' players.      |
+| Recession       | Market and revenue down; every company must fire one player. |
+| Bull market     | Market and revenue up.                                       |
+| Final round     | Double stakes, then the end-of-game settlement.              |
 
 The GM chooses the type per round in the round planner. Drama comes from placing
 board meetings, transfer windows and recessions where they hurt most.
@@ -105,8 +105,8 @@ games fit. The activity's placings decide each company's revenue this round (see
 **Wheel spins from activities**:
 
 - Individual: the last player spins the failure wheel, the winner spins the success wheel.
-- Team: the last company spins the failure wheel and the winning company the success
-  wheel, one member each, picked by the CEO (see [Who spins](#who-spins)).
+- Team: everyone who played for the last company spins the failure wheel; the winning
+  company's CEO spins the success wheel (see [Who spins](#who-spins)).
 
 **Trophies**: the GM can award custom trophies on the activity screen: a free-text name,
 one or more winners, career points and/or cash to the winners' company. Trophies are for
@@ -134,11 +134,12 @@ GM buttons and validation.
 - Move office (see [Office](#office)).
 - Pay treatment for a member's status.
 - Fire a player (severance from the company's cash; see [Players moving](#players-moving)).
+- Stage a coup: any member can challenge the CEO (see [Coup](#coup)).
 
 **By round type**:
 
-- Board meeting: the CEO splits the bonus pool; any member can stage a coup.
-- Transfer window: make an offer for another company's player, or agree a swap.
+- Board meeting: the CEO splits the bonus pool.
+- Transfer window: make an offer for another company's player.
 - Recession: the company must fire one player before the screen can end.
 
 **Menu window** (`#/menu`): an optional page of its own with everything the companies can
@@ -168,17 +169,17 @@ Everyone:  BRNG $102 · LAKS $64 · GPTX $210 ...    🥙 $8k · 🏠 $25k · �
   decision: when the company cannot agree, the CEO decides.
 - Being CEO is worth having: +2 career points per round, and the CEO splits the bonus pool
   at board meetings (and may keep it all).
-- Being CEO is risky: the secret baby only hits a CEO, and the CEO picks who spins when
-  the company has a bad event, which makes enemies either way.
+- Being CEO is risky: the secret baby only hits a CEO, and a CEO who is ousted spins the
+  failure wheel.
 
 ### Coup
 
 Reasons to throw out a CEO are built into the game: a greedy bonus split, a scandal that
-cuts revenue until the CEO is gone, a CEO who keeps blaming others for crashes, decisions
-the CEO forced through that went wrong, and the career points the seat gives.
+cuts revenue until the CEO is gone, decisions the CEO forced through that went wrong, and
+the career points the seat gives.
 
-- Only in board meeting rounds. Any member can challenge the CEO; one coup per company
-  per round.
+- In any round, on the decisions screen. Any member can challenge the CEO; one coup per
+  company per round.
 - Open show of hands; the GM enters each member's vote. A majority of all members (a
   missing vote counts as no) makes the challenger CEO. A tie keeps the CEO.
 - A coup that wins: the old CEO spins the failure wheel ("Ousted by {challenger}"); the new
@@ -206,8 +207,6 @@ new company money from the next recap.
 - **Offer** (transfer window): a company offers cash for another company's player. The
   player says yes or no on the spot; the selling company cannot block it but gets the cash.
   An offer is only legal if sizes still differ by at most one afterwards.
-- **Swap** (transfer window): two CEOs agree to trade one player each, with or without
-  cash between the companies. The players have no say.
 
 There are no free agents: every player is always in a company.
 
@@ -376,26 +375,29 @@ A status always lands on one player, but its costs are paid by that player's com
 
 ### Who spins
 
-Personal events spin the player they happened to. Company events spin one member: the
-CEO, unless the CEO names someone else to take the blame (or the glory). The GM enters the
-name when the spin is queued; the default is the CEO. A CEO who always blames others makes
-enemies; a CEO who always takes the spin collects the statuses.
+Spins are personal: a player spins, never a company. An event in a company can trigger
+spins for its members: one or two of them may lose their head over a crash, everyone may
+crack when the company goes broke, and the CEO alone spins for being ousted. Each trigger
+says who spins. When a trigger picks members at random, the pick is seeded like every
+other roll. The table is a first guess; the details are settled when the engine is built.
 
 **Triggers** and where the spin happens
 
-| Wheel   | Trigger                                                    | Who           | Screen                            |
-| ------- | ---------------------------------------------------------- | ------------- | --------------------------------- |
-| Failure | Last place in an individual activity                       | That player   | Activity, after the podium        |
-| Failure | Last company in a team activity                            | Picked by CEO | Activity, after the podium        |
-| Failure | Fired, ousted as CEO, or a failed coup                     | That player   | Decisions, right after it happens |
-| Failure | A stock the company owns drops more than ~40% in one round | Picked by CEO | Market                            |
-| Failure | A side business goes bankrupt                              | Picked by CEO | Market, after the explosion       |
-| Failure | The company goes into debt                                 | Picked by CEO | Recap, after the costs            |
-| Success | First place in an individual activity                      | That player   | Activity, after the podium        |
-| Success | First company in a team activity                           | Picked by CEO | Activity, after the podium        |
-| Success | Becomes CEO by a coup                                      | That player   | Decisions, after the vote         |
-| Success | A stock the company owns rises more than ~60% in one round | Picked by CEO | Market                            |
-| Success | The company moves up a tier                                | Picked by CEO | Standings                         |
+| Wheel   | Trigger                                                    | Who                   | Screen                            |
+| ------- | ---------------------------------------------------------- | --------------------- | --------------------------------- |
+| Failure | Last place in an individual activity                       | That player           | Activity, after the podium        |
+| Failure | Last company in a team activity                            | Everyone who played   | Activity, after the podium        |
+| Failure | Fired                                                      | That player           | Decisions, right after it happens |
+| Failure | Ousted as CEO                                              | The old CEO           | Decisions, right after the vote   |
+| Failure | A failed coup                                              | The challenger        | Decisions, right after the vote   |
+| Failure | A stock the company owns drops more than ~40% in one round | 1–2 members at random | Market                            |
+| Failure | A side business goes bankrupt                              | 1 member at random    | Market, after the explosion       |
+| Failure | The company goes into debt                                 | Every member          | Recap, after the costs            |
+| Success | First place in an individual activity                      | That player           | Activity, after the podium        |
+| Success | First company in a team activity                           | The CEO               | Activity, after the podium        |
+| Success | Becomes CEO by a coup                                      | The new CEO           | Decisions, after the vote         |
+| Success | A stock the company owns rises more than ~60% in one round | 1 member at random    | Market                            |
+| Success | The company moves up a tier                                | The CEO               | Standings                         |
 
 A company whose stocks crash or boom spins once, for the biggest move. Every trigger
 spins, so one player can spin more than once in a round; the pity rule keeps that from
@@ -424,21 +426,20 @@ marker line in the middle, slows down and stops on the result, in about 5–6 se
 
 **Slots**
 
-| Wheel   | Kind    | Colour     | Slot                   | Effect                                                                                                             |
-| ------- | ------- | ---------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Failure | Bad     | Grey       | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed cost to the company.                                                             |
-| Failure | Bad     | Grey       | 🎰 Gambling addict     | Forced slot machine spin in every recap with a small % of the company's cash at stake. Usually loses.              |
-| Failure | Bad     | Light blue | 📱 Doomscroller        | −1 placing in every individual activity until cured.                                                               |
-| Failure | Neutral | Blue       | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                                |
-| Failure | Good    | Red        | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                    |
-| Failure | Good    | Purple     | 💪 Gym arc             | +1 placing in the next 2 individual activities.                                                                    |
-| Failure | Good    | Pink       | 📈 Viral LinkedIn post | +3 career points, and the company's revenue +10% next round.                                                       |
-| Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash for the company.                                                                                    |
-| Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                                |
-| Success | Bad     | Grey       | 💳 Expense account     | A fixed cost to the company every round: taxis, dinners, "client meetings".                                        |
-| Success | Bad     | Grey       | 💅 Sugar baby          | A fixed cost every round. Breaking up costs 12 rounds of it at once, so the sugar baby can get back on their feet. |
-| Success | Bad     | Light blue | 🪙 Crypto bro          | The company must buy a fixed amount of DOGK every round.                                                           |
-| Success | Bad     | Light blue | 🔥 Burnout             | No career points for 2–3 rounds, then it ends by itself.                                                           |
+| Wheel   | Kind    | Colour     | Slot                   | Effect                                                                                                                                        |
+| ------- | ------- | ---------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Failure | Bad     | Grey       | 🍾 Alcoholic           | Smirnoff Ice every round: a fixed cost to the company.                                                                                        |
+| Failure | Bad     | Grey       | 🎰 Gambling addict     | Forced slot machine spin in every recap with a small % of the company's cash at stake. Usually loses.                                         |
+| Failure | Bad     | Light blue | 📱 Doomscroller        | −1 placing in every individual activity until cured.                                                                                          |
+| Failure | Neutral | Blue       | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                                                           |
+| Failure | Good    | Red        | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                                               |
+| Failure | Good    | Purple     | 💪 Gym arc             | +1 placing in the next 2 individual activities.                                                                                               |
+| Failure | Good    | Pink       | 📈 Viral LinkedIn post | +3 career points, and the company's revenue +10% next round.                                                                                  |
+| Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash for the company.                                                                                                               |
+| Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                                                           |
+| Success | Bad     | Grey       | 💅 Sugar baby          | Shops on the company card: a fixed cost every round. Breaking up costs 12 rounds of it at once, so the sugar baby can get back on their feet. |
+| Success | Bad     | Light blue | 🪙 Crypto bro          | The company must buy a fixed amount of DOGK every round.                                                                                      |
+| Success | Bad     | Light blue | 🔥 Burnout             | No career points for 2–3 rounds, then it ends by itself.                                                                                      |
 
 **Rules**
 
@@ -459,8 +460,7 @@ deadpan:
 
 > {trigger}. **{player}** is now **{status}** and {habit}.
 
-- `{trigger}` is a few words about the event: "{stock} crashed", "Blamed by {ceo} for the
-  {stock} crash", "Fired by {ceo}", "Ousted by {challenger}", "Failed coup against {ceo}",
+- `{trigger}` is a few words about the event: "{stock} crashed", "Fired by {ceo}", "Ousted by {challenger}", "Failed coup against {ceo}",
   "{business} went bankrupt", "Came last", "{company} went broke", "Came first",
   "Took over {company}", "{stock} went up 80%".
 - `{habit}` is a short, concrete habit picked at random (seeded) from the status's list.
@@ -471,7 +471,7 @@ Tone: short and sweet. One concrete, stupid fact. No punchlines, no puns.
 
 Examples:
 
-- Blamed by Ida for the GOOS crash. **Ola** is now **an alcoholic** and keeps a beer in every jacket.
+- GOOS crashed. **Ola** is now **an alcoholic** and keeps a beer in every jacket.
 - Fired by Per. **Kari** is now **a gambling addict** and bets on every football match in Asia.
 - Ousted by Nora. **Per** is now **an alcoholic** and drinks Smirnoff Ice for breakfast.
 - Came first. **Emil** **stays humble** and still brings a packed lunch.
@@ -517,10 +517,10 @@ Hush money stays hidden inside other costs.
 4. 🏆 Trophy cash.
 5. 🧾 Corporate tax.
 6. 🏢 Office rent, and moving fees.
-7. One step per status: 🍾 Smirnoff Ice, 💳 expense account, 💅 sugar baby, 🪙 crypto, 👶
+7. One step per status: 🍾 Smirnoff Ice, 💅 sugar baby, 🪙 crypto, 👶
    childcare and so on. Only the companies with that status are hit.
 8. 🩺 Treatment paid this round.
-9. 🤝 Severance, offers and swap cash.
+9. 🤝 Severance and offers.
 10. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine: three
     reels that stop left to right, about 5 seconds per gambler. The stake is a % of the
     company's cash (more at level 2). The engine decides the payout; the reels show it:
@@ -573,19 +573,19 @@ The GM can make things happen on purpose from a force panel that is always avail
 Every forced event is an action in the log, so undo and replay work. On the TV a forced
 event looks exactly like a natural one; nobody can tell the GM did it.
 
-| Force                                                                    | Targets                   | Notes                                                                                                                                                                                              |
-| ------------------------------------------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Give a status (🍾 alcoholic, 🎰 gambling addict, 💳, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
-| Spin the wheel                                                           | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                                                |
-| Pick the wheel result                                                    | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
-| Secret baby                                                              | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
-| Side business bankrupt                                                   | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
-| Stock move                                                               | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                                        |
-| Round type                                                               | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
-| Cure a status                                                            | One player                | Removes it without treatment cost.                                                                                                                                                                 |
-| Money                                                                    | One or more companies     | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                                           |
-| Career points                                                            | One or more players       | A correction, shown in standings as ⚖️ GM.                                                                                                                                                         |
-| Move a player or change CEO                                              | One player                | For when the table agrees on something the rules do not cover.                                                                                                                                     |
+| Force                                                                | Targets                   | Notes                                                                                                                                                                                              |
+| -------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give a status (🍾 alcoholic, 🎰 gambling addict, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
+| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                                                |
+| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
+| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
+| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
+| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                                        |
+| Round type                                                           | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
+| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                                                 |
+| Money                                                                | One or more companies     | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                                           |
+| Career points                                                        | One or more players       | A correction, shown in standings as ⚖️ GM.                                                                                                                                                         |
+| Move a player or change CEO                                          | One player                | For when the table agrees on something the rules do not cover.                                                                                                                                     |
 
 ## Screens
 
@@ -684,7 +684,7 @@ In:
 
 - Profiles, game setup, round planner with round types and presets.
 - Full round flow with team and individual real-life activities.
-- Companies with a CEO, coups, firing, offers and swaps.
+- Companies with a CEO, coups, firing and offers.
 - Company money: revenue, office, stocks, side businesses, debt, taxes.
 - Wheel with statuses, the animated recap, and career points.
 - End-of-game settlement with the winning company and the MVP.
@@ -697,6 +697,7 @@ Later:
 - Printable role cards.
 - Multi-device (players on their phones).
 - Golden parachute: insurance a CEO buys against a coup.
+- Swaps: two companies trade players.
 
 ## Balancing
 
@@ -721,7 +722,7 @@ half the games it is bought; the MVP is not always the winning company's CEO.
 
 **Simulation** (`pnpm sim [games]`, code in `sim/`): bot companies with three styles
 (careful, balanced, gambler) play random games of 6–15 players in 2–4 companies, with the
-round plan of a standard evening. Bot CEOs fire, blame and split bonuses by simple rules;
+round plan of a standard evening. Bot CEOs fire and split bonuses by simple rules;
 bot members stage a coup when the company falls behind. The report shows the targets,
 value by round, spins by trigger, coups, transfers, taxes and win rates.
 `sim/balance.test.ts` fails the build if a change breaks a target. The numbers live in
