@@ -36,6 +36,11 @@ export function PlayerName({ state, id }: { state: State; id: string }) {
   );
 }
 
+export function CompanyName({ state, id }: { state: State; id: string }) {
+  const c = state.companies[id];
+  return <strong className="company-name">{c?.name ?? id}</strong>;
+}
+
 /** Toggle chips for picking one or more players. */
 export function PlayerChips({
   state,

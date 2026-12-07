@@ -1,7 +1,6 @@
-import { titleFor } from "../content/titles";
-import { roles, tiers } from "../content/rounds";
+import { offices, tiers } from "../content/rounds";
 import { statusInfo } from "../content/wheel";
-import { companyValue, leaderboard, roleOf, type StatusId, type State } from "../engine";
+import { careerPoints, leaderboard, members, mvpRace, type State, type StatusId } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money } from "../ui/format";
 import { Card } from "./widgets";
@@ -10,7 +9,7 @@ export function Statuses({ state, id }: { state: State; id: string }) {
   const p = state.players[id];
   if (!p) return null;
   const entries = Object.entries(p.statuses) as [StatusId, { level: number }][];
-  if (entries.length === 0 && !p.immune && !p.viral) return null;
+  if (entries.length === 0 && !p.immune) return null;
   return (
     <span className="statuses">
       {entries.map(([status, s]) => (
@@ -19,58 +18,61 @@ export function Statuses({ state, id }: { state: State; id: string }) {
           {s.level > 1 && <sub>{s.level}</sub>}
         </span>
       ))}
-      {p.viral && <span title="Viral on LinkedIn">📈</span>}
       {p.immune && <span title="Immune to the next bad spin">🛡️</span>}
     </span>
   );
 }
 
+/** The sidebar: companies by value with their members, then the MVP race. */
 export function Leaderboard({ state }: { state: State }) {
-  const board = leaderboard(state);
   return (
     <>
-      <Card title="Leaderboard">
+      <Card title="Companies">
         <ol className="board">
-          {board.map((s) => {
-            const p = state.players[s.playerId];
-            if (!p) return null;
-            const role = roleOf(state, p.id);
+          {leaderboard(state).map((s) => {
+            const c = state.companies[s.companyId];
+            if (!c) return null;
             return (
-              <li key={p.id}>
+              <li key={c.id} className="company-row">
                 <span className="rank">{s.rank}</span>
-                <Avatar avatar={p.avatar} size="1.6em" />
                 <span className="grow">
-                  <strong>{p.name}</strong> <Statuses state={state} id={p.id} />
+                  <strong>
+                    {tiers[c.tier].emoji} {c.name}
+                  </strong>{" "}
+                  <small className="muted">{offices[c.office].emoji}</small>
                   <br />
-                  <small className="muted">
-                    Lvl {p.level} {titleFor(p.level)} · {roles[role ?? "free"]}
-                  </small>
+                  {members(state, c.id).map((p) => (
+                    <span key={p.id} className="member" title={p.name}>
+                      {c.ceoId === p.id && "👑"}
+                      <Avatar avatar={p.avatar} /> {p.name} <Statuses state={state} id={p.id} />
+                    </span>
+                  ))}
                 </span>
                 <span className="num">
-                  {money(s.netWorth)}
+                  {money(s.value)}
                   <br />
-                  <small className={p.cash < 0 ? "bad" : "muted"}>cash {money(p.cash)}</small>
+                  <small className={c.cash < 0 ? "bad" : "muted"}>cash {money(c.cash)}</small>
                 </span>
               </li>
             );
           })}
         </ol>
       </Card>
-      <Card title="Companies">
-        <ul className="plain">
-          {Object.values(state.companies).map((c) => (
-            <li key={c.id}>
-              <strong>
-                {tiers[c.tier].emoji} {c.name}
-              </strong>
-              <br />
-              <small className="muted">
-                Value {money(companyValue(state, c))} · treasury {money(c.treasury)} · CEO{" "}
-                {c.ceoId ? (state.players[c.ceoId]?.name ?? "?") : "none yet"}
-              </small>
-            </li>
-          ))}
-        </ul>
+      <Card title="MVP race">
+        <ol className="board">
+          {mvpRace(state).map((s) => {
+            const p = state.players[s.playerId];
+            if (!p) return null;
+            return (
+              <li key={p.id}>
+                <span className="rank">{s.rank}</span>
+                <Avatar avatar={p.avatar} size="1.3em" />
+                <span className="grow">{p.name}</span>
+                <span className="num">{careerPoints(state, p.id)} pts</span>
+              </li>
+            );
+          })}
+        </ol>
       </Card>
     </>
   );

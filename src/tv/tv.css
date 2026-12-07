@@ -316,6 +316,45 @@
   margin-bottom: 0.3em;
 }
 
+.tv-companies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+  gap: 0.8em;
+}
+
+.tv-company {
+  position: relative;
+}
+
+.tv-company h3 {
+  margin: 0;
+}
+
+.tv-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 0.9em;
+  margin-top: 0.4em;
+}
+
+.tv-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.tv-member.ceo {
+  font-weight: 700;
+}
+
+.company-places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+
 .tv-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15em, 1fr));
@@ -430,32 +469,26 @@
   display: block;
 }
 
-.menu-pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5em;
-  color: var(--muted);
+.menu-companies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  gap: 0.8em;
+  align-items: start;
 }
 
-.menu-pages .on {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.menu-players .small {
+.menu-companies .small {
   font-size: 0.8em;
 }
 
-.menu-players.cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.menu-members {
+  margin: 0.4em 0;
+  padding: 0;
+  list-style: none;
 }
 
-.menu-players.cols-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.menu-players.cols-5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.menu-members li {
+  padding: 0.2em 0;
+  border-top: 1px solid var(--line);
 }
 
 .menu-money {
@@ -584,11 +617,13 @@
   position: relative;
 }
 
-.tv-player.hit-good {
+.tv-player.hit-good,
+.tv-company.hit-good {
   animation: glow 1s ease-out;
 }
 
-.tv-player.hit-bad {
+.tv-player.hit-bad,
+.tv-company.hit-bad {
   animation:
     jiggle 0.45s ease-in-out 0.35s,
     glow-bad 1s ease-out 0.35s;
@@ -718,56 +753,85 @@
   font-size: 1.1em;
 }
 
-/* Career */
+/* Standings */
 
-.career {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6em;
-}
-
-.career-row {
+.standings-screen {
   display: grid;
-  grid-template-columns: auto 10em 1fr 6em 7em;
-  align-items: center;
-  gap: 1em;
+  grid-template-columns: minmax(0, 1fr) 16em;
+  gap: 2em;
+  align-items: start;
 }
 
-.career-name {
+.growth {
   display: flex;
   flex-direction: column;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.bar {
-  height: 1em;
-  overflow: hidden;
-  border-radius: 999px;
+.growth-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8em;
+  padding: 0.6em 0.9em;
+  border: 1px solid var(--line);
+  border-radius: 0.6em;
   background: var(--surface);
+  animation: pop 0.5s ease-out both;
 }
 
-.bar .fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--tier-blue);
-  transition: width 1.6s ease-out;
+.growth-row:nth-child(2) {
+  animation-delay: 0.3s;
 }
 
-.bar .fill.up {
-  background: var(--good);
+.growth-row:nth-child(3) {
+  animation-delay: 0.6s;
 }
 
-.xp {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.growth-row:nth-child(4) {
+  animation-delay: 0.9s;
 }
 
-.lvl {
+.growth-row .rank,
+.mvp-race .rank {
+  min-width: 1.2em;
+  color: var(--muted);
+  font-size: 1.4em;
   font-weight: 700;
 }
 
-.level-up {
-  color: var(--accent);
-  animation: pop 0.5s ease-out;
+.growth-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3em 1em;
+  margin-bottom: 0.4em;
+  font-size: 1.3em;
+}
+
+.mvp-race h3 {
+  margin: 0 0 0.4em;
+}
+
+.mvp-race ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mvp-race li {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.mvp-race .num {
+  margin-left: auto;
+  font-weight: 700;
 }
 
 /* End and pause */
@@ -779,6 +843,38 @@
 .winner h1 {
   font-size: 3em;
   color: var(--accent);
+}
+
+.winner-team {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1em 1.6em;
+}
+
+.winner-member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  font-weight: 700;
+}
+
+.mvp {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 1em;
+  margin: 0.6em auto 0;
+  padding: 0.6em 1.4em;
+  border: 2px solid var(--accent);
+  border-radius: 0.8em;
+  text-align: left;
+}
+
+.mvp h2,
+.mvp p {
+  margin: 0;
 }
 
 .final {
@@ -1165,29 +1261,26 @@
 
   .tv-split,
   .ticker,
-  .tv-grid.menu-players,
+  .menu-companies,
   .menu-shared,
   .panels {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .career-row {
-    grid-template-columns: auto 1fr 5em;
-  }
-
-  .career-row .bar,
-  .career-row .xp {
-    display: none;
+  .standings-screen {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .panel.shown,
   .moment-card,
-  .level-up,
+  .growth-row,
   .beat-icon,
   .tv-player.hit-good,
-  .tv-player.hit-bad {
+  .tv-player.hit-bad,
+  .tv-company.hit-good,
+  .tv-company.hit-bad {
     animation: none;
   }
 }

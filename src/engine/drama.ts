@@ -1,59 +1,68 @@
-import { xpToReach } from "./levels";
 import {
   addCash,
+  allCompanies,
+  companyOf,
+  companyValue,
   currentRecord,
-  equityValue,
+  currentType,
   getCompany,
   getPlayer,
   members,
-  salaryOf,
+  severance,
+  sizesAfter,
+  smallestCompany,
 } from "./queries";
 import { giveStatus } from "./wheel";
 import type { State } from "./types";
 
-/** Leaves the current company, if any. Equity is paid out at company value. */
-export function leaveCompany(state: State, playerId: string): void {
+/**
+ * Takes a player out of their company. A CEO who leaves makes the company pick a new one.
+ */
+function leave(state: State, playerId: string): string | null {
   const p = getPlayer(state, playerId);
-  if (p.companyId === null) return;
-  addCash(state, playerId, "equity", equityValue(state, playerId));
-  const company = getCompany(state, p.companyId);
-  if (company.ceoId === playerId) company.ceoId = null;
-  company.cSuiteIds = company.cSuiteIds.filter((id) => id !== playerId);
+  const from = p.companyId;
+  if (from === null) return null;
+  const company = getCompany(state, from);
   if (company.bonusSplit) delete company.bonusSplit[playerId];
   p.companyId = null;
-  p.trialRounds = 0;
+  if (company.ceoId === playerId) {
+    company.ceoId = null;
+    if (members(state, from).length > 0 && !state.pendingCeos.includes(from)) {
+      state.pendingCeos.push(from);
+    }
+  }
+  return from;
 }
 
-function joinCompany(state: State, playerId: string, companyId: string, signOn: number): void {
-  const p = getPlayer(state, playerId);
-  const company = getCompany(state, companyId);
-  const from = p.companyId;
-  leaveCompany(state, playerId);
-  p.companyId = companyId;
-  p.trialRounds = state.balance.company.trialRounds;
-  company.treasury -= signOn;
-  addCash(state, playerId, "signOn", signOn);
+function join(
+  state: State,
+  playerId: string,
+  companyId: string,
+  reason: "fired" | "offer" | "gm",
+  amount = 0,
+): void {
+  const from = leave(state, playerId);
+  getPlayer(state, playerId).companyId = companyId;
   state.moments.push({
-    kind: "hired",
+    kind: "joined",
     companyId,
     playerId,
     from,
-    signOn,
+    amount,
+    reason,
     round: state.round,
     screen: state.screen,
   });
 }
 
+/**
+ * The CEO fires a member. The company pays severance; the player spins and joins the
+ * smallest other company. In a recession they wait until every firing is in.
+ */
 export function fire(state: State, companyId: string, playerId: string): void {
   const company = getCompany(state, companyId);
   const ceoId = company.ceoId ?? "";
-  const severance = Math.min(
-    Math.max(0, company.treasury),
-    getPlayer(state, playerId).level * state.balance.drama.severancePerLevel,
-  );
-  company.treasury -= severance;
-  addCash(state, playerId, "severance", severance);
-  leaveCompany(state, playerId);
+  addCash(state, companyId, "severance", -severance(state, company), null, playerId);
   currentRecord(state).fired.push(companyId);
   state.moments.push({
     kind: "fired",
@@ -64,102 +73,177 @@ export function fire(state: State, companyId: string, playerId: string): void {
     screen: state.screen,
   });
   state.pendingSpins.push({ playerId, trigger: { kind: "fired", by: ceoId } });
+  if (currentType(state) === "recession") {
+    leave(state, playerId);
+    state.unplaced.push({ playerId, from: companyId });
+    return;
+  }
+  const to = smallestCompany(state, companyId, sizesAfter(state, companyId, null));
+  if (to) join(state, playerId, to.id, "fired");
 }
 
-export function hire(state: State, companyId: string, playerId: string, signOn: number): void {
-  joinCompany(state, playerId, companyId, signOn);
+/**
+ * Recession: every fired player goes to a company other than their own, so that sizes end
+ * up as even as possible. Ties go to the companies with the lowest value. There are few
+ * companies and at most one firing each, so trying every placement is cheap.
+ */
+export function placeUnplaced(state: State): void {
+  const fired = state.unplaced;
+  state.unplaced = [];
+  if (fired.length === 0) return;
+  const companies = allCompanies(state)
+    .map((c) => ({ id: c.id, value: companyValue(state, c) }))
+    .sort((a, b) => a.value - b.value);
+  const sizes = sizesAfter(state, null, null);
+  let best: { spread: number; rank: number; to: string[] } | null = null;
+  const tryFrom = (i: number, to: string[]): void => {
+    if (i === fired.length) {
+      const after = { ...sizes };
+      for (const id of to) after[id] = (after[id] ?? 0) + 1;
+      const values = Object.values(after);
+      const spread = Math.max(...values) - Math.min(...values);
+      const rank = to.reduce((sum, id) => sum + companies.findIndex((c) => c.id === id), 0);
+      if (!best || spread < best.spread || (spread === best.spread && rank < best.rank)) {
+        best = { spread, rank, to: [...to] };
+      }
+      return;
+    }
+    for (const c of companies) {
+      if (c.id !== fired[i]?.from) tryFrom(i + 1, [...to, c.id]);
+    }
+  };
+  tryFrom(0, []);
+  const placement = (best as { to: string[] } | null)?.to ?? [];
+  fired.forEach(({ playerId }, i) => {
+    const to = placement[i];
+    if (to) join(state, playerId, to, "fired");
+  });
 }
 
 export function offer(
   state: State,
   companyId: string,
   playerId: string,
-  signOn: number,
+  amount: number,
   accepted: boolean,
 ): void {
-  if (accepted) {
-    joinCompany(state, playerId, companyId, signOn);
+  if (!accepted) {
+    state.moments.push({
+      kind: "offerDeclined",
+      companyId,
+      playerId,
+      amount,
+      round: state.round,
+      screen: state.screen,
+    });
     return;
   }
+  const seller = companyOf(state, playerId);
+  addCash(state, companyId, "transfer", -amount, null, playerId);
+  if (seller) addCash(state, seller.id, "transfer", amount, null, playerId);
+  join(state, playerId, companyId, "offer", amount);
+}
+
+/** GM power: moves a player as the table agreed. No money changes hands. */
+export function movePlayer(state: State, playerId: string, companyId: string): void {
+  join(state, playerId, companyId, "gm");
+}
+
+export function pickCeo(state: State, companyId: string, playerId: string): void {
+  const company = getCompany(state, companyId);
+  company.ceoId = playerId;
+  state.pendingCeos = state.pendingCeos.filter((id) => id !== companyId);
   state.moments.push({
-    kind: "offerDeclined",
+    kind: "newCeo",
     companyId,
     playerId,
-    signOn,
+    by: "pick",
     round: state.round,
     screen: state.screen,
   });
 }
 
-export function callVote(state: State, companyId: string, challengerId: string): void {
-  getCompany(state, companyId).voteUsed = true;
-  addCash(state, challengerId, "vote", -state.balance.drama.voteCost);
-  state.vote = { companyId, challengerId, votes: {} };
+export function stageCoup(state: State, challengerId: string): void {
+  const company = companyOf(state, challengerId);
+  if (!company) return;
+  currentRecord(state).coups.push(company.id);
+  state.coup = { companyId: company.id, challengerId, votes: { [challengerId]: true } };
 }
 
 /**
- * A majority of all members (missing votes count as no) removes the CEO. The challenger
- * takes over if eligible, otherwise the highest-level eligible member, otherwise nobody.
+ * A majority of all members (missing votes count as no) makes the challenger CEO. The
+ * loser of a coup spins the failure wheel; a new CEO spins the success wheel.
  */
 export function closeVote(state: State): void {
-  const vote = state.vote;
-  if (!vote) return;
-  state.vote = null;
-  const company = getCompany(state, vote.companyId);
+  const coup = state.coup;
+  if (!coup) return;
+  state.coup = null;
+  const company = getCompany(state, coup.companyId);
+  const ceoId = company.ceoId ?? "";
   const staff = members(state, company.id);
-  const yes = staff.filter((p) => vote.votes[p.id] === true).length;
-  const passed = yes > staff.length / 2 && company.ceoId !== null;
+  const yes = staff.filter((p) => coup.votes[p.id] === true).length;
+  const passed = yes > staff.length / 2;
   state.moments.push({
-    kind: "vote",
+    kind: "coup",
     companyId: company.id,
-    challengerId: vote.challengerId,
+    challengerId: coup.challengerId,
+    ceoId,
     yes,
     no: staff.length - yes,
     passed,
     round: state.round,
     screen: state.screen,
   });
-  if (!passed || company.ceoId === null) return;
-
-  const ousted = getPlayer(state, company.ceoId);
-  company.ceoId = null;
-  const level = Math.max(1, ousted.level - state.balance.drama.demotionLevels);
+  if (!passed) {
+    state.pendingSpins.push({
+      playerId: coup.challengerId,
+      trigger: { kind: "failedCoup", ceo: ceoId },
+    });
+    return;
+  }
+  company.ceoId = coup.challengerId;
   state.moments.push({
-    kind: "demoted",
-    playerId: ousted.id,
-    from: ousted.level,
-    to: level,
+    kind: "newCeo",
+    companyId: company.id,
+    playerId: coup.challengerId,
+    by: "coup",
     round: state.round,
     screen: state.screen,
   });
-  ousted.level = level;
-  ousted.xp = xpToReach(state.balance, level);
-
-  const eligible = staff
-    .filter((p) => p.id !== ousted.id && p.level >= state.balance.levels.ceo)
-    .sort((a, b) => b.level - a.level || b.xp - a.xp);
-  const challenger = eligible.find((p) => p.id === vote.challengerId);
-  const next = challenger ?? eligible[0];
-  if (next) {
-    company.ceoId = next.id;
-    company.cSuiteIds = company.cSuiteIds.filter((id) => id !== next.id);
-    state.moments.push({
-      kind: "newCeo",
-      companyId: company.id,
-      playerId: next.id,
-      round: state.round,
-      screen: state.screen,
+  if (ceoId) {
+    state.pendingSpins.push({
+      playerId: ceoId,
+      trigger: { kind: "ousted", by: coup.challengerId },
     });
   }
-  state.pendingSpins.push({ playerId: ousted.id, trigger: { kind: "votedOut" } });
-  if (next) state.pendingSpins.push({ playerId: next.id, trigger: { kind: "newCeo" } });
+  state.pendingSpins.push({
+    playerId: coup.challengerId,
+    trigger: { kind: "tookOver", companyId: company.id },
+  });
+}
+
+/** The GM removes a player who leaves the party. Their company keeps everything. */
+export function removePlayer(state: State, playerId: string): void {
+  leave(state, playerId);
+  getPlayer(state, playerId).removed = true;
+  state.pendingSpins = state.pendingSpins.filter((s) => s.playerId !== playerId);
+  state.pendingBabies = state.pendingBabies.filter((id) => id !== playerId);
+  state.unplaced = state.unplaced.filter((u) => u.playerId !== playerId);
+  if (state.coup) {
+    if (state.coup.challengerId === playerId) state.coup = null;
+    else delete state.coup.votes[playerId];
+  }
 }
 
 export function babyChoice(state: State, playerId: string, choice: "hush" | "raise"): void {
   state.pendingBabies = state.pendingBabies.filter((id) => id !== playerId);
   const p = getPlayer(state, playerId);
   if (choice === "hush") {
-    addCash(state, playerId, "hush", -state.balance.baby.hushSalaries * salaryOf(state, playerId));
+    const company = companyOf(state, playerId);
+    if (company) {
+      const hush = state.balance.baby.hushRevenue * state.balance.company.baseRevenue[company.tier];
+      addCash(state, company.id, "hush", -hush, null, playerId);
+    }
     p.hushRound = state.round;
     return;
   }

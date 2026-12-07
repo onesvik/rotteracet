@@ -1,12 +1,27 @@
 import {
   leaderboard,
+  mvpRace,
   newGame,
   replayValid,
   type Game,
   type GameConfig,
   type State,
 } from "../engine";
-import { RotteracetDb, type FinalStanding, type Profile, type SavedGame } from "./db";
+import { RotteracetDb, type FinalResult, type Profile, type SavedGame } from "./db";
+
+/** Profiles from before the company pivot have no MVP count or best points. */
+function normalize(stored: Profile): Profile {
+  const old: Partial<Pick<Profile, "mvps" | "bestPoints">> = stored;
+  return { ...stored, mvps: old.mvps ?? 0, bestPoints: old.bestPoints ?? null };
+}
+
+/**
+ * Saves from before the company pivot had personal money and levels; their balance has no
+ * offices. They stay listed but cannot be played.
+ */
+export function isOldRules(game: Game): boolean {
+  return !("offices" in game.balance);
+}
 
 export function newId(): string {
   return crypto.randomUUID();
@@ -18,8 +33,9 @@ export class Saves {
 
   // Profiles
 
-  listProfiles(): Promise<Profile[]> {
-    return this.db.profiles.orderBy("name").toArray();
+  async listProfiles(): Promise<Profile[]> {
+    const profiles = await this.db.profiles.orderBy("name").toArray();
+    return profiles.map(normalize);
   }
 
   async createProfile(name: string, avatar: string): Promise<Profile> {
@@ -30,7 +46,8 @@ export class Saves {
       createdAt: Date.now(),
       gamesPlayed: 0,
       wins: 0,
-      bestNetWorth: null,
+      mvps: 0,
+      bestPoints: null,
     };
     await this.db.profiles.add(profile);
     return profile;
@@ -69,34 +86,52 @@ export class Saves {
   /** The game to offer after a crash or reload: the newest one not finished. */
   async latestUnfinished(): Promise<SavedGame | null> {
     const games = await this.listGames();
-    return games.find((g) => g.finishedAt === null) ?? null;
+    return games.find((g) => g.finishedAt === null && !isOldRules(g.game)) ?? null;
   }
 
+  /** null if there is no such game, or it was made by a version of the rules that is gone. */
   async loadGame(id: string): Promise<LoadedGame | null> {
     const saved = await this.db.games.get(id);
     if (!saved) return null;
-    const { state, applied } = replayValid(saved.game);
-    return { saved, state, skipped: saved.game.actions.length - applied };
+    try {
+      const { state, applied } = replayValid(saved.game);
+      return { saved, state, skipped: saved.game.actions.length - applied };
+    } catch {
+      return null;
+    }
   }
 
   async saveActions(id: string, game: Game): Promise<void> {
     await this.db.games.update(id, { game, updatedAt: Date.now() });
   }
 
-  /** Records the final standings once, and adds the game to every player's profile. */
+  /** Records the result once, and adds the game to every player's profile. */
   async finishGame(id: string, state: State): Promise<void> {
-    const result: FinalStanding[] = leaderboard(state);
+    const winner = leaderboard(state)[0];
+    const race = mvpRace(state);
+    const mvp = race[0];
+    if (!winner || !mvp) return;
+    const result: FinalResult = {
+      winnerId: winner.companyId,
+      winnerName: state.companies[winner.companyId]?.name ?? "",
+      value: winner.value,
+      mvpId: mvp.playerId,
+      mvpPoints: mvp.points,
+    };
     await this.db.transaction("rw", this.db.games, this.db.profiles, async () => {
       const saved = await this.db.games.get(id);
       if (!saved || saved.finishedAt !== null) return;
       await this.db.games.update(id, { finishedAt: Date.now(), result });
-      for (const standing of result) {
-        const profile = await this.db.profiles.get(standing.playerId);
+      for (const standing of race) {
+        const stored = await this.db.profiles.get(standing.playerId);
+        const profile = stored && normalize(stored);
         if (!profile) continue;
+        const won = state.players[standing.playerId]?.companyId === winner.companyId;
         await this.db.profiles.update(profile.id, {
           gamesPlayed: profile.gamesPlayed + 1,
-          wins: profile.wins + (standing.rank === 1 ? 1 : 0),
-          bestNetWorth: Math.max(profile.bestNetWorth ?? -Infinity, standing.netWorth),
+          wins: profile.wins + (won ? 1 : 0),
+          mvps: profile.mvps + (standing.rank === 1 ? 1 : 0),
+          bestPoints: Math.max(profile.bestPoints ?? -Infinity, standing.points),
         });
       }
     });

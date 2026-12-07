@@ -33,8 +33,10 @@ company, and the GM enters a few orders per company instead of one per player.
 The GM configures each game:
 
 - **Players**: pick existing profiles or create new ones.
-- **Companies**: how many, names, and who plays in which (manual or random). Sizes differ
-  by at most one (15 players in 3 companies is 5–5–5).
+- **Companies**: how many, names, and who plays in which (manual or random). Sizes start
+  even, differing by at most one (15 players in 3 companies is 5–5–5). During the game
+  they may drift at most two apart (`maxSizeGap` in the balance), so firing and offers are
+  possible at 5–5–5.
 - **CEO**: each company picks its CEO at the table before round 1; the GM enters it (or
   picks at random).
 - **Rounds**: how many, and the type of each round in a round planner. Presets such as
@@ -200,13 +202,15 @@ new company money from the next recap.
 - **Fired**: the CEO fires a member (never themselves). The company pays severance from
   its cash. The fired player spins the failure wheel ("Fired by {ceo}") and joins the
   company with the fewest players (a tie goes to the lowest value), never the one that
-  fired them. Outside a recession a company may not fire if it is already the smallest.
+  fired them. Outside a recession a firing is only legal if sizes still differ by at most
+  two afterwards and every company keeps at least two players; one firing per company per
+  round.
 - **Recession**: every company must fire one player. The fired players are placed after
   all firings are in, each into the smallest company other than their own, so sizes stay
   even.
 - **Offer** (transfer window): a company offers cash for another company's player. The
   player says yes or no on the spot; the selling company cannot block it but gets the cash.
-  An offer is only legal if sizes still differ by at most one afterwards.
+  An offer is only legal if sizes still differ by at most two afterwards.
 
 There are no free agents: every player is always in a company.
 
@@ -291,7 +295,9 @@ question for the company is whether a bigger office pays for itself before the g
 ### Tier
 
 Company value sets the tier: startup → scaleup → corporation → unicorn. A higher tier
-raises base revenue. Moving up a tier shows on the standings screen and spins the success
+raises base revenue a little (first guess $70k → $85k → $100k → $115k per round; a steeper
+curve let the leader after round 5 win too often in the simulation), and status and
+treatment costs scale with the tier. Moving up a tier shows on the standings screen and spins the success
 wheel for one member (see [Who spins](#who-spins)).
 
 ## Stocks
@@ -560,7 +566,7 @@ Each player's profile gets the game: a win if their company won, and MVP if they
 
 ## Fairness
 
-- Revenue does not grow with headcount, and company sizes differ by at most one.
+- Revenue does not grow with headcount, and company sizes differ by at most two.
 - Fired players go to the smallest company, so the losing side never runs short.
 - Revenue for placings is a fixed spread, not a percentage of value, so the leader does
   not run away; the wealth tax slows them further.
@@ -748,4 +754,7 @@ redone after the pivot.
    3. GM window: setup with CEOs, company order panel, activity type, who spins.
    4. TV: company cards in decisions and recap, standings screen, end screen with MVP.
    5. Menu window: one column per company.
+
+   Done.
+
 8. Playtest with friends, then retune.

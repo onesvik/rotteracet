@@ -3,92 +3,100 @@ import type { LedgerKind, State } from "./types";
 export type RecapStepKind =
   | "stocks"
   | "businesses"
-  | "salary"
+  | "revenue"
   | "trophies"
-  | "bonus"
-  | "incomeTax"
+  | "corporateTax"
   | "rent"
-  | "food"
   | "status"
+  | "treatment"
+  | "jobs"
   | "slots"
   | "wealthTax"
   | "interest"
   | "wheel"
   | "corrections";
 
+export interface RecapEntry {
+  companyId: string;
+  amount: number;
+  /** The members who caused it, for status and slot steps. */
+  playerIds: string[];
+}
+
 export interface RecapStep {
   kind: RecapStepKind;
   /** For status steps: which status. */
   note: string | null;
-  entries: { playerId: string; amount: number }[];
+  entries: RecapEntry[];
 }
 
-/** [step, ledger kind, ledger note to match] */
-type LedgerStep = [RecapStepKind, LedgerKind, string?];
+/** [step, ledger kinds, ledger note to match] */
+type LedgerStep = [RecapStepKind, LedgerKind[], string?];
 
 const LEDGER_STEPS: LedgerStep[] = [
-  ["salary", "salary"],
-  ["trophies", "trophy"],
-  ["bonus", "bonus"],
-  ["incomeTax", "tax", "income"],
-  ["rent", "rent"],
-  ["food", "food"],
+  ["revenue", ["revenue"]],
+  ["trophies", ["trophy"]],
+  ["corporateTax", ["tax"], "corporate"],
+  ["rent", ["rent", "move"]],
 ];
 
 const TAIL_STEPS: LedgerStep[] = [
-  ["slots", "slots"],
-  ["wealthTax", "tax", "wealth"],
-  ["interest", "interest"],
-  ["wheel", "wheel"],
-  ["corrections", "correction"],
+  ["treatment", ["treatment"]],
+  ["jobs", ["severance", "transfer"]],
+  ["slots", ["slots"]],
+  ["wealthTax", ["tax"], "wealth"],
+  ["interest", ["interest"]],
+  ["wheel", ["wheel"]],
+  ["corrections", ["correction"]],
 ];
 
+type Row = { companyId: string; amount: number; playerId: string | null };
+
+function sum(rows: Row[]): RecapEntry[] {
+  const totals = new Map<string, RecapEntry>();
+  for (const { companyId, amount, playerId } of rows) {
+    const entry = totals.get(companyId) ?? { companyId, amount: 0, playerIds: [] };
+    entry.amount += amount;
+    if (playerId !== null && !entry.playerIds.includes(playerId)) entry.playerIds.push(playerId);
+    totals.set(companyId, entry);
+  }
+  return [...totals.values()].filter((e) => e.amount !== 0);
+}
+
 /**
- * The recap screen, in order: what the round did to everyone's money. Steps with nobody
- * affected are left out.
+ * The recap screen, in order: what the round did to each company's money. Steps with no
+ * company affected are left out. Trades and hush money are not steps: the TV shows
+ * whatever value change no step explains as one step of its own.
  */
 export function recapSteps(state: State, round: number): RecapStep[] {
   const record = state.rounds[round];
   if (!record) return [];
   const ledger = state.ledger.filter((e) => e.round === round);
-  const sum = (pairs: [string, number][]) => {
-    const totals = new Map<string, number>();
-    for (const [id, amount] of pairs) totals.set(id, (totals.get(id) ?? 0) + amount);
-    return [...totals]
-      .filter(([, amount]) => amount !== 0)
-      .map(([playerId, amount]) => ({ playerId, amount }));
-  };
-  const fromLedger = (kind: LedgerKind, note?: string) =>
-    sum(
-      ledger
-        .filter((e) => e.kind === kind && (note === undefined || e.note === note))
-        .map((e) => [e.playerId, e.amount]),
-    );
+  const fromLedger = (kinds: LedgerKind[], note?: string) =>
+    sum(ledger.filter((e) => kinds.includes(e.kind) && (note === undefined || e.note === note)));
+  const fromSteps = (steps: LedgerStep[]) =>
+    steps.map(([kind, kinds, note]) => ({ kind, note: null, entries: fromLedger(kinds, note) }));
 
   const steps: RecapStep[] = [
     {
       kind: "stocks",
       note: null,
-      entries: sum(Object.values(record.holderDeltas).flatMap((d) => Object.entries(d))),
+      entries: sum(
+        Object.values(record.holderDeltas).flatMap((d) =>
+          Object.entries(d).map(([companyId, amount]) => ({ companyId, amount, playerId: null })),
+        ),
+      ),
     },
     {
       kind: "businesses",
       note: null,
-      entries: sum(record.businessOutcomes.map((o) => [o.playerId, o.amount])),
+      entries: sum(record.businessOutcomes.map((o) => ({ ...o, playerId: o.playerId }))),
     },
-    ...LEDGER_STEPS.map(([kind, ledgerKind, note]) => ({
-      kind,
-      note: null,
-      entries: fromLedger(ledgerKind, note),
-    })),
+    ...fromSteps(LEDGER_STEPS),
     ...[...new Set(ledger.filter((e) => e.kind === "status").map((e) => e.note ?? ""))].map(
-      (note) => ({ kind: "status" as const, note, entries: fromLedger("status", note) }),
+      (note) => ({ kind: "status" as const, note, entries: fromLedger(["status"], note) }),
     ),
-    ...TAIL_STEPS.map(([kind, ledgerKind, note]) => ({
-      kind,
-      note: null,
-      entries: fromLedger(ledgerKind, note),
-    })),
+    ...fromSteps(TAIL_STEPS),
   ];
   return steps.filter((step) => step.entries.length > 0);
 }

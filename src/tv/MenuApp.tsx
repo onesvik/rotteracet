@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { businesses } from "../content/businesses";
-import { lifestyles, roundTypes, tiers } from "../content/rounds";
+import { offices, roundTypes, tiers } from "../content/rounds";
 import { stocks } from "../content/stocks";
 import { statusInfo } from "../content/wheel";
 import {
-  activePlayers,
+  allCompanies,
   availableActions,
   bonusPool,
   BUSINESS_TYPES,
@@ -12,18 +12,18 @@ import {
   businessValue,
   CURABLE,
   currentType,
-  LIFESTYLES,
-  livingCosts,
+  firable,
   members,
+  OFFICES,
+  offerable,
   price,
   replayValid,
-  roleOf,
   SCREENS,
+  severance,
   TICKERS,
   treatmentCost,
-  type CompanyActionKind,
+  type CompanyState,
   type Game,
-  type PlayerState,
   type State,
   type StatusId,
 } from "../engine";
@@ -31,13 +31,13 @@ import { openChannel } from "../sync/channel";
 import { money, stockPrice } from "../ui/format";
 import { statusEffect, TREATMENT } from "../ui/statusEffect";
 import { Fit } from "./Fit";
-import { PlayerCard } from "./PlayerCard";
 import { playTimes } from "./queue";
 import "./tv.css";
 
 /**
- * The menu: what everyone can order, and what each player can. An optional window of its
- * own, next to the TV or instead of it, that never shows anything before the TV does.
+ * The menu: what every company can order, and what each one can do on its own. An
+ * optional window of its own, next to the TV or instead of it, that never shows anything
+ * before the TV does.
  */
 export function MenuApp() {
   const state = useMenuState();
@@ -55,55 +55,12 @@ export function MenuApp() {
   return <Menu state={state} />;
 }
 
-/** With more players than this, each company gets its own page, so the text stays readable. */
-const ONE_PAGE = 8;
-const PAGE_MS = 15_000;
-
-interface Page {
-  label: string;
-  players: PlayerState[];
-}
-
-function pagesOf(state: State): Page[] {
-  const everyone = activePlayers(state);
-  if (everyone.length <= ONE_PAGE) return [{ label: "Everyone", players: everyone }];
-  return [
-    ...Object.values(state.companies).map((c) => ({
-      label: `${tiers[c.tier].emoji} ${c.name}`,
-      players: members(state, c.id),
-    })),
-    { label: "Free agents", players: everyone.filter((p) => p.companyId === null) },
-  ].filter((page) => page.players.length > 0);
-}
-
-/** One row for up to five players, else two even rows. */
-const columnsFor = (players: number) =>
-  Math.min(5, Math.max(3, players <= 5 ? players : Math.ceil(players / 2)));
-
 function Menu({ state }: { state: State }) {
   const open = state.screen === "decisions";
   const type = currentType(state);
-  const pages = pagesOf(state);
-  const [turn, setTurn] = useState(0);
-  const turning = open && pages.length > 1;
-  useEffect(() => {
-    if (!turning) return;
-    const timer = setTimeout(() => {
-      setTurn((n) => n + 1);
-    }, PAGE_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [turning, turn]);
-  const at = turn % pages.length;
-  const players = pages[at]?.players ?? [];
+  const companies = allCompanies(state);
   return (
-    <main
-      className="tv-root"
-      onClick={() => {
-        setTurn((n) => n + 1);
-      }}
-    >
+    <main className="tv-root">
       <header className="tv-header">
         <span>📋 What you can do</span>
         {state.screen !== "end" && (
@@ -114,28 +71,19 @@ function Menu({ state }: { state: State }) {
         )}
         <span className={open ? "good" : ""}>
           {open
-            ? "🟢 Open: tell the game master"
+            ? "🟢 Open: the CEO tells the game master"
             : state.screen === "end"
               ? "🏁 Game over"
               : "🔒 Opens on the decisions screen"}
         </span>
       </header>
-      <Fit screen={`${state.seed}:${state.round}:${open}:${at}`}>
+      <Fit screen={`${state.seed}:${state.round}:${open}`}>
         <div className="menu">
           <Shared state={state} />
-          {turning && (
-            <div className="menu-pages">
-              {pages.map((page, i) => (
-                <span key={page.label} className={`chip ${i === at ? "on" : ""}`}>
-                  {page.label}
-                </span>
-              ))}
-            </div>
-          )}
           {open && (
-            <div className={`tv-grid menu-players cols-${columnsFor(players.length)}`}>
-              {players.map((p) => (
-                <PlayerMenu key={p.id} state={state} player={p} />
+            <div className={`menu-companies cols-${companies.length}`}>
+              {companies.map((c) => (
+                <CompanyMenu key={c.id} state={state} company={c} />
               ))}
             </div>
           )}
@@ -213,14 +161,13 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 function Shared({ state }: { state: State }) {
   const { balance } = state;
-  const { living, xp, drama } = balance;
   // After the decisions the new prices are already known here, but not yet on the TV.
   const showPrices = SCREENS.findIndex((s) => s === state.screen) <= SCREENS.indexOf("decisions");
   return (
     <div className="menu-shared">
       <section>
         <h3>📈 Stocks</h3>
-        <p className="muted">Any amount of cash. Sell whenever the menu is open.</p>
+        <p className="muted">Any amount of company cash. Sell whenever the menu is open.</p>
         <ul>
           {TICKERS.map((t) => (
             <li key={t}>
@@ -248,44 +195,48 @@ function Shared({ state }: { state: State }) {
                     {percent(odds.failChance)} bankrupt
                   </small>
                 </span>
-                <span>{money(odds.price)}</span>
+                <span>{money(businessPrice(state, b))}</span>
               </li>
             );
           })}
         </ul>
       </section>
       <section>
-        <h3>🏠 Home</h3>
-        <p className="muted">Rent and food every round. Moving is free.</p>
+        <h3>🏢 Offices</h3>
+        <p className="muted">Rent every round. Moving costs {money(balance.moveFee)}.</p>
         <ul>
-          {LIFESTYLES.map((l) => (
-            <li key={l}>
-              <span>
-                {lifestyles[l].emoji} <strong>{lifestyles[l].label}</strong>
-                {xp.lifestyle[l] > 0 && <small className="good"> +{xp.lifestyle[l]} XP</small>}
-              </span>
-              <span>
-                {money(living.rent[l] + living.food[l])}
-                <small className="muted"> + {percent(living.salaryShare[l])} of salary</small>
-              </span>
-            </li>
-          ))}
+          {OFFICES.map((o) => {
+            const office = balance.offices[o];
+            return (
+              <li key={o}>
+                <span>
+                  {offices[o].emoji} <strong>{offices[o].label}</strong>
+                  <br />
+                  <small className="muted">
+                    {office.revenue > 1 ? `Revenue +${percent(office.revenue - 1)}` : "No bonus"}
+                    {o === "tower" &&
+                      `, bad wheel slots ${percent(1 - balance.towerWheel)} less likely`}
+                  </small>
+                </span>
+                <span>{money(office.rent)}</span>
+              </li>
+            );
+          })}
         </ul>
       </section>
       <section>
-        <h3>💼 By role</h3>
+        <h3>👑 Who decides</h3>
         <ul className="menu-roles">
           <li>
-            <strong>CEO</strong> Invest the treasury, fire. Board meeting: split the bonus. Transfer
-            window: hire and poach.
+            <strong>The CEO</strong> has the last word on everything the company orders.
           </li>
           <li>
-            <strong>C-suite</strong> Side businesses {percent(balance.cSuiteBusinessDiscount)}{" "}
-            cheaper.
+            <strong>Anyone else</strong> can stage a coup in any round. A majority of the company
+            makes them CEO; if it fails, they spin the failure wheel.
           </li>
           <li>
-            <strong>Everyone but the CEO</strong> Board meeting: call a no-confidence vote for{" "}
-            {money(drama.voteCost)}, once per company per game.
+            <strong>Board meeting:</strong> the CEO splits a bonus of career points.{" "}
+            <strong>Transfer window:</strong> buy a player from another company.
           </li>
         </ul>
       </section>
@@ -293,84 +244,84 @@ function Shared({ state }: { state: State }) {
   );
 }
 
-function PlayerMenu({ state, player: p }: { state: State; player: PlayerState }) {
+function CompanyMenu({ state, company: c }: { state: State; company: CompanyState }) {
   const available = availableActions(state);
-  const can = available.players[p.id] ?? [];
-  const role = roleOf(state, p.id);
-  const company = p.companyId ? state.companies[p.companyId] : null;
-  const { rent, food } = livingCosts(state, p.id);
-  const statuses = Object.keys(p.statuses) as StatusId[];
+  const can = available.companies[c.id] ?? [];
+  const staff = members(state, c.id);
+  const coup = staff.some((p) => (available.players[p.id] ?? []).includes("stageCoup"));
+  const rent = state.balance.offices[c.office].rent;
   const owned = [
-    ...TICKERS.filter((t) => (p.holdings[t] ?? 0) > 0).map(
-      (t) => `${stocks[t].emoji} ${t} ${money((p.holdings[t] ?? 0) * price(state, t))}`,
+    ...TICKERS.filter((t) => (c.holdings[t] ?? 0) > 0).map(
+      (t) => `${stocks[t].emoji} ${t} ${money((c.holdings[t] ?? 0) * price(state, t))}`,
     ),
-    ...p.businesses.map((b) => `${businesses[b.type].emoji} ${money(businessValue(state, b))}`),
+    ...c.businesses.map((b) => `${businesses[b.type].emoji} ${money(businessValue(state, b))}`),
   ];
-  const companyCan = role === "ceo" && company ? (available.companies[company.id] ?? []) : [];
-  const companyLabel = (kind: CompanyActionKind) => {
-    if (!company) return null;
-    switch (kind) {
-      case "splitBonus":
-        return `🎁 Split ${money(bonusPool(state, company))} bonus`;
-      case "investTreasury":
-        return `📈 Invest treasury (${money(company.treasury)})`;
-      case "divestTreasury":
-        return "📉 Sell treasury stock";
-      case "fire":
-        return "🔥 Fire someone";
-      case "hire":
-        return "🤝 Hire a free agent";
-      case "offer":
-        return "💼 Poach a player";
-    }
-  };
+  const moves = can.includes("moveOffice") ? OFFICES.filter((o) => o !== c.office) : [];
+  const fire = can.includes("fire") ? firable(state, c) : [];
+  const poach = can.includes("offer") ? offerable(state, c) : [];
   return (
-    <PlayerCard state={state} id={p.id}>
+    <div className="tv-company menu-company">
+      <header>
+        <h3>
+          {tiers[c.tier].emoji} {c.name}
+        </h3>
+      </header>
       <div className="menu-money">
-        <strong className={p.cash < 0 ? "bad" : ""}>{money(p.cash)}</strong>
+        <strong className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</strong>
         <span className="muted">
-          {lifestyles[p.lifestyle].emoji} {money(-(rent + food))} a round
+          {offices[c.office].emoji} {money(-rent)} a round
         </span>
       </div>
       {owned.length > 0 && <div className="menu-line">Can sell: {owned.join(" · ")}</div>}
-      {role === "cSuite" && (
+      {moves.length > 0 && (
         <div className="menu-line">
-          Buys for less:{" "}
-          {BUSINESS_TYPES.map(
-            (b) => `${businesses[b].emoji} ${money(businessPrice(state, p.id, b))}`,
-          ).join(" · ")}
+          Move to:{" "}
+          {moves
+            .map(
+              (o) =>
+                `${offices[o].emoji} ${offices[o].label} (${money(state.balance.offices[o].rent)} a round)`,
+            )
+            .join(" · ")}
         </div>
       )}
-      {statuses.map((s) => {
-        const cost = CURABLE.includes(s) ? treatmentCost(state, p.id, s) : null;
-        return (
-          <div key={s} className="menu-line menu-status">
-            <span>
-              {statusInfo[s].emoji} {statusInfo[s].label}: {statusEffect(state, p.id, s)}
-            </span>
-            {cost !== null && (
-              <span className={p.cash >= cost ? "good" : "muted"}>
-                {TREATMENT[s]} {money(cost)}
-                {p.cash < cost && " (too expensive)"}
-              </span>
-            )}
-          </div>
-        );
-      })}
-      {(companyCan.length > 0 || can.includes("callVote")) && (
-        <div className="chips small">
-          {companyCan.map((kind) => (
-            <span key={kind} className="chip">
-              {companyLabel(kind)}
-            </span>
-          ))}
-          {can.includes("callVote") && (
-            <span className="chip">
-              🗳️ No-confidence vote {money(state.balance.drama.voteCost)}
-            </span>
-          )}
-        </div>
-      )}
-    </PlayerCard>
+      <ul className="menu-members">
+        {staff.map((p) => {
+          const statuses = Object.keys(p.statuses) as StatusId[];
+          return (
+            <li key={p.id}>
+              <strong>
+                {c.ceoId === p.id && "👑 "}
+                {p.name}
+              </strong>
+              {statuses.map((s) => {
+                const cost = CURABLE.includes(s) ? treatmentCost(state, p.id, s) : null;
+                return (
+                  <div key={s} className="menu-line menu-status">
+                    <span>
+                      {statusInfo[s].emoji} {statusInfo[s].label}: {statusEffect(state, p.id, s)}
+                    </span>
+                    {cost !== null && can.includes("treat") && (
+                      <span className={c.cash >= cost ? "good" : "muted"}>
+                        {TREATMENT[s]} {money(cost)}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="chips small">
+        {can.includes("splitBonus") && (
+          <span className="chip">🎁 Split {bonusPool(state, c)} bonus points</span>
+        )}
+        {fire.length > 0 && (
+          <span className="chip">🔥 Fire someone ({money(severance(state, c))} severance)</span>
+        )}
+        {poach.length > 0 && <span className="chip">💼 Buy a player from another company</span>}
+        {coup && <span className="chip">🗡️ Coup</span>}
+      </div>
+    </div>
   );
 }

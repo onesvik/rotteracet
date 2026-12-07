@@ -1,12 +1,10 @@
-import type { Scaled } from "./balance";
-import { baseSalary } from "./levels";
 import type {
   Business,
+  BusinessType,
   CompanyState,
   LedgerKind,
-  Lifestyle,
   PlayerState,
-  Role,
+  PointsSource,
   RoundRecord,
   State,
   StatusId,
@@ -37,6 +35,12 @@ export function activePlayers(state: State): PlayerState[] {
     .filter((p): p is PlayerState => p !== undefined && !p.removed);
 }
 
+export function allCompanies(state: State): CompanyState[] {
+  return state.companyOrder
+    .map((id) => state.companies[id])
+    .filter((c): c is CompanyState => c !== undefined);
+}
+
 export function members(state: State, companyId: string): PlayerState[] {
   return activePlayers(state).filter((p) => p.companyId === companyId);
 }
@@ -46,13 +50,8 @@ export function companyOf(state: State, playerId: string): CompanyState | null {
   return id === null ? null : getCompany(state, id);
 }
 
-/** null for a free agent. */
-export function roleOf(state: State, playerId: string): Role | null {
-  const company = companyOf(state, playerId);
-  if (!company) return null;
-  if (company.ceoId === playerId) return "ceo";
-  if (company.cSuiteIds.includes(playerId)) return "cSuite";
-  return "employee";
+export function isCeo(state: State, playerId: string): boolean {
+  return companyOf(state, playerId)?.ceoId === playerId;
 }
 
 export function currentRecord(state: State): RoundRecord {
@@ -78,11 +77,12 @@ export function businessValue(state: State, business: Business): number {
   return Math.round(business.price * state.balance.businessResale);
 }
 
+/** Cash + stocks + side businesses at resale value. Negative cash is debt. */
 export function companyValue(state: State, company: CompanyState): number {
   return (
-    company.treasury +
+    company.cash +
     holdingsValue(state, company.holdings) +
-    company.lastRevenue * state.balance.company.valueMultiple
+    company.businesses.reduce((sum, b) => sum + businessValue(state, b), 0)
   );
 }
 
@@ -92,141 +92,165 @@ export function tierFor(state: State, value: number): Tier {
   return tier;
 }
 
-/** Each member's fraction of the company value. */
-export function equityShares(state: State, companyId: string): Record<string, number> {
-  const { equityWeight, equityPool } = state.balance.company;
-  const weights = members(state, companyId).map((p) => {
-    const role = roleOf(state, p.id) ?? "employee";
-    const weight =
-      role === "employee" && p.trialRounds > 0 ? equityWeight.trial : equityWeight[role];
-    return [p.id, weight] as const;
-  });
-  const total = weights.reduce((sum, [, w]) => sum + w, 0);
-  return Object.fromEntries(
-    weights.map(([id, w]) => [id, total > 0 ? (equityPool * w) / total : 0]),
-  );
-}
-
-export function equityValue(state: State, playerId: string): number {
-  const company = companyOf(state, playerId);
-  if (!company) return 0;
-  const share = equityShares(state, company.id)[playerId] ?? 0;
-  return Math.round(share * companyValue(state, company));
-}
-
-/** Cash + stocks + side businesses at resale value + equity. Negative cash is debt. */
-export function netWorth(state: State, playerId: string): number {
-  const p = getPlayer(state, playerId);
-  // After the settlement everything has been sold and paid out as cash.
-  if (state.screen === "end") return p.cash;
-  return (
-    p.cash +
-    holdingsValue(state, p.holdings) +
-    p.businesses.reduce((sum, b) => sum + businessValue(state, b), 0) +
-    equityValue(state, playerId)
-  );
-}
-
 export interface Standing {
-  playerId: string;
-  netWorth: number;
-  /** 1 = first. Equal net worth shares a rank. */
+  companyId: string;
+  value: number;
+  /** 1 = first. Equal value shares a rank. */
   rank: number;
 }
 
+/** Companies by value, highest first. */
 export function leaderboard(state: State): Standing[] {
-  const rows = activePlayers(state)
-    .map((p) => ({ playerId: p.id, netWorth: netWorth(state, p.id) }))
-    .sort((a, b) => b.netWorth - a.netWorth);
+  const rows = allCompanies(state)
+    .map((c) => ({ companyId: c.id, value: companyValue(state, c) }))
+    .sort((a, b) => b.value - a.value);
   return rows.map((row) => ({
     ...row,
-    rank: rows.findIndex((r) => r.netWorth === row.netWorth) + 1,
+    rank: rows.findIndex((r) => r.value === row.value) + 1,
   }));
 }
 
-/** Gross salary per round: level × company tier. Free agents earn nothing. */
-export function salaryOf(state: State, playerId: string): number {
-  const company = companyOf(state, playerId);
-  if (!company) return 0;
-  const p = getPlayer(state, playerId);
-  return Math.round(
-    baseSalary(state.balance, p.level) * state.balance.company.salaryMultiplier[company.tier],
-  );
+export function careerPoints(state: State, playerId: string): number {
+  return state.points.reduce((sum, e) => (e.playerId === playerId ? sum + e.amount : sum), 0);
 }
 
-/**
- * Rent and food for one round, with lifestyle inflation on top of the tier's base. For the
- * player's current home, or what another one would cost them.
- */
-export function livingCosts(
-  state: State,
-  playerId: string,
-  lifestyle: Lifestyle = getPlayer(state, playerId).lifestyle,
-): { rent: number; food: number } {
-  const { living } = state.balance;
-  return {
-    rent: Math.round(
-      living.rent[lifestyle] + living.salaryShare[lifestyle] * salaryOf(state, playerId),
-    ),
-    food: living.food[lifestyle],
-  };
+export interface PlayerStanding {
+  playerId: string;
+  points: number;
+  /** 1 = first. Equal points share a rank. */
+  rank: number;
 }
 
-function scaled(state: State, playerId: string, amount: Scaled): number {
-  return amount.base + amount.salaryShare * salaryOf(state, playerId);
+/** The MVP race: players by career points, most first. */
+export function mvpRace(state: State): PlayerStanding[] {
+  const rows = activePlayers(state)
+    .map((p) => ({ playerId: p.id, points: careerPoints(state, p.id) }))
+    .sort((a, b) => b.points - a.points);
+  return rows.map((row) => ({
+    ...row,
+    rank: rows.findIndex((r) => r.points === row.points) + 1,
+  }));
 }
 
-/** What a status costs this round, or 0 for statuses without a running cost. */
+/** Status costs, treatment and severance grow with the company's tier. */
+export function tierScale(state: State, company: CompanyState | null): number {
+  return state.balance.company.tierScale[company?.tier ?? "startup"];
+}
+
+/** What a status costs the player's company this round, or 0. */
 export function statusCost(state: State, playerId: string, status: StatusId): number {
   const level = getPlayer(state, playerId).statuses[status]?.level ?? 0;
-  const cost = state.balance.statuses.costs[status];
-  return cost ? Math.round(scaled(state, playerId, cost) * level) : 0;
+  const cost = state.balance.statuses.costs[status] ?? 0;
+  return Math.round(cost * level * tierScale(state, companyOf(state, playerId)));
 }
 
 /** The price to cure a status from the options board, or null if it cannot be treated. */
 export function treatmentCost(state: State, playerId: string, status: StatusId): number | null {
+  const { statuses } = state.balance;
   if (status === "sugarBaby") {
-    const { rent, food } = livingCosts(state, playerId);
-    return (rent + food) * state.balance.statuses.breakUpRounds;
+    const cost = statuses.costs.sugarBaby ?? 0;
+    return Math.round(cost * statuses.breakUpRounds * tierScale(state, companyOf(state, playerId)));
   }
-  const price = state.balance.statuses.treatment[status];
-  return price ? Math.round(scaled(state, playerId, price)) : null;
+  const price = statuses.treatment[status];
+  return price ? Math.round(price * tierScale(state, companyOf(state, playerId))) : null;
 }
 
-export function minimumOffer(state: State, playerId: string): number {
-  const p = getPlayer(state, playerId);
-  const { minOfferPerLevel, viralOfferMultiplier } = state.balance.drama;
-  return Math.round(p.level * minOfferPerLevel * (p.viral ? viralOfferMultiplier : 1));
+export function businessPrice(state: State, type: BusinessType): number {
+  return state.balance.businesses[type].price;
 }
 
-export function businessPrice(state: State, playerId: string, type: Business["type"]): number {
-  const discount = roleOf(state, playerId) === "cSuite" ? state.balance.cSuiteBusinessDiscount : 0;
-  return Math.round(state.balance.businesses[type].price * (1 - discount));
+export function severance(state: State, company: CompanyState): number {
+  return Math.round(state.balance.company.severance * tierScale(state, company));
 }
 
 export function bonusPool(state: State, company: CompanyState): number {
-  const { bonusPoolShare } = state.balance.drama;
   const factor = state.balance.roundTypes[currentType(state)].bonusPool;
-  return Math.max(0, Math.round(company.treasury * bonusPoolShare * factor));
+  return Math.round(
+    members(state, company.id).length * state.balance.points.bonusPerMember * factor,
+  );
 }
 
-/** Players ranked in the bottom third get better wheel odds. */
-export function isUnderdog(state: State, playerId: string): boolean {
+/** Company sizes, with a player moved from one company to another. */
+export function sizesAfter(
+  state: State,
+  from: string | null,
+  to: string | null,
+): Record<string, number> {
+  const sizes = Object.fromEntries(
+    allCompanies(state).map((c) => [c.id, members(state, c.id).length]),
+  );
+  if (from !== null) sizes[from] = (sizes[from] ?? 0) - 1;
+  if (to !== null) sizes[to] = (sizes[to] ?? 0) + 1;
+  return sizes;
+}
+
+/** Whether a move keeps company sizes within the allowed gap and above the minimum. */
+export function sizesOk(state: State, sizes: Record<string, number>): boolean {
+  const values = Object.values(sizes);
+  return (
+    Math.max(...values) - Math.min(...values) <= state.balance.company.maxSizeGap &&
+    values.every((n) => n >= state.balance.company.minSize)
+  );
+}
+
+/**
+ * Where a fired player goes: the company with the fewest players, then the lowest value,
+ * never the one they left.
+ */
+export function smallestCompany(
+  state: State,
+  except: string,
+  sizes: Record<string, number> = sizesAfter(state, null, null),
+): CompanyState | null {
+  return (
+    allCompanies(state)
+      .filter((c) => c.id !== except)
+      .sort(
+        (a, b) =>
+          (sizes[a.id] ?? 0) - (sizes[b.id] ?? 0) ||
+          companyValue(state, a) - companyValue(state, b),
+      )[0] ?? null
+  );
+}
+
+/** Companies in the bottom third by value get better wheel odds. */
+export function isUnderdog(state: State, companyId: string | null): boolean {
+  if (companyId === null) return false;
   const board = leaderboard(state);
-  const rank = board.find((s) => s.playerId === playerId)?.rank ?? 1;
+  const rank = board.find((s) => s.companyId === companyId)?.rank ?? 1;
   return board.length >= 3 && rank > Math.ceil((board.length * 2) / 3);
 }
 
-/** Adds a cash change to the player and the ledger. Zero amounts are skipped. */
+/** Adds a cash change to the company and the ledger. Zero amounts are skipped. */
 export function addCash(
   state: State,
-  playerId: string,
+  companyId: string,
   kind: LedgerKind,
   amount: number,
   note: string | null = null,
+  playerId: string | null = null,
 ): void {
   const rounded = Math.round(amount);
   if (rounded === 0) return;
-  getPlayer(state, playerId).cash += rounded;
-  state.ledger.push({ round: state.round, playerId, kind, amount: rounded, note });
+  getCompany(state, companyId).cash += rounded;
+  state.ledger.push({ round: state.round, companyId, playerId, kind, amount: rounded, note });
+}
+
+/**
+ * Adds career points, × the round type's factor. A player with burnout earns none, except
+ * GM corrections.
+ */
+export function addPoints(
+  state: State,
+  playerId: string,
+  source: PointsSource,
+  amount: number,
+  note: string | null = null,
+): void {
+  const p = getPlayer(state, playerId);
+  if (source !== "correction" && p.statuses.burnout) return;
+  const factor = source === "correction" ? 1 : state.balance.roundTypes[currentType(state)].points;
+  const rounded = Math.round(amount * factor);
+  if (rounded === 0) return;
+  state.points.push({ round: state.round, playerId, source, amount: rounded, note });
 }

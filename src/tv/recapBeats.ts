@@ -1,21 +1,13 @@
 import type { BeatKind } from "../content/recap";
 import {
-  businessValue,
-  netWorth,
+  allCompanies,
+  companyValue,
   recapSteps,
   replay,
   step,
   type Game,
-  type LedgerKind,
   type State,
 } from "../engine";
-
-/** Ledger kinds from the decisions screen that change net worth and get their own beat. */
-const EXTRA: [BeatKind, LedgerKind[]][] = [
-  ["treatment", ["treatment"]],
-  ["vote", ["vote"]],
-  ["jobs", ["severance", "signOn"]],
-];
 
 /** Steps that come after the slot machines. */
 const TAIL: BeatKind[] = ["wealthTax", "interest", "wheel", "corrections"];
@@ -25,11 +17,11 @@ export interface Beat {
   kind: BeatKind;
   note: string | null;
   entries: {
-    playerId: string;
-    /** What the card shows: "−$10,000" for a bankrupt business. */
+    companyId: string;
+    /** What it does to the company's value. */
     amount: number;
-    /** What it does to net worth: a bankrupt business only loses its resale value. */
-    worth: number;
+    /** The members who caused it: the gambler, the sugar baby's owner and so on. */
+    playerIds: string[];
   }[];
 }
 
@@ -37,7 +29,7 @@ export interface RecapModel {
   /** The state when this round started. */
   start: State;
   beats: Beat[];
-  /** Net worth per player when the round started, and after all beats. */
+  /** Value per company when the round started, and after all beats. */
   from: Record<string, number>;
   to: Record<string, number>;
 }
@@ -62,49 +54,27 @@ export function roundStartState(game: Game, round: number): State {
 }
 
 /**
- * The recap as beats whose net worth changes add up exactly: worth at the round's start,
- * plus every beat, is worth now. Whatever no step explains (company shares changing in
- * value, trades, treatment) lands in a last "shares" beat.
+ * The recap as beats whose value changes add up exactly: value at the round's start, plus
+ * every beat, is value now. Whatever no step explains (trades, hush money) lands in a last
+ * "other" beat.
  */
 export function buildRecap(game: Game, state: State): RecapModel {
   const start = roundStartState(game, state.round);
-  const record = state.rounds[state.round];
-  const ids = state.playerOrder.filter((id) => state.players[id] && !state.players[id].removed);
+  const ids = allCompanies(state).map((c) => c.id);
   const from = Object.fromEntries(
-    ids.map((id) => [id, start.players[id] ? netWorth(start, id) : 0]),
+    ids.map((id) => {
+      const c = start.companies[id];
+      return [id, c ? companyValue(start, c) : 0];
+    }),
   );
-  const to = Object.fromEntries(ids.map((id) => [id, netWorth(state, id)]));
+  const to = Object.fromEntries(
+    allCompanies(state).map((c) => [c.id, companyValue(state, c)] as const),
+  );
 
   const beats: Beat[] = [];
   for (const s of recapSteps(state, state.round)) {
-    if (s.kind === "businesses" && record) {
-      const entries = new Map<string, Beat["entries"][number]>();
-      for (const o of record.businessOutcomes) {
-        if (o.outcome === "quiet") continue;
-        const worth =
-          o.outcome === "bankrupt"
-            ? -businessValue(state, {
-                id: o.businessId,
-                type: o.type,
-                price: -o.amount,
-                boughtRound: 0,
-              })
-            : o.amount;
-        const e = entries.get(o.playerId) ?? { playerId: o.playerId, amount: 0, worth: 0 };
-        entries.set(o.playerId, { ...e, amount: e.amount + o.amount, worth: e.worth + worth });
-      }
-      if (entries.size > 0)
-        beats.push({ kind: s.kind, note: null, entries: [...entries.values()] });
-      continue;
-    }
     if (s.kind === "slots") continue;
-    // Crypto money buys DOGK: cash goes down, net worth does not.
-    const neutral = s.kind === "status" && s.note === "cryptoBro";
-    beats.push({
-      kind: s.kind,
-      note: s.note,
-      entries: s.entries.map((e) => ({ ...e, worth: neutral ? 0 : e.amount })),
-    });
+    beats.push({ kind: s.kind, note: s.note, entries: s.entries });
   }
 
   // Every gambler's spin, money back included, so the TV plays a machine for each.
@@ -112,54 +82,40 @@ export function buildRecap(game: Game, state: State): RecapModel {
     m.kind === "slots" && m.round === state.round ? [m] : [],
   );
   if (spins.length > 0) {
-    const entries = spins.map((m) => {
-      const amount = m.stake * (m.multiplier - 1);
-      return { playerId: m.playerId, amount, worth: amount };
-    });
+    const entries = spins.map((m) => ({
+      companyId: m.companyId,
+      amount: m.stake * (m.multiplier - 1),
+      playerIds: [m.playerId],
+    }));
     const at = beats.findIndex((b) => TAIL.includes(b.kind));
     beats.splice(at < 0 ? beats.length : at, 0, { kind: "slots", note: null, entries });
-  }
-
-  for (const [kind, ledgerKinds] of EXTRA) {
-    const sums = new Map<string, number>();
-    for (const e of state.ledger) {
-      if (e.round !== state.round || !ledgerKinds.includes(e.kind)) continue;
-      sums.set(e.playerId, (sums.get(e.playerId) ?? 0) + e.amount);
-    }
-    const entries = [...sums]
-      .filter(([, amount]) => amount !== 0)
-      .map(([playerId, amount]) => ({ playerId, amount, worth: amount }));
-    if (entries.length > 0) beats.push({ kind, note: null, entries });
   }
 
   const explained = new Map<string, number>();
   for (const b of beats) {
     for (const e of b.entries)
-      explained.set(e.playerId, (explained.get(e.playerId) ?? 0) + e.worth);
+      explained.set(e.companyId, (explained.get(e.companyId) ?? 0) + e.amount);
   }
   const rest = ids
     .map((id) => ({
-      playerId: id,
+      companyId: id,
       amount: (to[id] ?? 0) - (from[id] ?? 0) - (explained.get(id) ?? 0),
+      playerIds: [],
     }))
-    .filter((e) => Math.abs(e.amount) >= 1)
-    .map((e) => ({ ...e, worth: e.amount }));
-  // Company shares move with the company's result, so they follow salary and bonus.
+    .filter((e) => Math.abs(e.amount) >= 1);
   if (rest.length > 0) {
-    const after = beats.findLastIndex((b) =>
-      ["stocks", "businesses", "salary", "trophies", "bonus"].includes(b.kind),
-    );
-    beats.splice(after + 1, 0, { kind: "shares", note: null, entries: rest });
+    const at = beats.findIndex((b) => TAIL.includes(b.kind) || b.kind === "slots");
+    beats.splice(at < 0 ? beats.length : at, 0, { kind: "other", note: null, entries: rest });
   }
 
   return { start, beats, from, to };
 }
 
-/** Net worth per player after the first `count` beats. */
-export function worthAfter(model: RecapModel, count: number): Record<string, number> {
+/** Value per company after the first `count` beats. */
+export function valueAfter(model: RecapModel, count: number): Record<string, number> {
   const out = { ...model.from };
   for (const beat of model.beats.slice(0, count)) {
-    for (const e of beat.entries) out[e.playerId] = (out[e.playerId] ?? 0) + e.worth;
+    for (const e of beat.entries) out[e.companyId] = (out[e.companyId] ?? 0) + e.amount;
   }
   return out;
 }

@@ -1,6 +1,6 @@
 import { slots } from "../content/wheel";
 import type { Balance } from "./balance";
-import { addCash, getPlayer, isUnderdog } from "./queries";
+import { addCash, addPoints, companyOf, getPlayer, isUnderdog, members } from "./queries";
 import { rng } from "./rng";
 import type { PendingSpin, SlotId, State, StatusId, Trigger, WheelId } from "./types";
 import { WHEELS } from "./types";
@@ -9,7 +9,6 @@ import { WHEELS } from "./types";
 export const CURABLE: readonly StatusId[] = [
   "alcoholic",
   "gambler",
-  "lifestyleInflation",
   "sugarBaby",
   "cryptoBro",
   "burnout",
@@ -20,15 +19,16 @@ export function wheelOf(trigger: Trigger): WheelId {
   switch (trigger.kind) {
     case "lastPlace":
     case "fired":
-    case "votedOut":
+    case "ousted":
+    case "failedCoup":
     case "stockCrash":
     case "bankrupt":
     case "broke":
       return "failure";
     case "firstPlace":
-    case "newCeo":
-    case "newCSuite":
+    case "tookOver":
     case "stockBoom":
+    case "tierUp":
       return "success";
     case "gm":
       return trigger.wheel;
@@ -53,16 +53,17 @@ export function severity(trigger: Trigger): 0 | 1 | 2 {
     case "firstPlace":
       return 0;
     case "fired":
-    case "votedOut":
-    case "newCeo":
+    case "ousted":
+    case "tookOver":
       return 2;
     case "stockCrash":
       return trigger.drop >= 0.5 ? 2 : 1;
     case "stockBoom":
       return trigger.rise >= 1 ? 2 : 1;
+    case "failedCoup":
     case "bankrupt":
     case "broke":
-    case "newCSuite":
+    case "tierUp":
     case "gm":
       return 1;
   }
@@ -76,7 +77,9 @@ export function slotWeights(
   const { wheel } = state.balance;
   const p = getPlayer(state, playerId);
   const statusCount = CURABLE.filter((s) => p.statuses[s]).length;
-  const underdog = isUnderdog(state, playerId);
+  const company = companyOf(state, playerId);
+  const underdog = isUnderdog(state, company?.id ?? null);
+  const tower = company?.office === "tower";
   const weights = Object.entries(wheel.weights[wheelOf(trigger)]) as [SlotId, number][];
   return weights.map(([slot, base]) => {
     let weight = base;
@@ -84,6 +87,7 @@ export function slotWeights(
     if (kind === "bad") {
       weight *= wheel.severity[severity(trigger)];
       if (statusCount >= 2) weight *= wheel.pity;
+      if (tower) weight *= state.balance.towerWheel;
     }
     if (kind === "good" && underdog) weight *= wheel.underdog;
     return { value: slot, weight };
@@ -113,6 +117,22 @@ function spinCount(state: State, playerId: string): number {
   ).length;
 }
 
+/**
+ * Members of a company who spin for a company event, picked at random (seeded). One or
+ * two lose their head over a crash; one spins for a bankruptcy or a boom.
+ */
+export function pickMembers(
+  state: State,
+  companyId: string,
+  purpose: string,
+  min: number,
+  max: number,
+): string[] {
+  const r = rng(state.seed, "pick", state.round, companyId, purpose);
+  const ids = members(state, companyId).map((p) => p.id);
+  return r.shuffle(ids).slice(0, Math.min(ids.length, r.int(min, max)));
+}
+
 export function resolveSpin(state: State, spin: PendingSpin): void {
   const p = getPlayer(state, spin.playerId);
   const r = rng(state.seed, "wheel", state.round, p.id, spinCount(state, p.id));
@@ -140,7 +160,7 @@ export function resolveSpin(state: State, spin: PendingSpin): void {
   });
 }
 
-/** Applies a wheel result. Returns the cash it paid, if any. */
+/** Applies a wheel result. Returns the cash it paid the company, if any. */
 export function applySlot(state: State, playerId: string, slot: SlotId, roll: number): number {
   const p = getPlayer(state, playerId);
   const { wheel } = state.balance;
@@ -155,13 +175,18 @@ export function applySlot(state: State, playerId: string, slot: SlotId, roll: nu
       else p.immune = true;
       return 0;
     }
-    case "viral":
-      p.viral = true;
-      p.pendingXp.push({ source: "viral", amount: state.balance.xp.viral, note: null });
+    case "viral": {
+      addPoints(state, playerId, "viral", state.balance.points.viral);
+      const company = companyOf(state, playerId);
+      if (company) company.revenueBoost += wheel.viralRevenue;
       return 0;
-    case "lottery":
-      addCash(state, playerId, "wheel", wheel.lottery, "lottery");
+    }
+    case "lottery": {
+      const company = companyOf(state, playerId);
+      if (!company) return 0;
+      addCash(state, company.id, "wheel", wheel.lottery, "lottery", playerId);
       return wheel.lottery;
+    }
     case "burnout": {
       const [min, max] = wheel.burnoutRounds;
       giveStatus(state, playerId, "burnout", min + Math.floor(roll * (max - min + 1)));
@@ -172,7 +197,6 @@ export function applySlot(state: State, playerId: string, slot: SlotId, roll: nu
       return 0;
     case "alcoholic":
     case "gambler":
-    case "lifestyleInflation":
     case "sugarBaby":
     case "cryptoBro":
     case "doomscroller":

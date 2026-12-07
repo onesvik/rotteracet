@@ -1,7 +1,8 @@
 import type {
+  ActivityMode,
   BusinessType,
-  Lifestyle,
   Nudge,
+  Office,
   RoundType,
   SlotId,
   StatusId,
@@ -12,8 +13,10 @@ import type {
 export interface TrophyAward {
   name: string;
   winners: string[];
+  /** Cash to each winner's company. */
   cash: number;
-  xp: number;
+  /** Career points to each winner. */
+  points: number;
 }
 
 /**
@@ -29,35 +32,35 @@ export type Action =
   | { type: "babyChoice"; playerId: string; choice: "hush" | "raise" }
   // Activity
   | { type: "setActivityName"; name: string }
+  | { type: "setActivityMode"; mode: ActivityMode }
   | {
       type: "recordActivity";
-      mode: "player" | "company";
-      /** Place per player or company id, 1 = first. Ties share a place. */
+      mode: ActivityMode;
+      /** Place per company (team) or player (individual), 1 = first. Ties share a place. */
       placings: Record<string, number>;
+      /** Team activities: players who sat out. */
+      sittingOut?: string[];
     }
   | { type: "skipActivity" }
   | ({ type: "awardTrophy" } & TrophyAward)
   // Wheel: resolves every pending spin
   | { type: "spin" }
-  // Decisions: per player
-  /** No longer entered, and does nothing. Kept so saves that have it still load. */
-  | { type: "markDone"; playerId: string; done: boolean }
-  | { type: "buyStock"; playerId: string; ticker: Ticker; amount: number }
-  | { type: "sellStock"; playerId: string; ticker: Ticker; amount: number | "all" }
-  | { type: "buyBusiness"; playerId: string; business: BusinessType }
-  | { type: "sellBusiness"; playerId: string; businessId: string }
-  | { type: "setLifestyle"; playerId: string; lifestyle: Lifestyle }
+  // Decisions: company orders, as the CEO tells the GM
+  | { type: "buyStock"; companyId: string; ticker: Ticker; amount: number }
+  | { type: "sellStock"; companyId: string; ticker: Ticker; amount: number | "all" }
+  | { type: "buyBusiness"; companyId: string; business: BusinessType }
+  | { type: "sellBusiness"; companyId: string; businessId: string }
+  | { type: "moveOffice"; companyId: string; office: Office }
   | { type: "treat"; playerId: string; status: StatusId }
-  | { type: "callVote"; companyId: string; challengerId: string }
+  | { type: "fire"; companyId: string; playerId: string }
+  | { type: "splitBonus"; companyId: string; split: Record<string, number> }
+  | { type: "offer"; companyId: string; playerId: string; amount: number; accepted: boolean }
+  // Decisions: coups
+  | { type: "stageCoup"; challengerId: string }
   | { type: "castVote"; voterId: string; inFavour: boolean }
   | { type: "closeVote" }
-  // Decisions: per company, by the CEO
-  | { type: "splitBonus"; companyId: string; split: Record<string, number> }
-  | { type: "investTreasury"; companyId: string; ticker: Ticker; amount: number }
-  | { type: "divestTreasury"; companyId: string; ticker: Ticker; amount: number | "all" }
-  | { type: "fire"; companyId: string; playerId: string }
-  | { type: "hire"; companyId: string; playerId: string; signOn: number }
-  | { type: "offer"; companyId: string; playerId: string; signOn: number; accepted: boolean }
+  /** A company picks its CEO after the old one left. Also a GM power at any time. */
+  | { type: "pickCeo"; companyId: string; playerId: string }
   // GM powers
   | { type: "forceStatus"; playerIds: string[]; status: StatusId; trigger: string | null }
   | { type: "forceSpin"; playerIds: string[]; wheel: WheelId }
@@ -66,7 +69,9 @@ export type Action =
   | { type: "forceBankrupt"; businessId: string; reason: string | null }
   | { type: "setRoundType"; round: number; roundType: RoundType }
   | { type: "cure"; playerId: string; status: StatusId }
-  | { type: "adjust"; playerIds: string[]; cash: number; xp: number; reason: string }
+  | { type: "adjustCash"; companyIds: string[]; amount: number; reason: string }
+  | { type: "adjustPoints"; playerIds: string[]; amount: number; reason: string }
+  | { type: "movePlayer"; playerId: string; companyId: string }
   | { type: "editPlayer"; playerId: string; name?: string; avatar?: string }
   | { type: "removePlayer"; playerId: string };
 

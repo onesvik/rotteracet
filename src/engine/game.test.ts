@@ -2,16 +2,25 @@ import { describe, expect, it } from "vitest";
 import type { Action } from "./actions";
 import { nextAutoAction } from "./autoplay";
 import { defaultBalance } from "./balance";
-import { demoConfig } from "./demo";
+import { demoConfig, partyConfig } from "./demo";
 import { babyChance } from "./flow";
 import { act, apply, newGame, replay, undo } from "./game";
-import { leaderboard, livingCosts, netWorth, price, roleOf, salaryOf } from "./queries";
+import {
+  careerPoints,
+  companyValue,
+  leaderboard,
+  members,
+  mvpRace,
+  price,
+  statusCost,
+  treatmentCost,
+} from "./queries";
 import { recapSteps } from "./recap";
 import { availableActions, check } from "./rules";
-import type { Game, Screen, State } from "./types";
+import type { Game, GameConfig, Screen, State } from "./types";
 
-function start(seed = "test") {
-  const game = newGame(demoConfig(), seed);
+function start(seed = "test", config: GameConfig = demoConfig()) {
+  const game = newGame(config, seed);
   return { game, state: replay(game) };
 }
 
@@ -29,6 +38,18 @@ function playUntil(
   return { game, state };
 }
 
+/** Like playUntil, but skips every activity, so no spins get in the way. */
+function quietUntil(run: { game: Game; state: State }, stop: (state: State) => boolean) {
+  let { game, state } = run;
+  for (let i = 0; i < 2_000 && !stop(state); i++) {
+    let action = nextAutoAction(state);
+    if (!action) break;
+    if (action.type === "recordActivity") action = { type: "skipActivity" };
+    ({ game, state } = act(game, state, action));
+  }
+  return { game, state };
+}
+
 function at(round: number, screen: Screen) {
   return (state: State) => state.round === round && state.screen === screen;
 }
@@ -37,6 +58,8 @@ function run(game: Game, state: State, ...actions: Action[]) {
   for (const action of actions) ({ game, state } = act(game, state, action));
   return { game, state };
 }
+
+const cash = (state: State, companyId: string) => state.companies[companyId]?.cash ?? 0;
 
 describe("a full game", () => {
   const { game, state } = playUntil(start());
@@ -51,40 +74,47 @@ describe("a full game", () => {
   });
 
   it("keeps cash equal to starting cash plus the ledger", () => {
-    for (const p of Object.values(state.players)) {
-      const ledger = state.ledger.filter((e) => e.playerId === p.id);
-      expect(p.cash).toBe(10_000 + ledger.reduce((sum, e) => sum + e.amount, 0));
+    for (const c of Object.values(state.companies)) {
+      const ledger = state.ledger.filter((e) => e.companyId === c.id);
+      expect(c.cash).toBe(100_000 + ledger.reduce((sum, e) => sum + e.amount, 0));
     }
   });
 
-  it("only moves money in whole dollars", () => {
+  it("only moves money in whole dollars and points in whole numbers", () => {
     expect(state.ledger.every((e) => Number.isInteger(e.amount))).toBe(true);
+    expect(state.points.every((e) => Number.isInteger(e.amount))).toBe(true);
   });
 
   it("settles everything into cash", () => {
-    for (const p of Object.values(state.players)) {
-      expect(p.holdings).toEqual({});
-      expect(p.businesses).toEqual([]);
-      expect(netWorth(state, p.id)).toBe(p.cash);
+    for (const c of Object.values(state.companies)) {
+      expect(c.holdings).toEqual({});
+      expect(c.businesses).toEqual([]);
+      expect(companyValue(state, c)).toBe(c.cash);
     }
     expect(leaderboard(state)[0]?.rank).toBe(1);
   });
 
-  it("taxes salaries and the richest players", () => {
-    const steps = state.rounds.flatMap((_, round) => recapSteps(state, round));
-    expect(steps.some((s) => s.kind === "incomeTax")).toBe(true);
-    expect(steps.some((s) => s.kind === "wealthTax")).toBe(true);
-    expect(
-      steps.flatMap((s) => (s.kind.endsWith("Tax") ? s.entries : [])).every((e) => e.amount < 0),
-    ).toBe(true);
+  it("pays revenue and corporate tax every round", () => {
+    for (let round = 0; round < 10; round++) {
+      const kinds = recapSteps(state, round).map((s) => s.kind);
+      expect(kinds).toContain("revenue");
+      expect(kinds).toContain("corporateTax");
+      expect(kinds).toContain("rent");
+    }
   });
 
-  it("makes a CEO in every company", () => {
-    expect(state.moments.filter((m) => m.kind === "newCeo").length).toBeGreaterThanOrEqual(2);
+  it("gives the CEO points every round and crowns an MVP", () => {
+    const ceoPoints = state.points.filter((e) => e.source === "ceo");
+    expect(ceoPoints.length).toBeGreaterThanOrEqual(2 * 10);
+    expect(mvpRace(state)[0]?.points).toBeGreaterThan(0);
+  });
+
+  it("keeps every player in a company", () => {
+    for (const p of Object.values(state.players)) expect(p.companyId).not.toBeNull();
   });
 });
 
-describe("flow", () => {
+describe("activities", () => {
   it("blocks the activity screen until placings are entered", () => {
     const { game, state } = playUntil(start(), at(0, "activity"));
     expect(check(state, { type: "advance" })).toMatch(/placings/);
@@ -92,81 +122,259 @@ describe("flow", () => {
     expect(check(skipped.state, { type: "advance" })).toBeNull();
   });
 
-  it("spins last place on the failure wheel and first place on the success wheel", () => {
+  it("places companies by their players' average in an individual activity", () => {
     const { game, state } = playUntil(start(), at(0, "activity"));
     const placed = run(game, state, {
       type: "recordActivity",
-      mode: "player",
-      placings: { kari: 1, ola: 2, per: 3, nora: 4, emil: 5, sara: 6 },
+      mode: "individual",
+      placings: { kari: 1, nora: 2, ola: 3, emil: 4, per: 5, sara: 6 },
     });
+    const record = placed.state.rounds[0];
+    // Rats average 3, moles 4.
+    expect(record?.companyPlaces).toEqual({ rats: 1, moles: 2 });
+    expect(careerPoints(placed.state, "kari")).toBe(3);
+    expect(careerPoints(placed.state, "nora")).toBe(2);
+    expect(careerPoints(placed.state, "ola")).toBe(1);
     expect(placed.state.pendingSpins).toEqual([
       { playerId: "sara", trigger: { kind: "lastPlace" } },
       { playerId: "kari", trigger: { kind: "firstPlace" } },
     ]);
-    expect(availableActions(placed.state).canAdvance).toBe(false);
-    const spun = run(placed.game, placed.state, { type: "spin" });
-    const spins = spun.state.moments.filter((m) => m.kind === "spin");
-    expect(spins.map((m) => [m.playerId, m.wheel])).toEqual([
-      ["sara", "failure"],
-      ["kari", "success"],
-    ]);
-    expect(availableActions(spun.state).canAdvance).toBe(true);
   });
 
-  it("spins only the CEO of a winning company", () => {
-    const { game, state } = playUntil(
-      start(),
-      (s) => s.screen === "activity" && Object.values(s.companies).every((c) => c.ceoId !== null),
-    );
-    const [winner, loser] = Object.values(state.companies);
-    if (!winner?.ceoId || !loser) throw new Error("Need two companies with CEOs");
-    const placed = run(game, state, {
-      type: "recordActivity",
-      mode: "company",
-      placings: { [winner.id]: 1, [loser.id]: 2 },
-    });
-    const successSpins = placed.state.pendingSpins.filter((s) => s.trigger.kind === "firstPlace");
-    expect(successSpins).toEqual([{ playerId: winner.ceoId, trigger: { kind: "firstPlace" } }]);
-  });
-
-  it("pays placing prizes as trophies", () => {
+  it("gives team points to everyone who played, and spins the losing team", () => {
     const { game, state } = playUntil(start(), at(0, "activity"));
     const placed = run(game, state, {
       type: "recordActivity",
-      mode: "player",
-      placings: { kari: 1, ola: 1, per: 3, nora: 4, emil: 5, sara: 6 },
+      mode: "team",
+      placings: { moles: 1, rats: 2 },
+      sittingOut: ["emil"],
     });
-    expect(placed.state.players.kari?.cash).toBe(15_000);
-    expect(placed.state.players.ola?.cash).toBe(15_000);
-    expect(placed.state.players.per?.cash).toBe(11_000);
+    expect(careerPoints(placed.state, "nora")).toBe(3);
+    expect(careerPoints(placed.state, "sara")).toBe(3);
+    expect(careerPoints(placed.state, "emil")).toBe(0);
+    expect(careerPoints(placed.state, "kari")).toBe(2);
+    expect(placed.state.pendingSpins).toEqual([
+      { playerId: "kari", trigger: { kind: "lastPlace" } },
+      { playerId: "ola", trigger: { kind: "lastPlace" } },
+      { playerId: "per", trigger: { kind: "lastPlace" } },
+      { playerId: "nora", trigger: { kind: "firstPlace" } },
+    ]);
   });
 
-  it("requires a firing in a recession", () => {
-    const { state } = playUntil(start(), at(5, "decisions"));
-    expect(state.roundTypes[5]).toBe("recession");
-    const withCeo = Object.values(state.companies).filter((c) => c.ceoId !== null);
-    if (withCeo.length > 0) {
-      expect(check(state, { type: "advance" })).toMatch(/must fire/);
-    }
+  it("pays more revenue to the company that placed first", () => {
+    const { game, state } = playUntil(start(), at(0, "activity"));
+    const placed = run(game, state, {
+      type: "recordActivity",
+      mode: "team",
+      placings: { moles: 1, rats: 2 },
+    });
+    const recap = playUntil(placed, at(0, "recap"));
+    const revenue = recap.state.rounds[0]?.revenue ?? {};
+    const base = defaultBalance.company.baseRevenue.startup;
+    expect(revenue.moles).toBe(base * 1.5);
+    expect(revenue.rats).toBe(base * 0.5);
   });
 
-  it("undoes the last action", () => {
+  it("pays trophy cash to the winner's company", () => {
+    const { game, state } = playUntil(start(), at(0, "activity"));
+    const before = cash(state, "rats");
+    const awarded = run(game, state, {
+      type: "awardTrophy",
+      name: "Best trash talk",
+      winners: ["ola"],
+      cash: 5_000,
+      points: 2,
+    });
+    expect(cash(awarded.state, "rats")).toBe(before + 5_000);
+    expect(careerPoints(awarded.state, "ola")).toBe(2);
+  });
+});
+
+describe("decisions", () => {
+  it("lets a company buy stock with its own cash, and undoes it", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const bought = run(game, state, {
       type: "buyStock",
-      playerId: "kari",
+      companyId: "rats",
       ticker: "GPTX",
-      amount: 1_000,
+      amount: 10_000,
     });
-    expect(bought.state.players.kari?.holdings.GPTX).toBeGreaterThan(0);
+    expect(bought.state.companies.rats?.holdings.GPTX).toBeGreaterThan(0);
+    expect(cash(bought.state, "rats")).toBe(cash(state, "rats") - 10_000);
     expect(undo(bought.game).state).toEqual(state);
   });
 
   it("rejects what the rules do not allow", () => {
     const { state } = start();
     expect(() =>
-      apply(state, { type: "buyStock", playerId: "kari", ticker: "GPTX", amount: 100 }),
+      apply(state, { type: "buyStock", companyId: "rats", ticker: "GPTX", amount: 100 }),
     ).toThrow(/cannot buyStock/);
+  });
+
+  it("charges office rent and a moving fee, and raises revenue", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const moved = run(game, state, { type: "moveOffice", companyId: "rats", office: "tower" });
+    expect(cash(moved.state, "rats")).toBe(cash(state, "rats") - 10_000);
+    const recap = playUntil(moved, at(0, "recap"));
+    const rent = recap.state.ledger.find((e) => e.companyId === "rats" && e.kind === "rent");
+    expect(rent?.amount).toBe(-28_000);
+    const score = recap.state.rounds[0]?.companyScores.rats ?? 0.5;
+    expect(recap.state.rounds[0]?.revenue.rats).toBe(
+      Math.round(defaultBalance.company.baseRevenue.startup * (0.5 + score) * 1.3),
+    );
+  });
+
+  it("pays treatment from the company's cash", () => {
+    const { game, state } = playUntil(start(), at(1, "decisions"));
+    const drunk = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["per"],
+      status: "alcoholic",
+      trigger: null,
+    });
+    const cost = treatmentCost(drunk.state, "per", "alcoholic") ?? 0;
+    const treated = run(drunk.game, drunk.state, {
+      type: "treat",
+      playerId: "per",
+      status: "alcoholic",
+    });
+    expect(treated.state.players.per?.statuses.alcoholic).toBeUndefined();
+    expect(cash(treated.state, "rats")).toBe(cash(drunk.state, "rats") - cost);
+  });
+});
+
+describe("players moving", () => {
+  it("sends a fired player to the smallest company and makes them spin", () => {
+    const { game, state } = playUntil(start("fire", partyConfig()), at(0, "decisions"));
+    // 5–5–5: one firing makes 4–6–5, inside the gap of 2.
+    const fired = run(game, state, { type: "fire", companyId: "rats", playerId: "ola" });
+    expect(fired.state.players.ola?.companyId).not.toBe("rats");
+    expect(fired.state.pendingSpins).toContainEqual({
+      playerId: "ola",
+      trigger: { kind: "fired", by: "kari" },
+    });
+    const severance = fired.state.ledger.find((e) => e.kind === "severance");
+    expect(severance).toMatchObject({ companyId: "rats", amount: -10_000, playerId: "ola" });
+  });
+
+  it("does not let a company fire when sizes would drift too far apart", () => {
+    const { state } = playUntil(start("fire"), at(0, "decisions"));
+    // 3–3 with a gap of 2 would be fine, but a company needs at least 2 players.
+    const tight = structuredClone(state);
+    tight.balance.company.maxSizeGap = 1;
+    expect(check(tight, { type: "fire", companyId: "rats", playerId: "ola" })).toMatch(
+      /cannot fire/,
+    );
+  });
+
+  it("places every player fired in a recession after decisions", () => {
+    const { state, game } = playUntil(start("recession", partyConfig()), at(5, "decisions"));
+    expect(state.roundTypes[5]).toBe("recession");
+    expect(check(state, { type: "advance" })).toMatch(/must fire/);
+    const sizes = (s: State) =>
+      Object.keys(s.companies)
+        .map((id) => members(s, id).length)
+        .sort();
+    const before = sizes(state);
+    const done = playUntil({ game, state }, at(5, "market"));
+    expect(done.state.unplaced).toEqual([]);
+    expect(sizes(done.state)).toEqual(before);
+    const fired = done.state.moments.filter((m) => m.kind === "fired" && m.round === 5);
+    expect(fired).toHaveLength(3);
+  });
+
+  it("moves a player on an accepted offer, and pays the selling company", () => {
+    const { game, state } = playUntil(start("offer", partyConfig()), at(4, "decisions"));
+    expect(state.roundTypes[4]).toBe("transferWindow");
+    const from = state.players.ida?.companyId ?? "";
+    const to = Object.keys(state.companies).find((id) => id !== from) ?? "";
+    const moved = run(game, state, {
+      type: "offer",
+      companyId: to,
+      playerId: "ida",
+      amount: 20_000,
+      accepted: true,
+    });
+    expect(moved.state.players.ida?.companyId).toBe(to);
+    expect(cash(moved.state, to)).toBe(cash(state, to) - 20_000);
+    expect(cash(moved.state, from)).toBe(cash(state, from) + 20_000);
+  });
+
+  it("makes a company pick a new CEO when its CEO leaves", () => {
+    const { game, state } = playUntil(start("ceo", partyConfig()), at(4, "decisions"));
+    const ceo = state.companies.rats?.ceoId ?? "";
+    const moved = run(game, state, {
+      type: "offer",
+      companyId: "moles",
+      playerId: ceo,
+      amount: 0,
+      accepted: true,
+    });
+    expect(moved.state.companies.rats?.ceoId).toBeNull();
+    expect(check(moved.state, { type: "advance" })).toMatch(/new CEO/);
+    const picked = run(moved.game, moved.state, {
+      type: "pickCeo",
+      companyId: "rats",
+      playerId: "ola",
+    });
+    expect(picked.state.companies.rats?.ceoId).toBe("ola");
+    expect(check(picked.state, { type: "advance" })).toBeNull();
+  });
+});
+
+describe("coups", () => {
+  it("makes the challenger CEO on a majority, and spins both", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const coup = run(
+      game,
+      state,
+      { type: "stageCoup", challengerId: "ola" },
+      { type: "castVote", voterId: "per", inFavour: true },
+      { type: "closeVote" },
+    );
+    expect(coup.state.companies.rats?.ceoId).toBe("ola");
+    expect(coup.state.pendingSpins).toEqual([
+      { playerId: "kari", trigger: { kind: "ousted", by: "ola" } },
+      { playerId: "ola", trigger: { kind: "tookOver", companyId: "rats" } },
+    ]);
+    expect(check(coup.state, { type: "stageCoup", challengerId: "per" })).not.toBeNull();
+  });
+
+  it("keeps the CEO on a tie or a missing vote, and spins the challenger", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const coup = run(
+      game,
+      state,
+      { type: "stageCoup", challengerId: "ola" },
+      { type: "castVote", voterId: "per", inFavour: false },
+      { type: "closeVote" },
+    );
+    expect(coup.state.companies.rats?.ceoId).toBe("kari");
+    expect(coup.state.pendingSpins).toEqual([
+      { playerId: "ola", trigger: { kind: "failedCoup", ceo: "kari" } },
+    ]);
+  });
+
+  it("allows a coup in any round, once per company", () => {
+    const { state } = playUntil(start(), at(3, "decisions"));
+    expect(availableActions(state).players.ola).toContain("stageCoup");
+    expect(availableActions(state).players.kari).not.toContain("stageCoup");
+  });
+
+  it("lets the CEO split a bonus pool of points at a board meeting", () => {
+    const { game, state } = playUntil(start(), at(2, "decisions"));
+    expect(state.roundTypes[2]).toBe("boardMeeting");
+    const ceo = state.companies.rats?.ceoId ?? "";
+    const split = run(game, state, {
+      type: "splitBonus",
+      companyId: "rats",
+      split: { [ceo]: 3 },
+    });
+    const before = careerPoints(split.state, ceo);
+    const standings = playUntil(split, at(2, "standings"));
+    const bonus = standings.state.points.filter((e) => e.source === "bonus" && e.round === 2);
+    expect(bonus).toEqual([expect.objectContaining({ playerId: ceo, amount: 3 })]);
+    expect(careerPoints(standings.state, ceo)).toBeGreaterThan(before);
   });
 });
 
@@ -179,66 +387,45 @@ describe("market", () => {
     expect(price(after.state, "BRNG")).toBeCloseTo(from * 1.45, 2);
   });
 
-  it("spins the wheel for holders when a stock crashes", () => {
+  it("spins one or two members of a company whose stock crashes", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
-    const bought = run(
+    const crashed = run(
       game,
       state,
-      { type: "buyStock", playerId: "kari", ticker: "GOOS", amount: 5_000 },
+      { type: "buyStock", companyId: "rats", ticker: "GOOS", amount: 20_000 },
       { type: "nudge", ticker: "GOOS", nudge: "crash" },
       { type: "advance" },
     );
-    expect(bought.state.pendingSpins).toContainEqual({
-      playerId: "kari",
-      trigger: { kind: "stockCrash", ticker: "GOOS", drop: expect.closeTo(0.45, 2) as number },
-    });
-    const recap = playUntil(bought, at(0, "recap"));
+    const spins = crashed.state.pendingSpins.filter((s) => s.trigger.kind === "stockCrash");
+    expect(spins.length).toBeGreaterThanOrEqual(1);
+    expect(spins.length).toBeLessThanOrEqual(2);
+    for (const s of spins) expect(crashed.state.players[s.playerId]?.companyId).toBe("rats");
+    const recap = playUntil(crashed, at(0, "recap"));
     const stocks = recapSteps(recap.state, 0).find((s) => s.kind === "stocks");
-    expect(stocks?.entries[0]?.playerId).toBe("kari");
+    expect(stocks?.entries[0]?.companyId).toBe("rats");
     expect(stocks?.entries[0]?.amount).toBeLessThan(0);
   });
 
-  it("spins the success wheel for holders when a stock booms", () => {
-    const balance = structuredClone(defaultBalance);
-    balance.stocks.boomSpin = 0.4;
-    const game0 = newGame(demoConfig(), "test", balance);
-    const { game, state } = playUntil({ game: game0, state: replay(game0) }, at(0, "decisions"));
-    const bought = run(
-      game,
-      state,
-      { type: "buyStock", playerId: "kari", ticker: "GOOS", amount: 5_000 },
-      { type: "nudge", ticker: "GOOS", nudge: "boom" },
-      { type: "advance" },
-    );
-    expect(bought.state.pendingSpins).toContainEqual({
-      playerId: "kari",
-      trigger: { kind: "stockBoom", ticker: "GOOS", rise: expect.closeTo(0.45, 2) as number },
-    });
-  });
-
-  it("bankrupts a forced business with a reason", () => {
+  it("bankrupts a forced business with a reason and spins one member", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
-    const bought = run(
-      game,
-      state,
-      { type: "adjust", playerIds: ["ola"], cash: 20_000, xp: 0, reason: "test" },
-      { type: "buyBusiness", playerId: "ola", business: "kebab" },
-    );
-    const id = bought.state.players.ola?.businesses[0]?.id ?? "";
+    const bought = run(game, state, { type: "buyBusiness", companyId: "rats", business: "kebab" });
+    const id = bought.state.companies.rats?.businesses[0]?.id ?? "";
     const forced = run(
       bought.game,
       bought.state,
       { type: "forceBankrupt", businessId: id, reason: "Too much garlic." },
       { type: "advance" },
     );
-    expect(forced.state.players.ola?.businesses).toEqual([]);
+    expect(forced.state.companies.rats?.businesses).toEqual([]);
     expect(forced.state.moments).toContainEqual(
-      expect.objectContaining({ kind: "bankrupt", playerId: "ola", reason: "Too much garlic." }),
+      expect.objectContaining({ kind: "bankrupt", companyId: "rats", reason: "Too much garlic." }),
     );
+    const spins = forced.state.pendingSpins.filter((s) => s.trigger.kind === "bankrupt");
+    expect(spins).toHaveLength(1);
   });
 });
 
-describe("wheel", () => {
+describe("wheel and statuses", () => {
   it("lands where the GM forced it", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const forced = run(
@@ -256,12 +443,12 @@ describe("wheel", () => {
     const success = Object.keys(state.balance.wheel.weights.success);
     let current = { game, state };
     for (let i = 0; i < 20; i++) {
-      current = run(current.game, current.state, {
-        type: "forceSpin",
-        playerIds: ["per"],
-        wheel: "success",
-      });
-      current = run(current.game, current.state, { type: "spin" });
+      current = run(
+        current.game,
+        current.state,
+        { type: "forceSpin", playerIds: ["per"], wheel: "success" },
+        { type: "spin" },
+      );
     }
     const landed = current.state.moments.flatMap((m) =>
       m.kind === "spin" && m.trigger.kind === "gm" ? [m.slot] : [],
@@ -270,17 +457,7 @@ describe("wheel", () => {
     for (const slot of landed) expect(success).toContain(slot);
   });
 
-  it("spins a new CEO on the success wheel", () => {
-    const { state } = playUntil(start());
-    const newCeos = state.moments.filter((m) => m.kind === "newCeo").map((m) => m.playerId);
-    const ceoSpins = state.moments.flatMap((m) =>
-      m.kind === "spin" && m.trigger.kind === "newCeo" ? [m.playerId] : [],
-    );
-    expect(newCeos.length).toBeGreaterThan(0);
-    expect(ceoSpins).toEqual(newCeos);
-  });
-
-  it("charges a status from the next round, not the one it was gained in", () => {
+  it("charges the company for a status from the next round", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const drunk = run(game, state, {
       type: "forceStatus",
@@ -288,162 +465,98 @@ describe("wheel", () => {
       status: "alcoholic",
       trigger: null,
     });
-    const round0 = playUntil(drunk, at(0, "career"));
+    const round0 = quietUntil(drunk, at(0, "standings"));
     expect(recapSteps(round0.state, 0).some((s) => s.note === "alcoholic")).toBe(false);
-    const round1 = playUntil(round0, at(1, "recap"));
+    const round1 = quietUntil(round0, at(1, "recap"));
     const step = recapSteps(round1.state, 1).find((s) => s.note === "alcoholic");
-    expect(step?.entries).toContainEqual({
-      playerId: "per",
-      amount: -Math.round(1_000 + 0.05 * salaryOf(round1.state, "per")),
-    });
+    expect(step?.entries).toEqual([
+      {
+        companyId: "rats",
+        amount: -statusCost(round1.state, "per", "alcoholic"),
+        playerIds: ["per"],
+      },
+    ]);
   });
 
-  it("charges a sugar baby a base plus a share of salary, from the next round", () => {
+  it("makes a crypto bro's company buy DOGK every round", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
-    const taken = run(game, state, {
+    const bro = run(game, state, {
       type: "forceStatus",
       playerIds: ["per"],
-      status: "sugarBaby",
+      status: "cryptoBro",
       trigger: null,
     });
-    const recap = playUntil(taken, at(1, "recap"));
-    const salary = salaryOf(recap.state, "per");
-    expect(salary).toBeGreaterThan(0);
-    const step = recapSteps(recap.state, 1).find((s) => s.note === "sugarBaby");
-    expect(step?.entries).toContainEqual({
-      playerId: "per",
-      amount: -Math.round(2_000 + 0.1 * salary),
-    });
+    const recap = quietUntil(bro, at(1, "recap"));
+    expect(recap.state.companies.rats?.holdings.DOGK).toBeGreaterThan(0);
+  });
+
+  it("follows a player to a new company", () => {
+    const { game, state } = playUntil(start("move", partyConfig()), at(0, "decisions"));
+    const moved = run(
+      game,
+      state,
+      { type: "forceStatus", playerIds: ["ola"], status: "alcoholic", trigger: null },
+      { type: "forceSlot", playerId: "ola", slot: "touchedGrass" },
+      { type: "fire", companyId: "rats", playerId: "ola" },
+      { type: "spin" },
+    );
+    const to = moved.state.players.ola?.companyId ?? "";
+    const recap = quietUntil(moved, at(1, "recap"));
+    const step = recapSteps(recap.state, 1).find((s) => s.note === "alcoholic");
+    expect(step?.entries.map((e) => e.companyId)).toEqual([to]);
+  });
+
+  it("gives no career points during burnout", () => {
+    const { game, state } = playUntil(start(), at(0, "activity"));
+    const burnt = run(
+      game,
+      state,
+      { type: "forceStatus", playerIds: ["kari"], status: "burnout", trigger: null },
+      {
+        type: "recordActivity",
+        mode: "individual",
+        placings: { kari: 1, nora: 2, ola: 3, emil: 4, per: 5, sara: 6 },
+      },
+    );
+    expect(careerPoints(burnt.state, "kari")).toBe(0);
   });
 
   it("makes a secret baby likelier with a sugar baby", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const taken = run(game, state, {
       type: "forceStatus",
-      playerIds: ["per"],
+      playerIds: ["kari"],
       status: "sugarBaby",
       trigger: null,
     });
-    const base = taken.state.players.per?.babyChance ?? 0;
-    expect(babyChance(taken.state, "per")).toBeCloseTo(base + 0.1);
-  });
-
-  it("lets a player break up with a sugar baby for a year of living costs", () => {
-    const { game, state } = playUntil(start(), at(1, "decisions"));
-    const taken = run(
-      game,
-      state,
-      { type: "adjust", playerIds: ["per"], cash: 500_000, xp: 0, reason: "test" },
-      { type: "forceStatus", playerIds: ["per"], status: "sugarBaby", trigger: null },
-    );
-    const { rent, food } = livingCosts(taken.state, "per");
-    const before = taken.state.players.per?.cash ?? 0;
-    const broken = run(taken.game, taken.state, {
-      type: "treat",
-      playerId: "per",
-      status: "sugarBaby",
-    });
-    expect(broken.state.players.per?.statuses.sugarBaby).toBeUndefined();
-    expect(broken.state.players.per?.cash).toBe(before - 12 * (rent + food));
-  });
-
-  it("makes rent grow with salary", () => {
-    const { state } = playUntil(start(), at(1, "recap"));
-    const salary = salaryOf(state, "kari");
-    const rent = state.ledger.find(
-      (e) => e.round === 1 && e.playerId === "kari" && e.kind === "rent",
-    );
-    const lifestyle = state.players.kari?.lifestyle ?? "studio";
-    const share = { studio: 0.05, apartment: 0.1, penthouse: 0.2 }[lifestyle];
-    const base = { studio: 1_500, apartment: 4_000, penthouse: 10_000 }[lifestyle];
-    expect(rent?.amount).toBe(-Math.round(base + share * salary));
-  });
-
-  it("makes a repeated status worse", () => {
-    const { game, state } = playUntil(start(), at(0, "decisions"));
-    const twice = run(
-      game,
-      state,
-      { type: "forceStatus", playerIds: ["per"], status: "alcoholic", trigger: null },
-      { type: "forceStatus", playerIds: ["per"], status: "alcoholic", trigger: null },
-    );
-    expect(twice.state.players.per?.statuses.alcoholic?.level).toBe(2);
-  });
-});
-
-describe("leadership", () => {
-  function withCeo(seed: string) {
-    const played = playUntil(
-      start(seed),
-      (s) => Object.values(s.companies).some((c) => c.ceoId !== null) && s.screen === "decisions",
-    );
-    const company = Object.values(played.state.companies).find((c) => c.ceoId !== null);
-    if (!company?.ceoId) throw new Error("No CEO in this game");
-    return { ...played, company, ceoId: company.ceoId };
-  }
-
-  it("removes the CEO when a majority votes against them", () => {
-    const { game, state, company, ceoId } = withCeo("vote");
-    const board = run(game, state, {
-      type: "setRoundType",
-      round: state.round + 1,
-      roundType: "boardMeeting",
-    });
-    const next = playUntil(board, at(state.round + 1, "decisions"));
-    const others = Object.values(next.state.players).filter(
-      (p) => p.companyId === company.id && p.id !== ceoId,
-    );
-    const challenger = others[0];
-    if (!challenger) throw new Error("No challenger");
-    const voted = run(
-      next.game,
-      next.state,
-      { type: "callVote", companyId: company.id, challengerId: challenger.id },
-      ...others.map((p) => ({ type: "castVote" as const, voterId: p.id, inFavour: true })),
-      { type: "closeVote" },
-    );
-    const levelBefore = next.state.players[ceoId]?.level ?? 0;
-    expect(roleOf(voted.state, ceoId)).toBe("employee");
-    expect(voted.state.players[ceoId]?.level).toBe(Math.max(1, levelBefore - 20));
-    expect(voted.state.pendingSpins).toContainEqual({
-      playerId: ceoId,
-      trigger: { kind: "votedOut" },
-    });
-    expect(
-      check(voted.state, { type: "callVote", companyId: company.id, challengerId: challenger.id }),
-    ).not.toBeNull();
+    const base = taken.state.players.kari?.babyChance ?? 0;
+    expect(babyChance(taken.state, "kari")).toBeCloseTo(base + 0.1);
   });
 
   it("exposes hush money in the next paper and cuts revenue", () => {
-    const { game, state, company, ceoId } = withCeo("baby");
+    const { game, state } = playUntil(start("baby"), at(0, "decisions"));
     const hushed = run(
       game,
       state,
-      { type: "forceBaby", playerId: ceoId },
-      { type: "babyChoice", playerId: ceoId, choice: "hush" },
+      { type: "forceBaby", playerId: "kari" },
+      { type: "babyChoice", playerId: "kari", choice: "hush" },
     );
     expect(hushed.state.moments.some((m) => m.kind === "secretBaby" && m.gmOnly)).toBe(true);
-    const next = playUntil(hushed, at(state.round + 1, "roundStart"));
+    expect(cash(hushed.state, "rats")).toBe(
+      cash(state, "rats") - defaultBalance.company.baseRevenue.startup,
+    );
+    const next = playUntil(hushed, at(1, "roundStart"));
     expect(next.state.moments).toContainEqual(
-      expect.objectContaining({ kind: "scandal", playerId: ceoId, round: state.round + 1 }),
+      expect.objectContaining({ kind: "scandal", playerId: "kari", round: 1 }),
     );
-    expect(next.state.companies[company.id]?.scandalCeoId).toBe(ceoId);
+    expect(next.state.companies.rats?.scandalCeoId).toBe("kari");
   });
+});
 
-  it("pays a fired player and makes them a free agent", () => {
-    const { game, state, company, ceoId } = withCeo("fire");
-    const target = Object.values(state.players).find(
-      (p) => p.companyId === company.id && p.id !== ceoId,
-    );
-    if (!target) throw new Error("No one to fire");
-    const fired = run(game, state, { type: "fire", companyId: company.id, playerId: target.id });
-    expect(fired.state.players[target.id]?.companyId).toBeNull();
-    expect(
-      fired.state.ledger.filter((e) => e.playerId === target.id && e.kind === "equity").length,
-    ).toBe(1);
-    expect(fired.state.pendingSpins).toContainEqual({
-      playerId: target.id,
-      trigger: { kind: "fired", by: ceoId },
-    });
+describe("balance", () => {
+  it("stores a copy of the numbers with each game", () => {
+    const { game } = start();
+    expect(game.balance).toEqual(defaultBalance);
+    expect(game.balance).not.toBe(defaultBalance);
   });
 });

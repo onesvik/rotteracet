@@ -1,24 +1,26 @@
 import type { Balance } from "./balance";
-import { resolveCareer } from "./career";
+import { placeUnplaced } from "./drama";
 import { resolveRecap } from "./economy";
 import { resolveMarket, writeRumours } from "./market";
 import {
   activePlayers,
   addCash,
+  addPoints,
+  allCompanies,
   businessValue,
   companyOf,
+  companyValue,
   currentRecord,
   currentType,
-  equityValue,
-  getCompany,
   getPlayer,
   holdingsValue,
   members,
   RuleError,
+  tierFor,
 } from "./queries";
 import { rng } from "./rng";
-import type { GameConfig, RoundRecord, State } from "./types";
-import { ARCS, SCREENS, TICKERS } from "./types";
+import type { ActivityMode, GameConfig, RoundRecord, State } from "./types";
+import { ARCS, SCREENS, TICKERS, TIERS } from "./types";
 
 export function createState(config: GameConfig, balance: Balance, seed: string): State {
   validateConfig(config);
@@ -29,10 +31,12 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     round: 0,
     screen: "roundStart",
     roundTypes: config.rounds.map((r) => r.type),
+    activityModes: config.rounds.map((r) => r.mode ?? "individual"),
     arcs: Object.fromEntries(
       TICKERS.map((t) => [t, config.arcs?.[t] ?? rng(seed, "arc", t).pick(ARCS)]),
     ) as State["arcs"],
     playerOrder: config.players.map((p) => p.id),
+    companyOrder: config.companies.map((c) => c.id),
     players: {},
     companies: {},
     prices: Object.fromEntries(
@@ -43,10 +47,13 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     forcedSlots: {},
     rounds: [],
     ledger: [],
+    points: [],
     moments: [],
     pendingSpins: [],
     pendingBabies: [],
-    vote: null,
+    pendingCeos: [],
+    unplaced: [],
+    coup: null,
     nextId: 1,
   };
   for (const p of config.players) {
@@ -55,21 +62,12 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       name: p.name,
       avatar: p.avatar,
       companyId: config.companies.find((c) => c.members.includes(p.id))?.id ?? null,
-      xp: 0,
-      level: 1,
-      cash: config.startingCash,
-      lifestyle: "studio",
-      holdings: {},
-      businesses: [],
       statuses: {},
       immune: false,
-      viral: false,
       trophies: [],
-      pendingXp: [],
       babyChance: balance.baby.chance,
       hadBaby: false,
       hushRound: null,
-      trialRounds: 0,
       removed: false,
     };
   }
@@ -77,15 +75,15 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     state.companies[c.id] = {
       id: c.id,
       name: c.name,
-      treasury: balance.company.seedPerMember * c.members.length,
+      cash: config.startingCash,
       holdings: {},
-      lastRevenue: 0,
+      businesses: [],
+      office: "garage",
       tier: "startup",
-      ceoId: null,
-      cSuiteIds: [],
-      voteUsed: false,
+      ceoId: c.ceoId ?? c.members[0] ?? null,
       scandalCeoId: null,
       bonusSplit: null,
+      revenueBoost: 0,
     };
   }
   enterRoundStart(state);
@@ -96,31 +94,40 @@ function validateConfig(config: GameConfig): void {
   const ids = new Set(config.players.map((p) => p.id));
   if (ids.size !== config.players.length) throw new RuleError("Player ids must be unique");
   if (config.players.length < 2) throw new RuleError("A game needs at least 2 players");
+  if (config.companies.length < 2) throw new RuleError("A game needs at least 2 companies");
   if (config.rounds.length < 1) throw new RuleError("A game needs at least 1 round");
   const seen = new Set<string>();
   for (const c of config.companies) {
+    if (c.members.length === 0) throw new RuleError(`Company ${c.name} has no players`);
+    if (c.ceoId !== undefined && !c.members.includes(c.ceoId)) {
+      throw new RuleError(`The CEO of ${c.name} is not a member`);
+    }
     for (const id of c.members) {
       if (!ids.has(id)) throw new RuleError(`Company ${c.name} has an unknown member ${id}`);
       if (seen.has(id)) throw new RuleError(`Player ${id} is in more than one company`);
       seen.add(id);
     }
   }
+  if (seen.size !== ids.size) throw new RuleError("Every player must be in a company");
 }
 
 function emptyRecord(state: State): RoundRecord {
   return {
     type: currentType(state),
     activityName: state.config.rounds[state.round]?.activity ?? null,
+    activityMode: state.activityModes[state.round] ?? "individual",
     activity: null,
-    scores: {},
+    companyPlaces: {},
     companyScores: {},
     rumours: [],
     moves: null,
     holderDeltas: {},
     businessOutcomes: [],
-    companyResults: {},
-    career: {},
+    startValues: Object.fromEntries(allCompanies(state).map((c) => [c.id, companyValue(state, c)])),
+    revenue: {},
+    growth: {},
     fired: [],
+    coups: [],
   };
 }
 
@@ -148,7 +155,7 @@ function enterRoundStart(state: State): void {
   }
 
   // Secret baby: only a CEO, at most once per player, more likely every round it misses.
-  for (const company of Object.values(state.companies)) {
+  for (const company of allCompanies(state)) {
     if (company.ceoId === null) continue;
     const ceo = getPlayer(state, company.ceoId);
     if (ceo.hadBaby) continue;
@@ -185,6 +192,7 @@ export function startBaby(state: State, playerId: string): void {
 /** Moves to the next screen and runs what that screen resolves. */
 export function advance(state: State): void {
   if (state.screen === "end") throw new RuleError("The game is over");
+  if (state.screen === "decisions") placeUnplaced(state);
   const index = SCREENS.indexOf(state.screen);
   const next = SCREENS[index + 1];
   if (next === undefined) {
@@ -200,127 +208,198 @@ export function advance(state: State): void {
   state.screen = next;
   if (next === "market") resolveMarket(state);
   if (next === "recap") resolveRecap(state);
-  if (next === "career") resolveCareer(state);
-}
-
-/** End of game: sell everything, pay out equity and pension. Debt stays as negative cash. */
-export function settle(state: State): void {
-  const players = activePlayers(state);
-  const equity = new Map(players.map((p) => [p.id, equityValue(state, p.id)]));
-  for (const p of players) {
-    addCash(state, p.id, "settlement", holdingsValue(state, p.holdings), "stocks");
-    addCash(
-      state,
-      p.id,
-      "settlement",
-      p.businesses.reduce((sum, b) => sum + businessValue(state, b), 0),
-      "businesses",
-    );
-    addCash(state, p.id, "equity", equity.get(p.id) ?? 0);
-    addCash(state, p.id, "pension", p.level * state.balance.pensionPerLevel);
-    p.holdings = {};
-    p.businesses = [];
-  }
-  state.pendingSpins = [];
-  state.pendingBabies = [];
-  state.vote = null;
-  state.screen = "end";
-  state.moments.push({ kind: "gameOver", round: state.round, screen: "end" });
+  if (next === "standings") resolveStandings(state);
 }
 
 /**
- * Activity placings. Personal scores run from 1 (first) to 0 (last); a doomscroller
- * drops one place per level. Places 1–3 win prizes and XP; last place spins the wheel.
+ * Standings screen: career points for the company result, the CEO seat and the bonus
+ * pool; tier changes; timed statuses run down.
  */
-export function recordActivity(
-  state: State,
-  mode: "player" | "company",
-  placings: Record<string, number>,
-): void {
+export function resolveStandings(state: State): void {
   const { balance } = state;
   const record = currentRecord(state);
-  const roundType = balance.roundTypes[currentType(state)];
-  const entrants = Object.keys(placings);
-  const n = entrants.length;
-  const score = (place: number) => (n > 1 ? Math.max(0, (n - place) / (n - 1)) : 1);
-  const doom = (playerId: string) => getPlayer(state, playerId).statuses.doomscroller?.level ?? 0;
 
-  // Effective place per player.
-  const places = new Map<string, number>();
-  if (mode === "player") {
-    for (const [id, place] of Object.entries(placings)) {
-      places.set(id, Math.min(n, place + doom(id)));
+  const growth = allCompanies(state).map((c) => {
+    const start = record.startValues[c.id] ?? 0;
+    const value = companyValue(state, c);
+    const change = start > 0 ? (value - start) / start : value > start ? 1 : 0;
+    record.growth[c.id] = change;
+    return { company: c, change };
+  });
+  growth.sort((a, b) => b.change - a.change);
+  growth.forEach(({ company, change }) => {
+    const place = growth.findIndex((g) => g.change === change);
+    const points = balance.points.company[place] ?? 0;
+    if (points <= 0) return;
+    for (const p of members(state, company.id)) {
+      addPoints(state, p.id, "company", points, ordinal(place + 1));
     }
-  } else {
-    for (const [companyId, place] of Object.entries(placings)) {
-      for (const p of members(state, companyId)) places.set(p.id, place);
-    }
-  }
+  });
 
-  for (const [id, place] of places) {
-    record.scores[id] =
-      mode === "player" ? score(place) : Math.max(0, score(place) - doom(id) / Math.max(1, n - 1));
-  }
-  for (const company of Object.values(state.companies)) {
-    if (mode === "company") {
-      const place = placings[company.id];
-      if (place !== undefined) record.companyScores[company.id] = score(place);
-    } else {
-      const scored = members(state, company.id).filter((p) => p.id in record.scores);
-      if (scored.length > 0) {
-        record.companyScores[company.id] =
-          scored.reduce((sum, p) => sum + (record.scores[p.id] ?? 0), 0) / scored.length;
+  for (const company of allCompanies(state)) {
+    if (company.ceoId !== null) addPoints(state, company.ceoId, "ceo", balance.points.ceo);
+    if (company.bonusSplit) {
+      for (const [id, amount] of Object.entries(company.bonusSplit)) {
+        if (state.players[id]?.companyId === company.id) addPoints(state, id, "bonus", amount);
+      }
+      company.bonusSplit = null;
+    }
+
+    const tier = tierFor(state, companyValue(state, company));
+    if (tier !== company.tier) {
+      const up = TIERS.indexOf(tier) > TIERS.indexOf(company.tier);
+      state.moments.push({
+        kind: "tierChange",
+        companyId: company.id,
+        from: company.tier,
+        to: tier,
+        round: state.round,
+        screen: state.screen,
+      });
+      company.tier = tier;
+      if (up && company.ceoId !== null) {
+        state.pendingSpins.push({
+          playerId: company.ceoId,
+          trigger: { kind: "tierUp", companyId: company.id, tier },
+        });
       }
     }
   }
 
-  record.activity = { name: record.activityName, mode, placings };
-
-  const activity = record.activityName ? `: ${record.activityName}` : "";
-  for (const [id, place] of places) {
-    const cash = Math.round((balance.prizes[place - 1] ?? 0) * roundType.prizes);
-    const xp = Math.round((balance.xp.placing[place - 1] ?? 0) * roundType.xp);
-    if (cash === 0 && xp === 0) continue;
-    const name = `${ordinal(place)} place${activity}`;
-    addCash(state, id, "trophy", cash, name);
-    const p = getPlayer(state, id);
-    p.pendingXp.push({ source: "placing", amount: xp, note: name });
-    p.trophies.push({ round: state.round, name });
+  for (const p of activePlayers(state)) {
+    for (const [id, status] of Object.entries(p.statuses)) {
+      if (status.roundsLeft === null) continue;
+      status.roundsLeft--;
+      if (status.roundsLeft <= 0) delete p.statuses[id as keyof typeof p.statuses];
+    }
   }
-  for (let place = 1; place <= Math.min(n, balance.prizes.length); place++) {
-    const winners = [...places].filter(([, pl]) => pl === place).map(([id]) => id);
+}
+
+/** End of game: every company sells its stocks and side businesses. */
+export function settle(state: State): void {
+  for (const company of allCompanies(state)) {
+    addCash(state, company.id, "settlement", holdingsValue(state, company.holdings), "stocks");
+    addCash(
+      state,
+      company.id,
+      "settlement",
+      company.businesses.reduce((sum, b) => sum + businessValue(state, b), 0),
+      "businesses",
+    );
+    company.holdings = {};
+    company.businesses = [];
+  }
+  state.pendingSpins = [];
+  state.pendingBabies = [];
+  state.pendingCeos = [];
+  placeUnplaced(state);
+  state.coup = null;
+  state.screen = "end";
+  state.moments.push({ kind: "gameOver", round: state.round, screen: "end" });
+}
+
+/** Places run from 1; ties share a place. Turns values into places, best (lowest) first. */
+function placesBy(values: Map<string, number>): Map<string, number> {
+  const sorted = [...values.values()].sort((a, b) => a - b);
+  return new Map([...values].map(([id, v]) => [id, sorted.indexOf(v) + 1]));
+}
+
+/**
+ * Activity placings. Team: the GM places companies, and everyone who played gets the
+ * company's points. Individual: the GM places players; a doomscroller drops a place per
+ * level and a gym arc climbs one; companies are placed by their players' average place.
+ */
+export function recordActivity(
+  state: State,
+  mode: ActivityMode,
+  placings: Record<string, number>,
+  sittingOut: string[],
+): void {
+  const { balance } = state;
+  const record = currentRecord(state);
+  const n = Object.keys(placings).length;
+  const activity = record.activityName ? `: ${record.activityName}` : "";
+
+  let companyPlaces: Map<string, number>;
+  /** Players who took part, with the place that counts for them. */
+  const players = new Map<string, number>();
+
+  if (mode === "team") {
+    companyPlaces = new Map(Object.entries(placings));
+    for (const [companyId, place] of companyPlaces) {
+      for (const p of members(state, companyId)) {
+        if (!sittingOut.includes(p.id)) players.set(p.id, place);
+      }
+    }
+  } else {
+    for (const [id, place] of Object.entries(placings)) {
+      const p = getPlayer(state, id);
+      const doom = p.statuses.doomscroller?.level ?? 0;
+      const gym = p.statuses.gym ? 1 : 0;
+      players.set(id, Math.min(n, Math.max(1, place + doom - gym)));
+    }
+    const averages = new Map<string, number>();
+    for (const company of allCompanies(state)) {
+      const places = members(state, company.id).flatMap((p) => players.get(p.id) ?? []);
+      if (places.length > 0) {
+        averages.set(company.id, places.reduce((a, b) => a + b, 0) / places.length);
+      }
+    }
+    companyPlaces = placesBy(averages);
+  }
+
+  const entrants = companyPlaces.size;
+  for (const [companyId, place] of companyPlaces) {
+    record.companyPlaces[companyId] = place;
+    record.companyScores[companyId] =
+      entrants > 1 ? Math.max(0, (entrants - place) / (entrants - 1)) : 1;
+  }
+  record.activity = { name: record.activityName, mode, placings, sittingOut };
+
+  const table = mode === "team" ? balance.points.team : balance.points.individual;
+  for (const [id, place] of players) {
+    const points = table[place - 1] ?? 0;
+    if (points <= 0) continue;
+    const name = `${ordinal(place)} place${activity}`;
+    addPoints(state, id, mode === "team" ? "team" : "activity", points, name);
+    getPlayer(state, id).trophies.push({ round: state.round, name });
+  }
+  for (let place = 1; place <= table.length; place++) {
+    const winners = [...players].filter(([, pl]) => pl === place).map(([id]) => id);
     if (winners.length === 0) continue;
     state.moments.push({
       kind: "trophy",
       name: `${ordinal(place)} place`,
       winners,
-      cash: Math.round((balance.prizes[place - 1] ?? 0) * roundType.prizes),
-      xp: Math.round((balance.xp.placing[place - 1] ?? 0) * roundType.xp),
+      cash: 0,
+      points: Math.round((table[place - 1] ?? 0) * balance.roundTypes[currentType(state)].points),
       round: state.round,
       screen: state.screen,
     });
   }
 
-  const first = Math.min(...places.values());
-  const last = Math.max(...places.values());
-  if (last > first) {
-    for (const [id, place] of places) {
-      if (place === last) state.pendingSpins.push({ playerId: id, trigger: { kind: "lastPlace" } });
-    }
-    // Winning spins the success wheel. A winning company spins only its CEO.
-    const winners =
-      mode === "player"
-        ? [...places].filter(([, place]) => place === first).map(([id]) => id)
-        : Object.entries(placings)
-            .filter(([, place]) => place === first)
-            .flatMap(([companyId]) => getCompany(state, companyId).ceoId ?? []);
-    for (const id of winners) {
-      state.pendingSpins.push({ playerId: id, trigger: { kind: "firstPlace" } });
-    }
+  // Last place spins the failure wheel, first place the success wheel. A losing team
+  // spins everyone who played; a winning team spins its CEO.
+  const placesUsed = [...(mode === "team" ? companyPlaces : players).values()];
+  const first = Math.min(...placesUsed);
+  const last = Math.max(...placesUsed);
+  if (last <= first) return;
+  for (const [id, place] of players) {
+    if (place === last) state.pendingSpins.push({ playerId: id, trigger: { kind: "lastPlace" } });
+  }
+  const winners =
+    mode === "team"
+      ? [...companyPlaces].flatMap(([companyId, place]) => {
+          const ceo = state.companies[companyId]?.ceoId;
+          return place === first && ceo ? [ceo] : [];
+        })
+      : [...players].filter(([, place]) => place === first).map(([id]) => id);
+  for (const id of winners) {
+    state.pendingSpins.push({ playerId: id, trigger: { kind: "firstPlace" } });
   }
 }
 
-function ordinal(n: number): string {
+export function ordinal(n: number): string {
   if (n % 100 >= 11 && n % 100 <= 13) return `${n}th`;
   return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 }

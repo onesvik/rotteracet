@@ -9,14 +9,19 @@ export interface Profile {
   avatar: string;
   createdAt: number;
   gamesPlayed: number;
+  /** Games the player's company won. */
   wins: number;
-  bestNetWorth: number | null;
+  mvps: number;
+  bestPoints: number | null;
 }
 
-export interface FinalStanding {
-  playerId: string;
-  netWorth: number;
-  rank: number;
+/** How a finished game ended. */
+export interface FinalResult {
+  winnerId: string;
+  winnerName: string;
+  value: number;
+  mvpId: string;
+  mvpPoints: number;
 }
 
 export interface SavedGame {
@@ -28,7 +33,8 @@ export interface SavedGame {
   finishedAt: number | null;
   /** The whole save: config, balance, seed and the action log. */
   game: Game;
-  result: FinalStanding[] | null;
+  /** Set when the game ended. Saves from before the company pivot hold an older shape. */
+  result: FinalResult | null;
 }
 
 export class RotteracetDb extends Dexie {

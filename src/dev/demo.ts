@@ -1,6 +1,6 @@
-import { ceoDecisions, playerDecisions, STYLES } from "../../sim/bots";
+import { castVotes, companyDecisions, coupCall, STYLES } from "../../sim/bots";
 import {
-  activePlayers,
+  allCompanies,
   check,
   demoConfig,
   newGame,
@@ -29,11 +29,14 @@ export function playDemo(
   const state = replay(game);
   const actions: Action[] = [];
   const r = rng(seed, "demo");
-  const styles = Object.fromEntries(activePlayers(state).map((p) => [p.id, r.pick(STYLES)]));
+  const styles = Object.fromEntries(allCompanies(state).map((c) => [c.id, r.pick(STYLES)]));
   const play = (action: Action) => {
     if (check(state, action) !== null) return;
     step(state, action);
     actions.push(action);
+  };
+  const spinAll = () => {
+    while (state.pendingSpins.length > 0) play({ type: "spin" });
   };
 
   let decided = -1;
@@ -45,11 +48,18 @@ export function playDemo(
       state.pendingSpins.length === 0
     ) {
       decided = state.round;
-      for (const p of activePlayers(state)) {
-        playerDecisions(state, p.id, styles[p.id] ?? "balanced", r).forEach(play);
+      for (const company of allCompanies(state)) {
+        const coup = coupCall(state, company.id, r);
+        if (coup && check(state, coup) === null) {
+          play(coup);
+          castVotes(state, r).forEach(play);
+          play({ type: "closeVote" });
+          spinAll();
+        }
       }
-      for (const company of Object.values(state.companies)) {
-        ceoDecisions(state, company.id, r).forEach(play);
+      for (const company of allCompanies(state)) {
+        companyDecisions(state, company.id, styles[company.id] ?? "balanced", r).forEach(play);
+        spinAll();
       }
     }
     const action = nextAutoAction(state);

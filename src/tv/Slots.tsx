@@ -97,7 +97,9 @@ function Machine({ state, spin }: { state: State; spin: SlotsMoment }) {
       <div className="machine-head">
         {p && <Avatar avatar={p.avatar} size="1.6em" />}
         <strong>{p?.name}</strong>
-        <span className="muted">bets {money(spin.stake)}</span>
+        <span className="muted">
+          bets {money(spin.stake)} of {state.companies[spin.companyId]?.name}&apos;s money
+        </span>
       </div>
       <div className="machine-reels">
         {strips.map((strip, i) => (

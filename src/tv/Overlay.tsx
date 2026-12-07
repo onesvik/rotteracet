@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { businesses } from "../content/businesses";
-import { tiers } from "../content/rounds";
+import { offices, tiers } from "../content/rounds";
 import { slots, triggerText } from "../content/wheel";
-import type { State } from "../engine";
+import { OFFICES, TIERS as TIER_ORDER, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money, signedMoney } from "../ui/format";
 import { MOMENT_MS, ROW_DELAY_MS, SPIN_MS, STORY_MS, type Show } from "./queue";
@@ -131,6 +131,7 @@ function Reel({
   });
 
   const nameOf = (id: string) => state.players[id]?.name ?? id;
+  const companyOf = (id: string) => state.companies[id]?.name ?? id;
   return (
     <div className={`reel ${rows.length > 3 ? "compact" : ""}`}>
       <div className="reel-window" ref={window}>
@@ -143,7 +144,7 @@ function Reel({
               <div className="reel-who">
                 {p && <Avatar avatar={p.avatar} size="1.6em" />}
                 <strong>{p?.name}</strong>
-                <span className="muted">{triggerText(row.moment.trigger, nameOf)}</span>
+                <span className="muted">{triggerText(row.moment.trigger, nameOf, companyOf)}</span>
                 <span className={`wheel-tag ${row.moment.wheel}`}>
                   {row.moment.wheel === "success" ? "Success wheel" : "Failure wheel"}
                 </span>
@@ -174,7 +175,7 @@ function Reel({
         <ul className="stories">
           {rows.map(({ moment: m }, i) => (
             <li key={i}>
-              {triggerText(m.trigger, nameOf)}. <strong>{nameOf(m.playerId)}</strong>{" "}
+              {triggerText(m.trigger, nameOf, companyOf)}. <strong>{nameOf(m.playerId)}</strong>{" "}
               <strong className={`tier-text-${slots[m.slot].tier}`}>{slots[m.slot].phrase}</strong>{" "}
               and {m.habit}. {slots[m.slot].emoji}
               {m.amount !== 0 && <strong className="good"> {signedMoney(m.amount)}</strong>}
@@ -206,31 +207,36 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
       return {
         emoji: "👶",
         title: `${name(m.playerId)} is now a parent`,
-        text: "Salary −20% for the rest of the game. Leaves early for kindergarten.",
+        text: "Kindergarten costs every round, and a CEO who is a parent leaves early: revenue −10%.",
         tone: "bad",
         playerId: m.playerId,
       };
     case "bankrupt":
       return {
         emoji: "💥",
-        title: `${name(m.playerId)}'s ${businesses[m.business].noun} went bankrupt`,
+        title: `${company(m.companyId)}'s ${businesses[m.business].noun} went bankrupt`,
         text: `${m.reason} ${money(m.price)} gone.`,
         tone: "boom",
-        playerId: m.playerId,
+        ...(m.playerId ? { playerId: m.playerId } : {}),
       };
     case "fired":
       return {
         emoji: "🔥",
         title: `${name(m.by)} fired ${name(m.playerId)}`,
-        text: `${name(m.playerId)} leaves ${company(m.companyId)} with equity and severance, and is now a free agent.`,
+        text: `${name(m.playerId)} leaves ${company(m.companyId)}. ${company(m.companyId)} pays the severance.`,
         tone: "bad",
         playerId: m.playerId,
       };
-    case "hired":
+    case "joined":
       return {
         emoji: "🤝",
-        title: `${company(m.companyId)} hired ${name(m.playerId)}`,
-        text: m.signOn > 0 ? `Sign-on bonus ${money(m.signOn)}.` : undefined,
+        title: `${name(m.playerId)} joins ${company(m.companyId)}`,
+        text:
+          m.reason === "offer"
+            ? `${company(m.companyId)} paid ${m.from ? company(m.from) : "the old company"} ${money(m.amount)}.`
+            : m.reason === "fired"
+              ? `${company(m.companyId)} is the smallest company, so ${name(m.playerId)} lands there.`
+              : undefined,
         tone: "good",
         playerId: m.playerId,
       };
@@ -238,16 +244,21 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
       return {
         emoji: "🙅",
         title: `${name(m.playerId)} said no to ${company(m.companyId)}`,
-        text: `Turned down ${money(m.signOn)}.`,
+        text: `Turned down an offer of ${money(m.amount)}.`,
         tone: "bad",
         playerId: m.playerId,
       };
-    case "vote":
+    case "coup":
       return {
-        emoji: m.passed ? "🗳️" : "🛡️",
-        title: m.passed ? "The CEO is out" : "The CEO survives",
-        text: `${name(m.challengerId)} called the vote in ${company(m.companyId)}: ${m.yes} yes, ${m.no} no.`,
-        tone: m.passed ? "bad" : "good",
+        emoji: m.passed ? "🗡️" : "🛡️",
+        title: m.passed
+          ? `${name(m.challengerId)} takes over ${company(m.companyId)}`
+          : `${name(m.ceoId)} survives the coup`,
+        text: m.passed
+          ? `${name(m.ceoId)} is out as CEO: ${m.yes} yes, ${m.no} no.`
+          : `${name(m.challengerId)} tried and failed: ${m.yes} yes, ${m.no} no.`,
+        tone: m.passed ? "boom" : "good",
+        playerId: m.passed ? m.challengerId : m.ceoId,
       };
     case "newCeo":
       return {
@@ -257,28 +268,19 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
         tone: "good",
         playerId: m.playerId,
       };
-    case "newCSuite":
-      return {
-        emoji: "💼",
-        title: `${name(m.playerId)} is now ${m.title}`,
-        text: company(m.companyId),
-        tone: "good",
-        playerId: m.playerId,
-      };
-    case "demoted":
-      return {
-        emoji: "📉",
-        title: `${name(m.playerId)} drops to lvl ${m.to}`,
-        text: `Down from lvl ${m.from}.`,
-        tone: "bad",
-        playerId: m.playerId,
-      };
     case "tierChange":
       return {
         emoji: tiers[m.to].emoji,
         title: `${company(m.companyId)} is now a ${tiers[m.to].label.toLowerCase()}`,
         text: `Was a ${tiers[m.from].label.toLowerCase()}.`,
-        tone: "good",
+        tone: TIER_ORDER.indexOf(m.to) > TIER_ORDER.indexOf(m.from) ? "good" : "bad",
+      };
+    case "officeMove":
+      return {
+        emoji: offices[m.to].emoji,
+        title: `${company(m.companyId)} moves to a ${offices[m.to].label.toLowerCase()}`,
+        text: `Out of the ${offices[m.from].label.toLowerCase()}.`,
+        tone: OFFICES.indexOf(m.to) > OFFICES.indexOf(m.from) ? "good" : "bad",
       };
     default:
       return null;

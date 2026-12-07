@@ -1,8 +1,8 @@
 import { Saves } from "./saves";
 
-export type { FinalStanding, Profile, SavedGame } from "./db";
+export type { FinalResult, Profile, SavedGame } from "./db";
 export { RotteracetDb } from "./db";
-export { newId, Saves, type LoadedGame } from "./saves";
+export { isOldRules, newId, Saves, type LoadedGame } from "./saves";
 export { GameSession, type Snapshot } from "./session";
 
 /** The app's saves. */

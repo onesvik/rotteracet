@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { saves, type Profile, type SavedGame } from "../storage";
+import { isOldRules, saves, type FinalResult, type Profile, type SavedGame } from "../storage";
 import { Avatar } from "../ui/Avatar";
 import { money } from "../ui/format";
 import { ProfileForm } from "./ProfileForm";
@@ -38,7 +38,7 @@ export function Home({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
     };
   }, [version]);
 
-  const unfinished = games?.find((g) => g.finishedAt === null);
+  const unfinished = games?.find((g) => g.finishedAt === null && !isOldRules(g.game));
   const nameOf = (id: string) => profiles.find((p) => p.id === id)?.name ?? "?";
 
   return (
@@ -103,19 +103,23 @@ export function Home({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: (
                 <strong>{g.name}</strong>{" "}
                 <small className="muted">
                   {date(g.updatedAt)} ·{" "}
-                  {g.finishedAt
-                    ? `won by ${g.result?.[0] ? `${nameOf(g.result[0].playerId)} (${money(g.result[0].netWorth)})` : "?"}`
-                    : `${g.game.actions.length} actions, not finished`}
+                  {isOldRules(g.game)
+                    ? "made with the old rules, can only be exported"
+                    : g.finishedAt
+                      ? winnerLine(g.result, nameOf)
+                      : `${g.game.actions.length} actions, not finished`}
                 </small>
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  onOpen(g.id);
-                }}
-              >
-                Open
-              </button>
+              {!isOldRules(g.game) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpen(g.id);
+                  }}
+                >
+                  Open
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -183,8 +187,8 @@ function ProfileRow({ profile: p, onChange }: { profile: Profile; onChange: () =
       <span className="grow">
         <strong>{p.name}</strong>{" "}
         <small className="muted">
-          {p.gamesPlayed} games · {p.wins} wins
-          {p.bestNetWorth !== null && ` · best ${money(p.bestNetWorth)}`}
+          {p.gamesPlayed} games · {p.wins} wins · {p.mvps} MVP
+          {p.bestPoints !== null && ` · best ${p.bestPoints} points`}
         </small>
       </span>
       <button
@@ -205,4 +209,10 @@ function ProfileRow({ profile: p, onChange }: { profile: Profile; onChange: () =
       </ConfirmButton>
     </li>
   );
+}
+
+/** "won by Rat Capital ($812,000), MVP Kari". Saves from before the company pivot say less. */
+function winnerLine(result: FinalResult | null, nameOf: (id: string) => string): string {
+  if (!result || typeof result.winnerName !== "string") return "finished";
+  return `won by ${result.winnerName} (${money(result.value)}), MVP ${nameOf(result.mvpId)}`;
 }

@@ -1,10 +1,11 @@
 import { businesses as businessContent } from "../content/businesses";
 import { stocks as stockContent } from "../content/stocks";
-import { interpolate } from "./levels";
-import { activePlayers, addCash, currentRecord, currentType, price } from "./queries";
+import { interpolate } from "./interpolate";
+import { addCash, allCompanies, businessValue, currentRecord, currentType, price } from "./queries";
 import { rng } from "./rng";
-import type { BusinessOutcome, Rumour, State, Ticker } from "./types";
+import type { Rumour, State, Ticker } from "./types";
 import { TICKERS } from "./types";
+import { pickMembers } from "./wheel";
 
 function cents(value: number): number {
   return Math.max(0.01, Math.round(value * 100) / 100);
@@ -67,7 +68,8 @@ export function writeRumours(state: State): Rumour[] {
 export function resolveMarket(state: State): void {
   const record = currentRecord(state);
   record.moves = {};
-  // A player's biggest rise this round; one boom spin each, however many stocks boom.
+  // Each company's biggest crash and biggest rise this round; one spin each.
+  const crashes = new Map<string, { ticker: Ticker; drop: number }>();
   const booms = new Map<string, { ticker: Ticker; rise: number }>();
   for (const ticker of TICKERS) {
     const from = price(state, ticker);
@@ -76,83 +78,90 @@ export function resolveMarket(state: State): void {
     record.moves[ticker] = { from, to };
 
     const deltas: Record<string, number> = {};
-    for (const p of activePlayers(state)) {
-      const shares = p.holdings[ticker] ?? 0;
+    const change = to / from - 1;
+    for (const company of allCompanies(state)) {
+      const shares = company.holdings[ticker] ?? 0;
       if (shares <= 0) continue;
-      deltas[p.id] = Math.round(shares * (to - from));
-      const change = to / from - 1;
+      deltas[company.id] = Math.round(shares * (to - from));
       if (change <= -state.balance.stocks.crashSpin) {
-        state.pendingSpins.push({
-          playerId: p.id,
-          trigger: { kind: "stockCrash", ticker, drop: -change },
-        });
+        const worst = crashes.get(company.id);
+        if (!worst || -change > worst.drop) crashes.set(company.id, { ticker, drop: -change });
       } else if (change >= state.balance.stocks.boomSpin) {
-        const best = booms.get(p.id);
-        if (!best || change > best.rise) booms.set(p.id, { ticker, rise: change });
+        const best = booms.get(company.id);
+        if (!best || change > best.rise) booms.set(company.id, { ticker, rise: change });
       }
     }
     record.holderDeltas[ticker] = deltas;
   }
-  for (const [playerId, boom] of booms) {
-    state.pendingSpins.push({ playerId, trigger: { kind: "stockBoom", ...boom } });
+  // One or two members lose their head over a crash; one member spins for a boom.
+  for (const [companyId, crash] of crashes) {
+    for (const playerId of pickMembers(state, companyId, `crash/${crash.ticker}`, 1, 2)) {
+      state.pendingSpins.push({ playerId, trigger: { kind: "stockCrash", ...crash } });
+    }
+  }
+  for (const [companyId, boom] of booms) {
+    for (const playerId of pickMembers(state, companyId, `boom/${boom.ticker}`, 1, 1)) {
+      state.pendingSpins.push({ playerId, trigger: { kind: "stockBoom", ...boom } });
+    }
   }
   state.nudges = {};
 
-  for (const p of activePlayers(state)) {
-    for (const business of [...p.businesses]) {
+  for (const company of allCompanies(state)) {
+    for (const business of [...company.businesses]) {
       const odds = state.balance.businesses[business.type];
       const r = rng(state.seed, "business", state.round, business.id);
       const roll = r.next();
       const forced = business.id in state.forcedBankruptcies;
-      let outcome: BusinessOutcome;
+      const base = { companyId: company.id, businessId: business.id, type: business.type };
       if (forced || roll < odds.failChance) {
+        const playerId = pickMembers(state, company.id, `bankrupt/${business.id}`, 1, 1)[0];
+        const name = playerId ? (state.players[playerId]?.name ?? company.name) : company.name;
         const reason = (
           state.forcedBankruptcies[business.id] ??
           r.pick(businessContent[business.type].bankruptcyReasons)
-        ).replaceAll("{name}", p.name);
-        p.businesses = p.businesses.filter((b) => b.id !== business.id);
-        outcome = {
-          playerId: p.id,
-          businessId: business.id,
-          type: business.type,
+        ).replaceAll("{name}", name);
+        company.businesses = company.businesses.filter((b) => b.id !== business.id);
+        record.businessOutcomes.push({
+          ...base,
           outcome: "bankrupt",
-          amount: -business.price,
+          amount: -businessValue(state, business),
           reason,
-        };
+          playerId: playerId ?? null,
+        });
         state.moments.push({
           kind: "bankrupt",
-          playerId: p.id,
+          companyId: company.id,
+          playerId: playerId ?? null,
           business: business.type,
           reason,
           price: business.price,
           round: state.round,
           screen: state.screen,
         });
-        state.pendingSpins.push({
-          playerId: p.id,
-          trigger: { kind: "bankrupt", business: business.type },
-        });
+        if (playerId) {
+          state.pendingSpins.push({
+            playerId,
+            trigger: { kind: "bankrupt", business: business.type },
+          });
+        }
       } else if (roll < odds.failChance + odds.incomeChance) {
-        addCash(state, p.id, "business", odds.income, business.type);
-        outcome = {
-          playerId: p.id,
-          businessId: business.id,
-          type: business.type,
+        addCash(state, company.id, "business", odds.income, business.type);
+        record.businessOutcomes.push({
+          ...base,
           outcome: "income",
           amount: odds.income,
           reason: null,
-        };
+          playerId: null,
+        });
       } else {
-        outcome = {
-          playerId: p.id,
-          businessId: business.id,
-          type: business.type,
+        record.businessOutcomes.push({
+          ...base,
           outcome: "quiet",
           amount: 0,
           reason: null,
-        };
+          playerId: null,
+        });
       }
-      record.businessOutcomes.push(outcome);
     }
   }
   state.forcedBankruptcies = {};

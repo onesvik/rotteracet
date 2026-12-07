@@ -8,7 +8,9 @@ describe("demo game", () => {
     const state = replay(game);
     expect(state.round).toBe(4);
     expect(state.screen).toBe("market");
-    expect(Object.values(state.players).some((p) => Object.keys(p.holdings).length > 0)).toBe(true);
+    expect(Object.values(state.companies).some((c) => Object.keys(c.holdings).length > 0)).toBe(
+      true,
+    );
   });
 
   it("can play a 15-player party to the end", () => {

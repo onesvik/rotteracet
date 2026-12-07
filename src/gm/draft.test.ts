@@ -18,7 +18,8 @@ const profile = (id: string): Profile => ({
   createdAt: 0,
   gamesPlayed: 0,
   wins: 0,
-  bestNetWorth: null,
+  mvps: 0,
+  bestPoints: null,
 });
 const profiles = ["a", "b", "c", "d", "e"].map(profile);
 
@@ -58,7 +59,9 @@ describe("game setup", () => {
     draft = { ...draft, rounds: [{ type: "standard", activity: " Beer pong " }] };
     expect(draftProblems(draft)).toEqual([]);
     const config = toConfig(draft, profiles);
-    expect(config.rounds).toEqual([{ type: "standard", activity: "Beer pong" }]);
+    expect(config.rounds).toEqual([
+      { type: "standard", mode: "individual", activity: "Beer pong" },
+    ]);
     expect(() => newGame(config, "seed")).not.toThrow();
   });
 });

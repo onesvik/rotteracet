@@ -23,6 +23,7 @@ async function profiledConfig() {
     companies: config.companies.map((c) => ({
       ...c,
       members: c.members.map((m) => ids.get(m) ?? m),
+      ceoId: c.ceoId === undefined ? undefined : ids.get(c.ceoId),
     })),
   };
 }
@@ -63,10 +64,9 @@ describe("saves", () => {
     autoplay(session, 5);
     const before = session.snapshot().state;
     session.dispatch({
-      type: "adjust",
-      playerIds: [Object.keys(before.players)[0] ?? ""],
-      cash: 1_000,
-      xp: 0,
+      type: "adjustCash",
+      companyIds: [Object.keys(before.companies)[0] ?? ""],
+      amount: 1_000,
       reason: "test",
     });
     session.undo();
@@ -107,6 +107,7 @@ describe("saves", () => {
     const profiles = await saves.listProfiles();
     expect(profiles.every((p) => p.gamesPlayed === 1)).toBe(true);
     expect(profiles.reduce((sum, p) => sum + p.wins, 0)).toBeGreaterThanOrEqual(1);
+    expect(profiles.reduce((sum, p) => sum + p.mvps, 0)).toBeGreaterThanOrEqual(1);
     expect(await saves.latestUnfinished()).toBeNull();
   });
 

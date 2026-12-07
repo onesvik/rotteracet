@@ -1,20 +1,22 @@
 import { businesses } from "../../content/businesses";
 import { recapLabel } from "../../content/recap";
-import { titleFor } from "../../content/titles";
+import { pointSources, tiers } from "../../content/rounds";
 import { stocks } from "../../content/stocks";
 import {
   activePlayers,
+  careerPoints,
   currentRecord,
   leaderboard,
+  mvpRace,
   recapSteps,
   TICKERS,
   type State,
 } from "../../engine";
 import { money, signedMoney, signedPercent, stockPrice } from "../../ui/format";
 import { useGame } from "../context";
-import { Card, PlayerName } from "../widgets";
+import { Card, CompanyName, PlayerName } from "../widgets";
 
-const nameOf = (state: State, id: string) => state.players[id]?.name ?? id;
+const companyName = (state: State, id: string) => state.companies[id]?.name ?? id;
 
 export function Market() {
   const { state } = useGame();
@@ -41,7 +43,7 @@ export function Market() {
                   <td className={`num ${change >= 0 ? "good" : "bad"}`}>{signedPercent(change)}</td>
                   <td className="small">
                     {holders
-                      .map(([id, delta]) => `${nameOf(state, id)} ${signedMoney(delta)}`)
+                      .map(([id, delta]) => `${companyName(state, id)} ${signedMoney(delta)}`)
                       .join(" · ")}
                   </td>
                 </tr>
@@ -55,12 +57,12 @@ export function Market() {
           <ul className="plain">
             {record.businessOutcomes.map((o) => (
               <li key={o.businessId}>
-                {businesses[o.type].emoji} <PlayerName state={state} id={o.playerId} />:{" "}
+                {businesses[o.type].emoji} <CompanyName state={state} id={o.companyId} />:{" "}
                 {o.outcome === "income" && <span className="good">💰 {money(o.amount)}</span>}
                 {o.outcome === "quiet" && <span className="muted">😐 quiet</span>}
                 {o.outcome === "bankrupt" && (
                   <span className="bad">
-                    💥 bankrupt, {money(-o.amount)} lost. {o.reason}
+                    💥 bankrupt, {money(-o.amount)} of value lost. {o.reason}
                   </span>
                 )}
               </li>
@@ -75,9 +77,10 @@ export function Market() {
 export function Recap() {
   const { state } = useGame();
   const record = currentRecord(state);
+  const nameOf = (id: string) => state.players[id]?.name ?? id;
   return (
     <>
-      <Card title="💸 What the round did to everyone's money">
+      <Card title="💸 What the round did to each company's money">
         <table className="table">
           <tbody>
             {recapSteps(state, state.round).map((step, i) => {
@@ -89,8 +92,10 @@ export function Recap() {
                   </td>
                   <td className="small">
                     {step.entries.map((e) => (
-                      <span key={e.playerId} className={e.amount >= 0 ? "good" : "bad"}>
-                        {nameOf(state, e.playerId)} {signedMoney(e.amount)}{" "}
+                      <span key={e.companyId} className={e.amount >= 0 ? "good" : "bad"}>
+                        {companyName(state, e.companyId)}
+                        {e.playerIds.length > 0 && ` (${e.playerIds.map(nameOf).join(", ")})`}{" "}
+                        {signedMoney(e.amount)}{" "}
                       </span>
                     ))}
                   </td>
@@ -100,14 +105,13 @@ export function Recap() {
           </tbody>
         </table>
       </Card>
-      <Card title="🏢 Companies">
+      <Card title="💰 Revenue">
         <ul className="plain">
-          {Object.entries(record.companyResults).map(([id, r]) => (
+          {Object.entries(record.revenue).map(([id, revenue]) => (
             <li key={id}>
-              <strong>{state.companies[id]?.name}</strong>: revenue {money(r.revenue)}, salaries{" "}
-              {money(r.salariesPaid)}
-              {r.salariesPaid < r.salariesDue && (
-                <span className="bad"> (cut; {money(r.salariesDue)} was due)</span>
+              <CompanyName state={state} id={id} />: {money(revenue)}
+              {record.companyPlaces[id] !== undefined && (
+                <span className="muted"> (place {record.companyPlaces[id]} in the activity)</span>
               )}
             </li>
           ))}
@@ -117,51 +121,57 @@ export function Recap() {
   );
 }
 
-export function Career() {
+export function Standings() {
   const { state } = useGame();
   const record = currentRecord(state);
-  const roles = state.moments.filter(
-    (m) =>
-      (m.kind === "newCeo" || m.kind === "newCSuite") &&
-      m.round === state.round &&
-      m.screen === "career",
+  const points = state.points.filter((e) => e.round === state.round);
+  const tierChanges = state.moments.filter(
+    (m) => m.kind === "tierChange" && m.round === state.round,
   );
   return (
     <>
-      <Card title="🪜 XP this round">
+      <Card title="📈 Value growth this round">
+        <ul className="plain">
+          {Object.entries(record.growth)
+            .sort(([, a], [, b]) => b - a)
+            .map(([id, growth]) => (
+              <li key={id}>
+                <CompanyName state={state} id={id} />{" "}
+                <span className={growth >= 0 ? "good" : "bad"}>{signedPercent(growth)}</span>
+              </li>
+            ))}
+        </ul>
+      </Card>
+      <Card title="🏅 Career points this round">
         <table className="table">
           <tbody>
             {activePlayers(state).map((p) => {
-              const c = record.career[p.id];
-              if (!c) return null;
+              const mine = points.filter((e) => e.playerId === p.id);
+              const total = mine.reduce((sum, e) => sum + e.amount, 0);
               return (
                 <tr key={p.id}>
                   <td>
                     <PlayerName state={state} id={p.id} />
                   </td>
-                  <td className={`num ${c.xpGain >= 0 ? "good" : "bad"}`}>
-                    {c.xpGain >= 0 ? "+" : ""}
-                    {c.xpGain} XP
+                  <td className="num">{total > 0 ? `+${total}` : total}</td>
+                  <td className="small muted">
+                    {mine.map((e) => `${pointSources[e.source].emoji} ${e.amount}`).join(" · ")}
                   </td>
-                  <td>
-                    Lvl {c.levelBefore}
-                    {c.levelAfter !== c.levelBefore && <> → {c.levelAfter}</>}{" "}
-                    <small className="muted">{titleFor(c.levelAfter)}</small>
-                  </td>
+                  <td className="num">{careerPoints(state, p.id)} total</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       </Card>
-      {roles.length > 0 && (
-        <Card title="👔 New roles">
+      {tierChanges.length > 0 && (
+        <Card title="🚀 Tier changes">
           <ul className="plain">
-            {roles.map((m, i) =>
-              m.kind === "newCeo" || m.kind === "newCSuite" ? (
+            {tierChanges.map((m, i) =>
+              m.kind === "tierChange" ? (
                 <li key={i}>
-                  <PlayerName state={state} id={m.playerId} /> is now{" "}
-                  {m.kind === "newCeo" ? "CEO" : m.title} of {state.companies[m.companyId]?.name}
+                  <CompanyName state={state} id={m.companyId} /> {tiers[m.from].emoji}{" "}
+                  {tiers[m.from].label} → {tiers[m.to].emoji} {tiers[m.to].label}
                 </li>
               ) : null,
             )}
@@ -175,25 +185,37 @@ export function Career() {
 export function End({ onExit }: { onExit: () => void }) {
   const { state } = useGame();
   return (
-    <Card
-      title="🏁 Final standings"
-      actions={
-        <button type="button" className="primary" onClick={onExit}>
-          Back to start
-        </button>
-      }
-    >
-      <ol className="plain">
-        {leaderboard(state).map((s) => (
-          <li key={s.playerId}>
-            <strong>{s.rank}.</strong> <PlayerName state={state} id={s.playerId} />{" "}
-            {money(s.netWorth)}{" "}
-            <small className="muted">
-              {state.players[s.playerId]?.trophies.length ?? 0} trophies
-            </small>
-          </li>
-        ))}
-      </ol>
-    </Card>
+    <>
+      <Card
+        title="🏁 Final standings"
+        actions={
+          <button type="button" className="primary" onClick={onExit}>
+            Back to start
+          </button>
+        }
+      >
+        <ol className="plain">
+          {leaderboard(state).map((s) => (
+            <li key={s.companyId}>
+              <strong>{s.rank}.</strong> <CompanyName state={state} id={s.companyId} />{" "}
+              {money(s.value)}
+            </li>
+          ))}
+        </ol>
+      </Card>
+      <Card title="🏅 MVP">
+        <ol className="plain">
+          {mvpRace(state).map((s) => (
+            <li key={s.playerId}>
+              <strong>{s.rank}.</strong> <PlayerName state={state} id={s.playerId} /> {s.points}{" "}
+              points{" "}
+              <small className="muted">
+                {state.players[s.playerId]?.trophies.length ?? 0} trophies
+              </small>
+            </li>
+          ))}
+        </ol>
+      </Card>
+    </>
   );
 }

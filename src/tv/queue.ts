@@ -23,22 +23,20 @@ function isOverlay(m: Moment): boolean {
     case "parent":
     case "bankrupt":
     case "fired":
-    case "hired":
+    case "joined":
     case "offerDeclined":
-    case "vote":
-    case "newCeo":
-    case "newCSuite":
+    case "coup":
     case "tierChange":
+    case "officeMove":
       return true;
-    case "demoted":
-      // Career shows demotions on its board; a vote's demotion needs its own moment.
-      return m.screen !== "career";
+    case "newCeo":
+      // A coup's own moment already names the new CEO.
+      return m.by === "pick";
     case "roundStart":
     case "scandal":
     case "secretBaby":
     case "trophy":
     case "slots":
-    case "levelUp":
     case "gameOver":
       return false;
   }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { replay } from "../engine";
 import { playDemo } from "../dev/demo";
-import { buildRecap, worthAfter } from "./recapBeats";
+import { buildRecap, valueAfter } from "./recapBeats";
 
 describe("recap beats", () => {
-  it("add up from the round's start to net worth now, in every round", () => {
+  it("add up from the round's start to company value now, in every round", () => {
     for (let round = 0; round < 10; round++) {
       const game = playDemo("recap", round, "recap");
       const state = replay(game);
@@ -12,22 +12,17 @@ describe("recap beats", () => {
       const model = buildRecap(game, state);
       expect(model.start.round).toBe(round);
       expect(model.start.screen).toBe("roundStart");
-      const end = worthAfter(model, model.beats.length);
-      for (const [id, worth] of Object.entries(model.to)) {
-        expect(Math.round(end[id] ?? 0)).toBe(Math.round(worth));
+      const end = valueAfter(model, model.beats.length);
+      for (const [id, value] of Object.entries(model.to)) {
+        expect(Math.round(end[id] ?? 0)).toBe(Math.round(value));
       }
     }
   });
 
-  it("plays the market first and lets a bankruptcy show its price but cost its resale", () => {
+  it("plays the market first", () => {
     const game = playDemo("recap", 3, "recap");
     const model = buildRecap(game, replay(game));
     expect(model.beats[0]?.kind).toBe("stocks");
-    for (const beat of model.beats.filter((b) => b.kind === "businesses")) {
-      for (const e of beat.entries) {
-        if (e.amount < 0) expect(e.worth).toBeGreaterThan(e.amount);
-      }
-    }
   });
 });
 
@@ -54,6 +49,7 @@ describe("slot machine beat", () => {
     const beat = buildRecap(game, state).beats.find((b) => b.kind === "slots");
     expect(spins.length).toBeGreaterThan(0);
     expect(beat?.entries).toHaveLength(spins.length);
+    expect(beat?.entries[0]?.playerIds).toHaveLength(1);
     expect(getPlayer(state, ids[0] ?? "").statuses.gambler).toBeDefined();
   });
 });
