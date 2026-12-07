@@ -23,6 +23,22 @@ describe("party.json", () => {
     ]);
   });
 
+  it("gives a test player every status", () => {
+    const { party, problems } = parseParty(
+      {
+        players: [
+          { name: "Ann", statuses: "all" },
+          { name: "Bo", statuses: ["gym"] },
+        ],
+      },
+      [],
+    );
+    expect(problems).toEqual([]);
+    expect(party?.players[0]?.statuses).toHaveLength(8);
+    expect(party?.players[1]?.statuses).toEqual(["gym"]);
+    expect(parseParty({ players: [{ name: "Cy", statuses: ["vegan"] }] }, []).party).toBeNull();
+  });
+
   it("needs only the players", () => {
     expect(parseParty({ players }, ["ann.jpg"]).party?.players).toHaveLength(3);
   });

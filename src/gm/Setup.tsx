@@ -168,6 +168,9 @@ export function Setup({
                 }}
               >
                 <Avatar avatar={p.avatar} /> {p.name}
+                {on && draft.statuses?.[p.id] && (
+                  <span title={`Starts with ${draft.statuses[p.id]?.join(", ") ?? ""}`}> 🧪</span>
+                )}
               </button>
             );
           })}

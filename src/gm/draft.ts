@@ -5,6 +5,7 @@ import {
   type ArcId,
   type GameConfig,
   type RoundConfig,
+  type StatusId,
   type Ticker,
 } from "../engine";
 import type { Party } from "../party";
@@ -29,6 +30,8 @@ export interface SetupDraft {
   rounds: RoundConfig[];
   startingCash: number;
   arcs: Partial<Record<Ticker, ArcId>>;
+  /** Statuses a player starts with, by profile id. Only party.json sets them. */
+  statuses?: Record<string, StatusId[]>;
 }
 
 export function emptyDraft(): SetupDraft {
@@ -156,7 +159,13 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
     players: draft.playerIds.map((id) => {
       const profile = byId.get(id);
       if (!profile) throw new Error(`Unknown profile ${id}`);
-      return { id, name: profile.name, avatar: profile.avatar };
+      const statuses = draft.statuses?.[id];
+      return {
+        id,
+        name: profile.name,
+        avatar: profile.avatar,
+        ...(statuses?.length ? { statuses } : {}),
+      };
     }),
     companies: draft.companies.map((c) => {
       const ceoId = ceoOf(c);
@@ -196,6 +205,13 @@ export function draftFromParty(party: Party, ids: ReadonlyMap<string, string>): 
     playerIds: party.players.map((p) => id(p.name)),
     rounds: party.rounds ?? base.rounds,
     startingCash: party.startingCash ?? base.startingCash,
+    ...(party.players.some((p) => p.statuses)
+      ? {
+          statuses: Object.fromEntries(
+            party.players.flatMap((p) => (p.statuses ? [[id(p.name), p.statuses]] : [])),
+          ),
+        }
+      : {}),
   };
   if (!party.companies) return setCompanyCount(draft, base.companies.length);
   return {

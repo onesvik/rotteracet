@@ -105,6 +105,8 @@ export interface PlayerConfig {
   name: string;
   /** An emoji, or a data URL for a photo. */
   avatar: string;
+  /** Statuses the player starts with, already working in round 1. For trying them out. */
+  statuses?: StatusId[];
 }
 
 export interface CompanyConfig {
