@@ -7,24 +7,16 @@ import { simulateGame } from "./simulate";
 describe("balance", () => {
   const summary = summarize(Array.from({ length: 150 }, (_, i) => simulateGame(`balance-${i}`)));
 
-  it("makes the first CEO around round 2–3", () => {
-    expect(summary.firstCeoMean).toBeGreaterThanOrEqual(2);
-    expect(summary.firstCeoMean).toBeLessThanOrEqual(3.5);
-    expect(summary.neverCeo).toBe(0);
-  });
-
-  it("keeps everyone solvent through round 3", () => {
-    expect(summary.gamesWithBrokeAfter3).toBeLessThanOrEqual(0.05);
+  it("keeps every company solvent through round 3", () => {
+    expect(summary.gamesWithDebtAfter3).toBeLessThanOrEqual(0.05);
   });
 
   it("does not hand the game to the leader after round 5", () => {
-    expect(summary.leaderAfter5Wins).toBeLessThan(0.7);
+    expect(summary.leaderAfter5Wins).toBeLessThan(0.75);
+    expect(summary.leaderAfter5WinsBig).toBeLessThan(0.6);
   });
 
-  it("spreads levels from the top to the bottom", () => {
-    expect(summary.topLevel).toBeGreaterThanOrEqual(70);
-    expect(summary.medianLevel).toBeGreaterThanOrEqual(45);
-    expect(summary.medianLevel).toBeLessThanOrEqual(75);
-    expect(summary.bottomLevel).toBeGreaterThanOrEqual(25);
+  it("does not always crown the winning CEO as MVP", () => {
+    expect(summary.mvpIsWinningCeo).toBeLessThan(0.7);
   });
 });

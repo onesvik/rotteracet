@@ -1,7 +1,7 @@
 import { businesses } from "../content/businesses";
-import { lifestyles, roundTypes } from "../content/rounds";
-import { slots, statusInfo } from "../content/wheel";
-import type { Action, State } from "../engine";
+import { activityModes, offices, roundTypes } from "../content/rounds";
+import { slots, statusInfo, triggerText } from "../content/wheel";
+import type { Action, State, Trigger } from "../engine";
 import { money } from "./format";
 
 /** One line per logged action, for the undo button and the history list. */
@@ -20,6 +20,8 @@ export function describeAction(action: Action, state: State): string {
       return `${name(action.playerId)}: ${action.choice === "hush" ? "hush money" : "raise the child"}`;
     case "setActivityName":
       return `Activity: ${action.name}`;
+    case "setActivityMode":
+      return `${activityModes[action.mode].label} activity`;
     case "recordActivity":
       return "Record placings";
     case "skipActivity":
@@ -28,38 +30,32 @@ export function describeAction(action: Action, state: State): string {
       return `Trophy "${action.name}" to ${names(action.winners)}`;
     case "spin":
       return "Spin";
-    case "markDone":
-      return `${name(action.playerId)} ${action.done ? "done" : "not done"}`;
     case "buyStock":
-      return `${name(action.playerId)} buys ${money(action.amount)} ${action.ticker}`;
+      return `${company(action.companyId)} buys ${money(action.amount)} ${action.ticker}`;
     case "sellStock":
-      return `${name(action.playerId)} sells ${action.amount === "all" ? "all" : money(action.amount)} ${action.ticker}`;
+      return `${company(action.companyId)} sells ${action.amount === "all" ? "all" : money(action.amount)} ${action.ticker}`;
     case "buyBusiness":
-      return `${name(action.playerId)} buys a ${businesses[action.business].noun}`;
+      return `${company(action.companyId)} buys a ${businesses[action.business].noun}`;
     case "sellBusiness":
-      return `${name(action.playerId)} sells a business`;
-    case "setLifestyle":
-      return `${name(action.playerId)} moves to a ${lifestyles[action.lifestyle].label.toLowerCase()}`;
+      return `${company(action.companyId)} sells a business`;
+    case "moveOffice":
+      return `${company(action.companyId)} moves to a ${offices[action.office].label.toLowerCase()}`;
     case "treat":
-      return `${name(action.playerId)} treats ${statusInfo[action.status].label.toLowerCase()}`;
-    case "callVote":
-      return `${name(action.challengerId)} calls a vote`;
+      return `${name(action.playerId)} gets ${statusInfo[action.status].label.toLowerCase()} treated`;
+    case "fire":
+      return `${company(action.companyId)} fires ${name(action.playerId)}`;
+    case "splitBonus":
+      return `${company(action.companyId)} splits the bonus`;
+    case "offer":
+      return `${company(action.companyId)} offers ${name(action.playerId)} ${money(action.amount)} (${action.accepted ? "yes" : "no"})`;
+    case "stageCoup":
+      return `${name(action.challengerId)} stages a coup`;
     case "castVote":
       return `${name(action.voterId)} votes ${action.inFavour ? "yes" : "no"}`;
     case "closeVote":
       return "Close the vote";
-    case "splitBonus":
-      return `${company(action.companyId)} splits the bonus`;
-    case "investTreasury":
-      return `${company(action.companyId)} buys ${money(action.amount)} ${action.ticker}`;
-    case "divestTreasury":
-      return `${company(action.companyId)} sells ${action.amount === "all" ? "all" : money(action.amount)} ${action.ticker}`;
-    case "fire":
-      return `${company(action.companyId)} fires ${name(action.playerId)}`;
-    case "hire":
-      return `${company(action.companyId)} hires ${name(action.playerId)}`;
-    case "offer":
-      return `${company(action.companyId)} offers ${name(action.playerId)} ${money(action.signOn)} (${action.accepted ? "yes" : "no"})`;
+    case "pickCeo":
+      return `${name(action.playerId)} becomes CEO of ${company(action.companyId)}`;
     case "forceStatus":
       return `Force ${statusInfo[action.status].label.toLowerCase()}: ${names(action.playerIds)}`;
     case "forceSpin":
@@ -74,11 +70,24 @@ export function describeAction(action: Action, state: State): string {
       return `Round ${action.round + 1} becomes ${roundTypes[action.roundType].label.toLowerCase()}`;
     case "cure":
       return `Cure ${name(action.playerId)}'s ${statusInfo[action.status].label.toLowerCase()}`;
-    case "adjust":
-      return `Adjust ${names(action.playerIds)}: ${action.reason}`;
+    case "adjustCash":
+      return `Adjust ${action.companyIds.map(company).join(", ")}: ${action.reason}`;
+    case "adjustPoints":
+      return `Adjust ${names(action.playerIds)}'s points: ${action.reason}`;
+    case "movePlayer":
+      return `Move ${name(action.playerId)} to ${company(action.companyId)}`;
     case "editPlayer":
       return `Edit ${name(action.playerId)}`;
     case "removePlayer":
       return `Remove ${name(action.playerId)}`;
   }
+}
+
+/** The few words that open a status story, with the state's names filled in. */
+export function triggerLine(state: State, trigger: Trigger): string {
+  return triggerText(
+    trigger,
+    (id) => state.players[id]?.name ?? id,
+    (id) => state.companies[id]?.name ?? id,
+  );
 }

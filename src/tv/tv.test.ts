@@ -28,7 +28,7 @@ const trophy: Moment = {
   name: "1st place",
   winners: ["a"],
   cash: 1,
-  xp: 1,
+  points: 1,
   round: 0,
   screen: "activity",
 };
@@ -77,6 +77,19 @@ describe("TV queue", () => {
     };
     const shows = showsFrom([baby, spin("a"), fired, spin("b")], 0);
     expect(shows.map((s) => s.kind)).toEqual(["reel", "moment", "reel"]);
+  });
+
+  it("shows a new CEO on its own only when the company picked one, not after a coup", () => {
+    const ceo = (by: "coup" | "pick"): Moment => ({
+      kind: "newCeo",
+      companyId: "c",
+      playerId: "a",
+      by,
+      round: 0,
+      screen: "decisions",
+    });
+    expect(showsFrom([ceo("coup")], 0)).toEqual([]);
+    expect(showsFrom([ceo("pick")], 0)).toHaveLength(1);
   });
 
   it("skips history, queues new moments, and drops undone ones", () => {

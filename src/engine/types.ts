@@ -7,7 +7,7 @@ export const SCREENS = [
   "decisions",
   "market",
   "recap",
-  "career",
+  "standings",
 ] as const;
 export type RoundScreen = (typeof SCREENS)[number];
 export type Screen = RoundScreen | "end";
@@ -22,11 +22,13 @@ export const ROUND_TYPES = [
 ] as const;
 export type RoundType = (typeof ROUND_TYPES)[number];
 
-export type Role = "ceo" | "cSuite" | "employee";
-export const LIFESTYLES = ["studio", "apartment", "penthouse"] as const;
-export type Lifestyle = (typeof LIFESTYLES)[number];
+export const OFFICES = ["garage", "office", "tower"] as const;
+export type Office = (typeof OFFICES)[number];
 export const TIERS = ["startup", "scaleup", "corporation", "unicorn"] as const;
 export type Tier = (typeof TIERS)[number];
+
+/** Team: the GM places companies. Individual: the GM places every player. */
+export type ActivityMode = "team" | "individual";
 
 export const TICKERS = ["BRNG", "LAKS", "OILY", "GPTX", "GOOS", "DOGK"] as const;
 export type Ticker = (typeof TICKERS)[number];
@@ -48,7 +50,6 @@ export type BusinessType = (typeof BUSINESS_TYPES)[number];
 export const STATUSES = [
   "alcoholic",
   "gambler",
-  "lifestyleInflation",
   "sugarBaby",
   "cryptoBro",
   "burnout",
@@ -61,7 +62,6 @@ export type StatusId = (typeof STATUSES)[number];
 export const SLOTS = [
   "alcoholic",
   "gambler",
-  "lifestyleInflation",
   "sugarBaby",
   "cryptoBro",
   "burnout",
@@ -84,15 +84,16 @@ export type Trigger =
   // Failure wheel
   | { kind: "lastPlace" }
   | { kind: "fired"; by: string }
-  | { kind: "votedOut" }
+  | { kind: "ousted"; by: string }
+  | { kind: "failedCoup"; ceo: string }
   | { kind: "stockCrash"; ticker: Ticker; drop: number }
   | { kind: "bankrupt"; business: BusinessType }
-  | { kind: "broke" }
+  | { kind: "broke"; companyId: string }
   // Success wheel
   | { kind: "firstPlace" }
-  | { kind: "newCeo" }
-  | { kind: "newCSuite"; title: string }
+  | { kind: "tookOver"; companyId: string }
   | { kind: "stockBoom"; ticker: Ticker; rise: number }
+  | { kind: "tierUp"; companyId: string; tier: Tier }
   // Either, from the force panel
   | { kind: "gm"; text: string | null; wheel: WheelId };
 
@@ -110,17 +111,22 @@ export interface CompanyConfig {
   id: string;
   name: string;
   members: string[];
+  /** Picked by the company before round 1. Defaults to the first member. */
+  ceoId?: string;
 }
 
 export interface RoundConfig {
   type: RoundType;
   activity?: string;
+  /** Defaults to individual. */
+  mode?: ActivityMode;
 }
 
 export interface GameConfig {
   players: PlayerConfig[];
   companies: CompanyConfig[];
   rounds: RoundConfig[];
+  /** Each company's starting cash, whatever its size. */
   startingCash: number;
   /** Arc per stock. Missing stocks get a random arc from the seed. */
   arcs?: Partial<Record<Ticker, ArcId>>;
@@ -152,53 +158,40 @@ export interface Business {
   boughtRound: number;
 }
 
-export interface PendingXp {
-  source: "trophy" | "placing" | "viral" | "correction";
-  amount: number;
-  note: string | null;
-}
-
 export interface PlayerState {
   id: string;
   name: string;
   avatar: string;
+  /** null only while a fired player waits to be placed (recession). */
   companyId: string | null;
-  xp: number;
-  level: number;
-  cash: number;
-  lifestyle: Lifestyle;
-  holdings: Partial<Record<Ticker, number>>;
-  businesses: Business[];
   statuses: Partial<Record<StatusId, StatusState>>;
-  /** Therapy with nothing to cure: the next spin lands on touched grass. */
+  /** Therapy with nothing to cure: the next bad spin lands on nothing. */
   immune: boolean;
-  viral: boolean;
   trophies: { round: number; name: string }[];
-  /** XP waiting for this round's career screen. */
-  pendingXp: PendingXp[];
   babyChance: number;
   hadBaby: boolean;
   /** Round the hush money was paid; the newspaper exposes it the round after. */
   hushRound: number | null;
-  /** Rounds left at the trial-period equity weight after joining a company. */
-  trialRounds: number;
   removed: boolean;
 }
 
 export interface CompanyState {
   id: string;
   name: string;
-  treasury: number;
+  /** Negative cash is debt. */
+  cash: number;
   holdings: Partial<Record<Ticker, number>>;
-  lastRevenue: number;
+  businesses: Business[];
+  office: Office;
   tier: Tier;
+  /** null only until the company picks a new CEO after the old one left. */
   ceoId: string | null;
-  cSuiteIds: string[];
-  voteUsed: boolean;
   /** The CEO whose hush money was exposed. Revenue is cut while they are CEO. */
   scandalCeoId: string | null;
-  /** The CEO's bonus split this round, paid in the recap. */
+  /** Career points the CEO gives from this round's bonus pool, paid on standings. */
   bonusSplit: Record<string, number> | null;
+  /** Revenue boost for the next recap (viral posts). */
+  revenueBoost: number;
 }
 
 export interface Rumour {
@@ -209,53 +202,50 @@ export interface Rumour {
 
 export interface ActivityResult {
   name: string | null;
-  mode: "player" | "company";
-  /** Place per player or company id, 1 = first. Ties share a place. */
+  mode: ActivityMode;
+  /** Place per company (team) or player (individual), 1 = first. Ties share a place. */
   placings: Record<string, number>;
+  /** Team activities: players who sat out. */
+  sittingOut: string[];
 }
 
 export interface BusinessOutcome {
-  playerId: string;
+  companyId: string;
   businessId: string;
   type: BusinessType;
   outcome: "income" | "quiet" | "bankrupt";
   amount: number;
   reason: string | null;
-}
-
-export interface CompanyResult {
-  performance: number;
-  revenue: number;
-  salariesDue: number;
-  salariesPaid: number;
-}
-
-export interface CareerResult {
-  xpBefore: number;
-  xpGain: number;
-  levelBefore: number;
-  levelAfter: number;
+  /** The member who spins for a bankruptcy. */
+  playerId: string | null;
 }
 
 export interface RoundRecord {
   type: RoundType;
   activityName: string | null;
+  activityMode: ActivityMode;
   /** null until recorded; `skipped` when the GM skipped it. */
   activity: ActivityResult | "skipped" | null;
-  /** Personal activity score per player, 0 (last) to 1 (first). */
-  scores: Record<string, number>;
-  /** Company activity score, 0 to 1. Drives revenue and company XP. */
+  /** Each company's place in the activity, 1 = first. */
+  companyPlaces: Record<string, number>;
+  /** Each company's activity score, 0 (last) to 1 (first). Drives revenue. */
   companyScores: Record<string, number>;
   rumours: Rumour[];
   /** Price before and after this round's market. Set on the market screen. */
   moves: Partial<Record<Ticker, { from: number; to: number }>> | null;
-  /** Each holder's gain or loss per stock this round. */
+  /** Each holding company's gain or loss per stock this round. */
   holderDeltas: Partial<Record<Ticker, Record<string, number>>>;
   businessOutcomes: BusinessOutcome[];
-  companyResults: Record<string, CompanyResult>;
-  career: Record<string, CareerResult>;
-  /** Companies whose CEO fired someone this round. */
+  /** Each company's value when the round started. */
+  startValues: Record<string, number>;
+  /** Revenue per company, set in the recap. */
+  revenue: Record<string, number>;
+  /** Value growth this round per company (0.1 = +10%), set on standings. */
+  growth: Record<string, number>;
+  /** Companies that fired someone this round. */
   fired: string[];
+  /** Companies that had a coup this round. */
+  coups: string[];
 }
 
 export interface PendingSpin {
@@ -263,7 +253,7 @@ export interface PendingSpin {
   trigger: Trigger;
 }
 
-export interface Vote {
+export interface Coup {
   companyId: string;
   challengerId: string;
   votes: Record<string, boolean>;
@@ -271,42 +261,52 @@ export interface Vote {
 
 export interface LedgerEntry {
   round: number;
-  playerId: string;
+  companyId: string;
+  /** The member who caused it, for statuses, treatment and the like. */
+  playerId: string | null;
   kind: LedgerKind;
   amount: number;
   note: string | null;
 }
 
 export type LedgerKind =
+  | "revenue"
   | "trophy"
   | "business"
-  | "salary"
-  | "bonus"
-  | "rent"
-  | "food"
-  | "status"
-  | "slots"
-  | "interest"
-  | "tax"
-  | "wheel"
-  | "correction"
   | "stockTrade"
   | "businessTrade"
+  | "rent"
+  | "move"
+  | "status"
+  | "crypto"
   | "treatment"
-  | "vote"
-  | "hush"
+  | "slots"
+  | "tax"
+  | "interest"
+  | "wheel"
   | "severance"
-  | "equity"
-  | "signOn"
-  | "pension"
+  | "transfer"
+  | "hush"
+  | "correction"
   | "settlement";
+
+export type PointsSource =
+  "activity" | "team" | "trophy" | "company" | "ceo" | "bonus" | "viral" | "correction";
+
+export interface PointsEntry {
+  round: number;
+  playerId: string;
+  source: PointsSource;
+  amount: number;
+  note: string | null;
+}
 
 type MomentBody =
   | { kind: "roundStart"; roundType: RoundType }
   | { kind: "scandal"; playerId: string; companyId: string | null }
   | { kind: "secretBaby"; playerId: string }
   | { kind: "parent"; playerId: string }
-  | { kind: "trophy"; name: string; winners: string[]; cash: number; xp: number }
+  | { kind: "trophy"; name: string; winners: string[]; cash: number; points: number }
   | {
       kind: "spin";
       playerId: string;
@@ -317,24 +317,38 @@ type MomentBody =
       immune: boolean;
       amount: number;
     }
-  | { kind: "bankrupt"; playerId: string; business: BusinessType; reason: string; price: number }
-  | { kind: "slots"; playerId: string; stake: number; multiplier: number }
-  | { kind: "fired"; companyId: string; playerId: string; by: string }
-  | { kind: "hired"; companyId: string; playerId: string; from: string | null; signOn: number }
-  | { kind: "offerDeclined"; companyId: string; playerId: string; signOn: number }
   | {
-      kind: "vote";
+      kind: "bankrupt";
+      companyId: string;
+      playerId: string | null;
+      business: BusinessType;
+      reason: string;
+      price: number;
+    }
+  | { kind: "slots"; playerId: string; companyId: string; stake: number; multiplier: number }
+  | { kind: "fired"; companyId: string; playerId: string; by: string }
+  /** A player joins a company: after being fired, or by accepting an offer. */
+  | {
+      kind: "joined";
+      companyId: string;
+      playerId: string;
+      from: string | null;
+      amount: number;
+      reason: "fired" | "offer" | "gm";
+    }
+  | { kind: "offerDeclined"; companyId: string; playerId: string; amount: number }
+  | {
+      kind: "coup";
       companyId: string;
       challengerId: string;
+      ceoId: string;
       yes: number;
       no: number;
       passed: boolean;
     }
-  | { kind: "newCeo"; companyId: string; playerId: string }
-  | { kind: "newCSuite"; companyId: string; playerId: string; title: string }
-  | { kind: "levelUp"; playerId: string; from: number; to: number }
-  | { kind: "demoted"; playerId: string; from: number; to: number }
+  | { kind: "newCeo"; companyId: string; playerId: string; by: "coup" | "pick" }
   | { kind: "tierChange"; companyId: string; from: Tier; to: Tier }
+  | { kind: "officeMove"; companyId: string; from: Office; to: Office }
   | { kind: "gameOver" };
 
 /** Something the TV plays. `gmOnly` moments never reach the TV. */
@@ -348,8 +362,10 @@ export interface State {
   round: number;
   screen: Screen;
   roundTypes: RoundType[];
+  activityModes: ActivityMode[];
   arcs: Record<Ticker, ArcId>;
   playerOrder: string[];
+  companyOrder: string[];
   players: Record<string, PlayerState>;
   companies: Record<string, CompanyState>;
   /** Price history per stock: index 0 is the start, index r + 1 is after round r. */
@@ -361,10 +377,15 @@ export interface State {
   forcedSlots: Record<string, SlotId>;
   rounds: RoundRecord[];
   ledger: LedgerEntry[];
+  points: PointsEntry[];
   moments: Moment[];
   pendingSpins: PendingSpin[];
   pendingBabies: string[];
-  vote: Vote | null;
+  /** Companies whose CEO left; each must pick a new one before the screen moves on. */
+  pendingCeos: string[];
+  /** Fired in a recession: placed in new companies when decisions end. */
+  unplaced: { playerId: string; from: string }[];
+  coup: Coup | null;
   /** Counter for business ids. */
   nextId: number;
 }

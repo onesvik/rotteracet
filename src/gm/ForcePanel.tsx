@@ -4,8 +4,7 @@ import { avatars, roundTypes } from "../content/rounds";
 import { stocks } from "../content/stocks";
 import { slots, statusInfo } from "../content/wheel";
 import {
-  activePlayers,
-  roleOf,
+  allCompanies,
   ROUND_TYPES,
   SLOTS,
   STATUSES,
@@ -34,8 +33,14 @@ export function ForcePanel() {
       <Power title="🎯 Pick the wheel result">
         <ForceSlot />
       </Power>
-      <Power title="⚖️ Money or XP">
-        <Adjust />
+      <Power title="⚖️ Money">
+        <AdjustCash />
+      </Power>
+      <Power title="⚖️ Career points">
+        <AdjustPoints />
+      </Power>
+      <Power title="🔀 Move a player or change CEO">
+        <MovePlayer />
       </Power>
       <Power title="📈 Stock move">
         <Nudge />
@@ -195,25 +200,37 @@ function ForceSlot() {
   );
 }
 
-function Adjust() {
+function AdjustCash() {
   const { state, dispatch } = useGame();
   const [ids, setIds] = useState<string[]>([]);
-  const [cash, setCash] = useState(0);
-  const [xp, setXp] = useState(0);
+  const [amount, setAmount] = useState(0);
   const [reason, setReason] = useState("");
   return (
     <>
       <p className="small muted">
         A correction, shown in the recap as ⚖️ GM. For prizes, use a trophy.
       </p>
-      <PlayerChips state={state} selected={ids} onChange={setIds} />
+      <div className="chips">
+        {allCompanies(state).map((c) => {
+          const on = ids.includes(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              className={`chip ${on ? "on" : ""}`}
+              aria-pressed={on}
+              onClick={() => {
+                setIds(on ? ids.filter((x) => x !== c.id) : [...ids, c.id]);
+              }}
+            >
+              {c.name}
+            </button>
+          );
+        })}
+      </div>
       <label>
         Cash (negative takes)
-        <NumberInput value={cash} onChange={setCash} />
-      </label>
-      <label>
-        XP (negative takes)
-        <NumberInput value={xp} onChange={setXp} step={50} />
+        <NumberInput value={amount} onChange={setAmount} step={1_000} />
       </label>
       <input
         placeholder="Reason"
@@ -224,18 +241,95 @@ function Adjust() {
       />
       <button
         type="button"
-        disabled={ids.length === 0 || !reason.trim() || (cash === 0 && xp === 0)}
+        disabled={ids.length === 0 || !reason.trim() || amount === 0}
         onClick={() => {
-          if (dispatch({ type: "adjust", playerIds: ids, cash, xp, reason: reason.trim() })) {
+          if (dispatch({ type: "adjustCash", companyIds: ids, amount, reason: reason.trim() })) {
             setIds([]);
-            setCash(0);
-            setXp(0);
+            setAmount(0);
             setReason("");
           }
         }}
       >
         Adjust
       </button>
+    </>
+  );
+}
+
+function AdjustPoints() {
+  const { state, dispatch } = useGame();
+  const [ids, setIds] = useState<string[]>([]);
+  const [amount, setAmount] = useState(0);
+  const [reason, setReason] = useState("");
+  return (
+    <>
+      <p className="small muted">A correction to the MVP race. For prizes, use a trophy.</p>
+      <PlayerChips state={state} selected={ids} onChange={setIds} />
+      <label>
+        Points (negative takes)
+        <NumberInput value={amount} onChange={setAmount} step={1} />
+      </label>
+      <input
+        placeholder="Reason"
+        value={reason}
+        onChange={(e) => {
+          setReason(e.target.value);
+        }}
+      />
+      <button
+        type="button"
+        disabled={ids.length === 0 || !reason.trim() || amount === 0}
+        onClick={() => {
+          if (dispatch({ type: "adjustPoints", playerIds: ids, amount, reason: reason.trim() })) {
+            setIds([]);
+            setAmount(0);
+            setReason("");
+          }
+        }}
+      >
+        Adjust
+      </button>
+    </>
+  );
+}
+
+/** For when the table agrees on something the rules do not cover. */
+function MovePlayer() {
+  const { state, dispatch } = useGame();
+  const [id, setId] = useState("");
+  const p = state.players[id];
+  return (
+    <>
+      <PlayerSelect state={state} value={id} onChange={setId} />
+      {p && (
+        <div className="row wrap">
+          {allCompanies(state).map((c) =>
+            c.id === p.companyId ? (
+              c.ceoId === p.id ? (
+                <span key={c.id} className="muted small">
+                  👑 CEO of {c.name}
+                </span>
+              ) : (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => dispatch({ type: "pickCeo", companyId: c.id, playerId: p.id })}
+                >
+                  👑 Make CEO of {c.name}
+                </button>
+              )
+            ) : (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => dispatch({ type: "movePlayer", playerId: p.id, companyId: c.id })}
+              >
+                Move to {c.name}
+              </button>
+            ),
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -278,10 +372,10 @@ function Nudge() {
 
 function Bankrupt() {
   const { state, dispatch } = useGame();
-  const owned = activePlayers(state).flatMap((p) => p.businesses.map((b) => ({ p, b })));
+  const owned = allCompanies(state).flatMap((c) => c.businesses.map((b) => ({ c, b })));
   const [id, setId] = useState("");
   const [reason, setReason] = useState("");
-  if (owned.length === 0) return <p className="muted small">Nobody owns a side business.</p>;
+  if (owned.length === 0) return <p className="muted small">No company owns a side business.</p>;
   const marked = Object.keys(state.forcedBankruptcies);
   return (
     <>
@@ -293,9 +387,9 @@ function Bankrupt() {
         }}
       >
         <option value="">Pick a business</option>
-        {owned.map(({ p, b }) => (
+        {owned.map(({ c, b }) => (
           <option key={b.id} value={b.id}>
-            {p.name}: {businesses[b.type].emoji} {businesses[b.type].name}
+            {c.name}: {businesses[b.type].emoji} {businesses[b.type].name}
             {marked.includes(b.id) ? " (marked)" : ""}
           </option>
         ))}
@@ -324,9 +418,7 @@ function Bankrupt() {
 
 function Baby() {
   const { state, dispatch } = useGame();
-  const ceos = activePlayers(state)
-    .filter((p) => roleOf(state, p.id) === "ceo")
-    .map((p) => p.id);
+  const ceos = allCompanies(state).flatMap((c) => (c.ceoId ? [c.ceoId] : []));
   const [id, setId] = useState("");
   if (ceos.length === 0) return <p className="muted small">Only a CEO can have a secret baby.</p>;
   return (
@@ -458,7 +550,7 @@ function EditPlayer() {
               if (dispatch({ type: "removePlayer", playerId: id })) setId("");
             }}
           >
-            Remove {p.name} (leaves; equity is paid out)
+            Remove {p.name} (leaves; the company keeps everything)
           </ConfirmButton>
         </>
       )}
@@ -471,7 +563,7 @@ function EndGame() {
   return (
     <>
       <p className="small muted">
-        Sells everything, pays out equity and pension, and shows the winner.
+        Every company sells its stocks and side businesses, and the winner and MVP show.
       </p>
       <ConfirmButton
         className="danger"

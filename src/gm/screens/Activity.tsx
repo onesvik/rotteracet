@@ -1,8 +1,15 @@
 import { useState } from "react";
-import { activePlayers, currentRecord, members } from "../../engine";
+import { activityModes } from "../../content/rounds";
+import {
+  activePlayers,
+  allCompanies,
+  currentRecord,
+  members,
+  type ActivityMode,
+} from "../../engine";
 import { money } from "../../ui/format";
 import { useGame } from "../context";
-import { Card, NumberInput, PlayerChips, PlayerName } from "../widgets";
+import { Card, CompanyName, NumberInput, PlayerChips, PlayerName } from "../widgets";
 
 export function Activity({ live }: { live: boolean }) {
   const { state } = useGame();
@@ -43,19 +50,21 @@ function ActivityName() {
 
 function Placings() {
   const { state, dispatch } = useGame();
-  const [mode, setMode] = useState<"player" | "company">("player");
+  const mode = currentRecord(state).activityMode;
   const [places, setPlaces] = useState<Record<string, number>>({});
-  const entrants =
-    mode === "player"
-      ? activePlayers(state).map((p) => ({
-          id: p.id,
-          label: <PlayerName state={state} id={p.id} />,
-        }))
-      : Object.values(state.companies)
-          .filter((c) => members(state, c.id).length > 0)
-          .map((c) => ({ id: c.id, label: <strong>{c.name}</strong> }));
+  const [sittingOut, setSittingOut] = useState<string[]>([]);
+  const team = mode === "team";
+  const entrants = team
+    ? allCompanies(state)
+        .filter((c) => members(state, c.id).length > 0)
+        .map((c) => ({ id: c.id, label: <CompanyName state={state} id={c.id} /> }))
+    : activePlayers(state).map((p) => ({
+        id: p.id,
+        label: <PlayerName state={state} id={p.id} />,
+      }));
   const n = entrants.length;
   const placed = Object.keys(places).length;
+  const smallest = Math.min(...allCompanies(state).map((c) => members(state, c.id).length));
 
   const tap = (id: string) => {
     setPlaces((current) => {
@@ -63,32 +72,45 @@ function Placings() {
       return { ...current, [id]: Math.max(0, ...Object.values(current)) + 1 };
     });
   };
+  const switchTo = (next: ActivityMode) => {
+    if (next === mode) return;
+    if (dispatch({ type: "setActivityMode", mode: next })) {
+      setPlaces({});
+      setSittingOut([]);
+    }
+  };
 
   return (
     <Card
       title="Placings"
       actions={
         <div className="segmented">
-          {(["player", "company"] as const).map((m) => (
+          {(["individual", "team"] as const).map((m) => (
             <button
               key={m}
               type="button"
               className={mode === m ? "on" : ""}
               onClick={() => {
-                setMode(m);
-                setPlaces({});
+                switchTo(m);
               }}
             >
-              {m === "player" ? "Per player" : "Per company"}
+              {activityModes[m].emoji} {activityModes[m].label}
             </button>
           ))}
         </div>
       }
     >
-      <p className="muted">Tap in finishing order, or set a place by hand. Ties share a place.</p>
+      <p className="muted">
+        Tap in finishing order, or set a place by hand. Ties share a place.
+        {team
+          ? ` Every company fields ${smallest} players; tap who sits out (no points, no spin).`
+          : " Each company is placed by its players' average place."}
+      </p>
       <ul className="plain placings">
         {entrants.map((e) => {
-          const doom = mode === "player" ? state.players[e.id]?.statuses.doomscroller : undefined;
+          const p = team ? undefined : state.players[e.id];
+          const doom = p?.statuses.doomscroller;
+          const gym = p?.statuses.gym;
           return (
             <li key={e.id} className="row">
               <button
@@ -118,6 +140,14 @@ function Placings() {
                 ))}
               </select>
               {doom && <small className="muted">📱 drops {doom.level} place(s)</small>}
+              {gym && <small className="muted">💪 climbs a place</small>}
+              {team && (
+                <SitOut
+                  ids={members(state, e.id).map((m) => m.id)}
+                  sittingOut={sittingOut}
+                  onChange={setSittingOut}
+                />
+              )}
             </li>
           );
         })}
@@ -127,7 +157,14 @@ function Placings() {
           type="button"
           className="primary"
           disabled={placed < 2}
-          onClick={() => dispatch({ type: "recordActivity", mode, placings: places })}
+          onClick={() =>
+            dispatch({
+              type: "recordActivity",
+              mode,
+              placings: places,
+              ...(team && sittingOut.length > 0 ? { sittingOut } : {}),
+            })
+          }
         >
           Record placings
         </button>
@@ -148,6 +185,32 @@ function Placings() {
   );
 }
 
+/** Team activities: tap the players of one company who sit out. */
+function SitOut({
+  ids,
+  sittingOut,
+  onChange,
+}: {
+  ids: string[];
+  sittingOut: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const { state } = useGame();
+  return (
+    <span className="sit-out">
+      🪑
+      <PlayerChips
+        state={state}
+        ids={ids}
+        selected={sittingOut.filter((id) => ids.includes(id))}
+        onChange={(picked) => {
+          onChange([...sittingOut.filter((id) => !ids.includes(id)), ...picked]);
+        }}
+      />
+    </span>
+  );
+}
+
 function Result() {
   const { state } = useGame();
   const activity = currentRecord(state).activity;
@@ -156,14 +219,19 @@ function Result() {
   const rows = Object.entries(activity.placings).sort((a, b) => a[1] - b[1]);
   return (
     <Card title={`Placings${activity.name ? `: ${activity.name}` : ""}`}>
+      {activity.sittingOut.length > 0 && (
+        <p className="muted">
+          Sat out: {activity.sittingOut.map((id) => state.players[id]?.name ?? id).join(", ")}
+        </p>
+      )}
       <ol className="plain">
         {rows.map(([id, place]) => (
           <li key={id}>
             <strong>{place}.</strong>{" "}
-            {activity.mode === "player" ? (
+            {activity.mode === "individual" ? (
               <PlayerName state={state} id={id} />
             ) : (
-              state.companies[id]?.name
+              <CompanyName state={state} id={id} />
             )}
           </li>
         ))}
@@ -185,7 +253,8 @@ function Trophies() {
               <strong>{m.name}</strong>:{" "}
               {m.winners.map((id) => state.players[id]?.name ?? id).join(", ")}{" "}
               <small className="muted">
-                {money(m.cash)} · {m.xp} XP
+                {m.cash > 0 && `${money(m.cash)} to the company · `}
+                {m.points} points
               </small>
             </li>
           ) : null,
@@ -199,8 +268,8 @@ function AwardTrophy() {
   const { state, dispatch } = useGame();
   const [name, setName] = useState("");
   const [winners, setWinners] = useState<string[]>([]);
-  const [cash, setCash] = useState(1_000);
-  const [xp, setXp] = useState(0);
+  const [cash, setCash] = useState(0);
+  const [points, setPoints] = useState(1);
   return (
     <Card title="Award a trophy">
       <div className="form">
@@ -216,18 +285,18 @@ function AwardTrophy() {
         </label>
         <PlayerChips state={state} selected={winners} onChange={setWinners} />
         <label>
-          Cash
-          <NumberInput value={cash} onChange={setCash} min={0} />
+          Career points
+          <NumberInput value={points} onChange={setPoints} min={0} step={1} />
         </label>
         <label>
-          XP
-          <NumberInput value={xp} onChange={setXp} min={0} step={50} />
+          Cash to the company
+          <NumberInput value={cash} onChange={setCash} min={0} step={1_000} />
         </label>
         <button
           type="button"
           disabled={!name.trim() || winners.length === 0}
           onClick={() => {
-            if (dispatch({ type: "awardTrophy", name: name.trim(), winners, cash, xp })) {
+            if (dispatch({ type: "awardTrophy", name: name.trim(), winners, cash, points })) {
               setName("");
               setWinners([]);
             }

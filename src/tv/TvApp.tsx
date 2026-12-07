@@ -9,9 +9,9 @@ import { beatMs, buildRecap, type RecapModel } from "./recapBeats";
 import { updateQueue, type Queue, type Show } from "./queue";
 import {
   ActivityTv,
-  CareerTv,
   DecisionsTv,
   EndTv,
+  LeaderboardTv,
   MarketTv,
   revealSteps,
   RoundStartTv,
@@ -178,8 +178,8 @@ function Screen({
       return <MarketTv state={state} revealed={revealed} />;
     case "recap":
       return recap && <RecapTv model={recap} state={state} revealed={revealed} />;
-    case "career":
-      return <CareerTv state={state} />;
+    case "standings":
+      return <StandingsTv state={state} />;
     case "end":
       return <EndTv state={state} />;
   }
@@ -224,7 +224,7 @@ function Paused({ state }: { state: State }) {
     <div className="tv-center">
       <div className="logo">🐀</div>
       <h1>Rotteracet</h1>
-      <StandingsTv state={state} />
+      <LeaderboardTv state={state} />
     </div>
   );
 }

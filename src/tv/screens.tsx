@@ -1,34 +1,33 @@
-import { useEffect, useState } from "react";
 import { businesses } from "../content/businesses";
-import { lifestyles, roles, roundTypes, tiers } from "../content/rounds";
+import { activityModes, offices, pointSources, roundTypes, tiers } from "../content/rounds";
 import { stocks } from "../content/stocks";
-import { titleFor } from "../content/titles";
 import {
-  activePlayers,
+  allCompanies,
+  availableActions,
   bonusPool,
   BUSINESS_TYPES,
+  businessPrice,
+  companyValue,
   currentRecord,
   currentType,
   leaderboard,
   members,
+  mvpRace,
+  OFFICES,
   price,
-  roleOf,
   TICKERS,
-  xpToReach,
   type BusinessType,
   type CompanyActionKind,
   type Game,
-  type PlayerActionKind,
   type State,
 } from "../engine";
-import { availableActions } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { describeAction } from "../ui/describe";
 import { money, signedMoney, signedPercent, stockPrice } from "../ui/format";
 import { orderedBy, ordersIn } from "../ui/orders";
 import { Chart } from "./Chart";
+import { CompanyCard } from "./PlayerCard";
 import type { RecapModel } from "./recapBeats";
-import { PlayerCard } from "./PlayerCard";
 
 /** How many reveal steps a screen has; the TV shows them one by one. */
 export function revealSteps(state: State, recap: RecapModel | null): number {
@@ -41,6 +40,8 @@ function marketBusinessTypes(state: State): BusinessType[] {
   const outcomes = currentRecord(state).businessOutcomes;
   return BUSINESS_TYPES.filter((t) => outcomes.some((o) => o.type === t));
 }
+
+const companyName = (state: State, id: string) => state.companies[id]?.name ?? id;
 
 // ---------------------------------------------------------------------------
 
@@ -64,7 +65,9 @@ export function RoundStartTv({ state }: { state: State }) {
         {scandals.map((m, i) =>
           m.kind === "scandal" ? (
             <h3 key={i} className="headline scandal">
-              🗞️ SCANDAL: {state.players[m.playerId]?.name} paid hush money to hide a secret baby
+              🗞️ SCANDAL: {state.players[m.playerId]?.name}
+              {m.companyId && ` of ${companyName(state, m.companyId)}`} paid hush money to hide a
+              secret baby
             </h3>
           ) : null,
         )}
@@ -85,15 +88,21 @@ export function ActivityTv({ state }: { state: State }) {
     (m) => m.kind === "trophy" && m.round === state.round && !m.name.endsWith(" place"),
   );
   const name = record.activityName ?? "Activity";
+  const mode = activityModes[record.activityMode];
   if (activity === null) {
     return (
       <div className="banner">
-        <div className="big-emoji">🏆</div>
-        <h2 className="muted">Up next</h2>
+        <div className="big-emoji">{mode.emoji}</div>
+        <h2 className="muted">Up next · {mode.label}</h2>
         <h1>{name}</h1>
         <p>
-          Places 1–3 win cash and XP. Last place spins the failure wheel. First place spins the
-          success wheel.
+          {record.activityMode === "team"
+            ? "Company against company. Every company fields as many players as the smallest one."
+            : "Everyone plays for themselves. Each company is placed by its players' average place."}
+        </p>
+        <p>
+          The best companies earn the most revenue. Places 1–3 win career points. Last place spins
+          the failure wheel, first place the success wheel.
         </p>
       </div>
     );
@@ -108,29 +117,35 @@ export function ActivityTv({ state }: { state: State }) {
   const entrants = Object.entries(activity.placings).sort((a, b) => a[1] - b[1]);
   const at = (place: number) => entrants.filter(([, p]) => p === place).map(([id]) => id);
   const label = (id: string) => {
-    if (activity.mode === "player") {
+    if (activity.mode === "individual") {
       const p = state.players[id];
       return (
         <span className="entrant">
           {p && <Avatar avatar={p.avatar} size="2.4em" />}
           <strong>{p?.name}</strong>
+          {p?.companyId && <small className="muted">{companyName(state, p.companyId)}</small>}
         </span>
       );
     }
     return (
       <span className="entrant">
         <span>
-          {members(state, id).map((p) => (
-            <Avatar key={p.id} avatar={p.avatar} size="1.6em" />
-          ))}
+          {members(state, id)
+            .filter((p) => !activity.sittingOut.includes(p.id))
+            .map((p) => (
+              <Avatar key={p.id} avatar={p.avatar} size="1.6em" />
+            ))}
         </span>
-        <strong>{state.companies[id]?.name}</strong>
+        <strong>{companyName(state, id)}</strong>
       </span>
     );
   };
+  const companyPlaces = Object.entries(record.companyPlaces).sort((a, b) => a[1] - b[1]);
   return (
     <div className="activity">
-      <h1>{name}</h1>
+      <h1>
+        {mode.emoji} {name}
+      </h1>
       <div className="podium">
         {[2, 1, 3].map((place) => (
           <div key={place} className={`step place-${place}`}>
@@ -152,6 +167,16 @@ export function ActivityTv({ state }: { state: State }) {
             </li>
           ))}
       </ol>
+      {activity.mode === "individual" && companyPlaces.length > 0 && (
+        <p className="company-places">
+          <strong>Companies:</strong>{" "}
+          {companyPlaces.map(([id, place]) => (
+            <span key={id} className="chip">
+              {place}. {companyName(state, id)}
+            </span>
+          ))}
+        </p>
+      )}
       {trophies.length > 0 && (
         <div className="shelf">
           {trophies.map((m, i) =>
@@ -159,7 +184,8 @@ export function ActivityTv({ state }: { state: State }) {
               <div key={i} className="trophy">
                 🏆 <strong>{m.name}</strong>:{" "}
                 {m.winners.map((id) => state.players[id]?.name).join(", ")}
-                {m.cash > 0 && <> · {money(m.cash)}</>}
+                {m.points > 0 && <> · +{m.points} points</>}
+                {m.cash > 0 && <> · {money(m.cash)} to the company</>}
               </div>
             ) : null,
           )}
@@ -171,41 +197,37 @@ export function ActivityTv({ state }: { state: State }) {
 
 // ---------------------------------------------------------------------------
 
-const PLAYER_ICONS: Record<PlayerActionKind, string> = {
-  buyStock: "📈 Buy stock",
-  sellStock: "📉 Sell stock",
-  buyBusiness: "🥙 Side business",
-  sellBusiness: "🏷️ Sell business",
-  setLifestyle: "🏠 Move",
-  treat: "🧘 Treatment",
-  callVote: "🗳️ No-confidence vote",
-};
-
-/** Open to more or less everyone, so they show once instead of on every card. */
-const SHARED_ACTIONS: PlayerActionKind[] = [
+/** Open to every company, so they show once instead of on every card. */
+const SHARED_ACTIONS: CompanyActionKind[] = [
   "buyStock",
   "sellStock",
   "buyBusiness",
   "sellBusiness",
-  "setLifestyle",
+  "moveOffice",
 ];
 
 const COMPANY_ICONS: Record<CompanyActionKind, string> = {
-  splitBonus: "🎁 Split the bonus",
-  investTreasury: "📈 Invest the treasury",
-  divestTreasury: "📉 Sell treasury stock",
+  buyStock: "📈 Buy stock",
+  sellStock: "📉 Sell stock",
+  buyBusiness: "🥙 Side business",
+  sellBusiness: "🏷️ Sell business",
+  moveOffice: "🏢 Move office",
+  treat: "🩺 Treatment",
   fire: "🔥 Fire someone",
-  hire: "🤝 Hire a free agent",
+  splitBonus: "🎁 Split the bonus",
   offer: "💼 Poach a player",
 };
 
 export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const available = availableActions(state);
   const type = currentType(state);
-  if (state.vote) return <VoteTv state={state} />;
+  if (state.coup) return <CoupTv state={state} />;
   const orders = ordersIn(game, state.round);
   const latest = orders[orders.length - 1];
   const by = latest ? orderedBy(latest, state) : null;
+  const shared = SHARED_ACTIONS.filter((k) =>
+    Object.values(available.companies).some((kinds) => kinds.includes(k)),
+  );
   return (
     <div className="decisions">
       {type !== "standard" && (
@@ -217,7 +239,7 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
         {latest ? (
           <>🧾 {describeAction(latest, state)}</>
         ) : (
-          <span className="muted">Want to do something? Tell the game master.</span>
+          <span className="muted">Agree in your company, then the CEO tells the game master.</span>
         )}
       </p>
       <div className="ticker">
@@ -236,95 +258,73 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
           );
         })}
       </div>
-      <div className="shared">
-        <strong>Everyone:</strong>
-        {SHARED_ACTIONS.filter((k) =>
-          Object.values(available.players).some((kinds) => kinds.includes(k)),
-        ).map((k) => (
-          <span key={k} className="chip">
-            {PLAYER_ICONS[k]}
+      {shared.length > 0 && (
+        <div className="shared">
+          <strong>Every company:</strong>
+          {shared.map((k) => (
+            <span key={k} className="chip">
+              {COMPANY_ICONS[k]}
+            </span>
+          ))}
+          <span className="muted">
+            {BUSINESS_TYPES.map(
+              (b) =>
+                `${businesses[b].emoji} ${businesses[b].name} ${money(businessPrice(state, b))}`,
+            ).join(" · ")}
+            {" · "}
+            {OFFICES.map(
+              (o) => `${offices[o].emoji} ${money(state.balance.offices[o].rent)}/round`,
+            ).join(" · ")}
           </span>
-        ))}
-        <span className="muted">
-          {BUSINESS_TYPES.map(
-            (b) =>
-              `${businesses[b].emoji} ${businesses[b].name} ${money(state.balance.businesses[b].price)}`,
-          ).join(" · ")}{" "}
-          (C-suite −{Math.round(state.balance.cSuiteBusinessDiscount * 100)}%)
-        </span>
-      </div>
-      <div className="companies">
-        {Object.values(state.companies).map((c) => {
-          const kinds = available.companies[c.id] ?? [];
-          const ceo = c.ceoId ? state.players[c.ceoId] : null;
+        </div>
+      )}
+      <div className="tv-companies">
+        {allCompanies(state).map((c) => {
+          const kinds = (available.companies[c.id] ?? []).filter(
+            (k) => !SHARED_ACTIONS.includes(k),
+          );
+          const coup = members(state, c.id).some((p) =>
+            (available.players[p.id] ?? []).includes("stageCoup"),
+          );
           return (
-            <div key={c.id} className="tv-company">
-              <header>
-                <h3>
-                  {tiers[c.tier].emoji} {c.name}
-                </h3>
-                <span className="muted">
-                  Treasury {money(c.treasury)} · CEO{" "}
-                  {ceo ? (
-                    <>
-                      <Avatar avatar={ceo.avatar} /> {ceo.name}
-                    </>
-                  ) : (
-                    "none yet"
-                  )}
-                </span>
-              </header>
-              <div className="chips">
+            // A new key per order restarts the glow, so the company sees it was entered.
+            <CompanyCard
+              key={c.id === by ? `${c.id}:${orders.length}` : c.id}
+              state={state}
+              id={c.id}
+              className={c.id === by ? "hit-good" : ""}
+            >
+              <div className="tv-money">
+                <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>{" "}
+                <small className="muted">cash · worth {money(companyValue(state, c))}</small>
+              </div>
+              <div className="chips small">
                 {kinds.map((k) => (
                   <span key={k} className="chip">
                     {COMPANY_ICONS[k]}
-                    {k === "splitBonus" && ` (${money(bonusPool(state, c))})`}
+                    {k === "splitBonus" && ` (${bonusPool(state, c)} points)`}
                   </span>
                 ))}
-                {ceo === null && <span className="muted">Startup phase: CEO actions locked</span>}
+                {coup && <span className="chip">🗡️ Coup</span>}
               </div>
-            </div>
+            </CompanyCard>
           );
         })}
-      </div>
-      <div className="tv-grid">
-        {activePlayers(state).map((p) => (
-          // A new key per order restarts the glow, so the player sees it was entered.
-          <PlayerCard
-            key={p.id === by ? `${p.id}:${orders.length}` : p.id}
-            state={state}
-            id={p.id}
-            className={p.id === by ? "hit-good" : ""}
-          >
-            <div className="tv-money">
-              {money(p.cash)} <small>{lifestyles[p.lifestyle].emoji}</small>
-            </div>
-            <div className="chips small">
-              {(available.players[p.id] ?? [])
-                .filter((k) => !SHARED_ACTIONS.includes(k))
-                .map((k) => (
-                  <span key={k} className="chip">
-                    {PLAYER_ICONS[k]}
-                  </span>
-                ))}
-            </div>
-          </PlayerCard>
-        ))}
       </div>
     </div>
   );
 }
 
-function VoteTv({ state }: { state: State }) {
-  const vote = state.vote;
-  if (!vote) return null;
-  const company = state.companies[vote.companyId];
-  const challenger = state.players[vote.challengerId];
+function CoupTv({ state }: { state: State }) {
+  const coup = state.coup;
+  if (!coup) return null;
+  const company = state.companies[coup.companyId];
+  const challenger = state.players[coup.challengerId];
   const ceo = company?.ceoId ? state.players[company.ceoId] : null;
-  const staff = members(state, vote.companyId);
+  const staff = members(state, coup.companyId);
   return (
     <div className="vote">
-      <h1>🗳️ No-confidence vote in {company?.name}</h1>
+      <h1>🗡️ Coup in {company?.name}</h1>
       <div className="versus">
         <div>
           {challenger && <Avatar avatar={challenger.avatar} size="5em" />}
@@ -334,16 +334,19 @@ function VoteTv({ state }: { state: State }) {
         <div className="vs">vs</div>
         <div>
           {ceo && <Avatar avatar={ceo.avatar} size="5em" />}
-          <h2>{ceo?.name}</h2>
+          <h2>👑 {ceo?.name}</h2>
           <p className="muted">CEO</p>
         </div>
       </div>
-      <p>Show of hands. A majority of all {staff.length} members removes the CEO.</p>
+      <p>
+        Show of hands. A majority of all {staff.length} members makes {challenger?.name} the new
+        CEO. If it fails, {challenger?.name} spins the failure wheel.
+      </p>
       <div className="votes">
         {staff.map((p) => (
           <span key={p.id}>
             <Avatar avatar={p.avatar} size="1.6em" /> {p.name}{" "}
-            {vote.votes[p.id] === true ? "👍" : vote.votes[p.id] === false ? "👎" : "…"}
+            {coup.votes[p.id] === true ? "👍" : coup.votes[p.id] === false ? "👎" : "…"}
           </span>
         ))}
       </div>
@@ -384,7 +387,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
                 <div className="holders">
                   {holders.map(([id, delta]) => (
                     <span key={id}>
-                      <Avatar avatar={state.players[id]?.avatar ?? "?"} />{" "}
+                      {companyName(state, id)}{" "}
                       <span className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</span>
                     </span>
                   ))}
@@ -407,7 +410,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
               <div className="result outcomes">
                 {outcomes.map((o) => (
                   <div key={o.businessId}>
-                    <Avatar avatar={state.players[o.playerId]?.avatar ?? "?"} />{" "}
+                    {companyName(state, o.companyId)}{" "}
                     {o.outcome === "income" && (
                       <span className="good">💰 {signedMoney(o.amount)}</span>
                     )}
@@ -427,66 +430,110 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
 
 // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-
-function progressIn(state: State, xp: number, level: number): number {
-  const from = xpToReach(state.balance, level);
-  const to = xpToReach(state.balance, level + 1);
-  return to > from ? Math.min(1, Math.max(0, (xp - from) / (to - from))) : 1;
+/** The round's growth per company, and the career points each member earned. */
+export function StandingsTv({ state }: { state: State }) {
+  const record = currentRecord(state);
+  const points = state.points.filter((e) => e.round === state.round);
+  const race = mvpRace(state);
+  const tierChange = (id: string) =>
+    state.moments.find(
+      (m) => m.kind === "tierChange" && m.round === state.round && m.companyId === id,
+    );
+  return (
+    <div className="standings-screen">
+      <ol className="growth">
+        {leaderboard(state).map((s) => {
+          const c = state.companies[s.companyId];
+          if (!c) return null;
+          const growth = record.growth[c.id] ?? 0;
+          const change = tierChange(c.id);
+          return (
+            <li key={c.id} className="growth-row">
+              <span className="rank">{s.rank}</span>
+              <div className="grow">
+                <div className="growth-head">
+                  <strong>
+                    {tiers[c.tier].emoji} {c.name}
+                  </strong>
+                  <span className="num">{money(s.value)}</span>
+                  <span className={`num ${growth >= 0 ? "good" : "bad"}`}>
+                    {signedPercent(growth)}
+                  </span>
+                  {change?.kind === "tierChange" && (
+                    <span className="chip">
+                      {tiers[change.from].emoji} → {tiers[change.to].emoji} {tiers[change.to].label}
+                    </span>
+                  )}
+                </div>
+                <div className="tv-members">
+                  {members(state, c.id).map((p) => {
+                    const mine = points.filter((e) => e.playerId === p.id);
+                    const total = mine.reduce((sum, e) => sum + e.amount, 0);
+                    return (
+                      <span key={p.id} className="tv-member">
+                        <Avatar avatar={p.avatar} size="1.5em" />
+                        <span>
+                          {c.ceoId === p.id && "👑 "}
+                          {p.name}
+                        </span>
+                        {total !== 0 && (
+                          <strong className={total > 0 ? "good" : "bad"}>
+                            {total > 0 ? "+" : ""}
+                            {total}
+                          </strong>
+                        )}
+                        <small>{mine.map((e) => pointSources[e.source].emoji).join("")}</small>
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mvp-race">
+        <h3>🏅 MVP race</h3>
+        <ol>
+          {race.slice(0, 5).map((s) => {
+            const p = state.players[s.playerId];
+            return (
+              <li key={s.playerId}>
+                <span className="rank">{s.rank}</span>
+                <Avatar avatar={p?.avatar ?? "?"} size="1.4em" /> {p?.name}{" "}
+                <span className="num">{s.points}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
 }
 
-export function CareerTv({ state }: { state: State }) {
-  const record = currentRecord(state);
-  const [grown, setGrown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setGrown(true);
-    }, 300);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [state.round]);
-  const players = activePlayers(state).sort((a, b) => b.level - a.level || b.xp - a.xp);
+/** Companies by value, for the pause screen. */
+export function LeaderboardTv({ state }: { state: State }) {
   return (
-    <div className="career">
-      {players.map((p) => {
-        const c = record.career[p.id];
+    <ol className="standings">
+      {leaderboard(state).map((s) => {
+        const c = state.companies[s.companyId];
         if (!c) return null;
-        const up = c.levelAfter > c.levelBefore;
-        const down = c.levelAfter < c.levelBefore;
-        const width = grown
-          ? progressIn(state, p.xp, c.levelAfter)
-          : progressIn(state, c.xpBefore, c.levelBefore);
-        const role = roleOf(state, p.id);
         return (
-          <div key={p.id} className="career-row">
-            <Avatar avatar={p.avatar} size="2em" />
-            <div className="career-name">
-              <strong>{p.name}</strong>
-              <small className="muted">
-                {titleFor(c.levelAfter)}
-                {role && role !== "employee" && ` · ${roles[role]}`}
-              </small>
-            </div>
-            <div className="bar">
-              <div
-                className={`fill ${grown && up ? "up" : ""}`}
-                style={{ width: `${width * 100}%` }}
-              />
-            </div>
-            <div className={`xp ${c.xpGain >= 0 ? "good" : "bad"}`}>
-              {c.xpGain >= 0 ? "+" : ""}
-              {c.xpGain} XP
-            </div>
-            <div className={`lvl ${grown && up ? "level-up" : ""} ${down ? "bad" : ""}`}>
-              Lvl {grown ? c.levelAfter : c.levelBefore}
-              {grown && up && " 🎉"}
-              {grown && down && " 📉"}
-            </div>
-          </div>
+          <li key={c.id}>
+            <span className="rank">{s.rank}</span>
+            <span className="grow">
+              {tiers[c.tier].emoji} {c.name}{" "}
+              <span>
+                {members(state, c.id).map((p) => (
+                  <Avatar key={p.id} avatar={p.avatar} size="1.2em" />
+                ))}
+              </span>
+            </span>
+            <span className="num">{money(s.value)}</span>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
@@ -494,56 +541,53 @@ export function CareerTv({ state }: { state: State }) {
 
 export function EndTv({ state }: { state: State }) {
   const board = leaderboard(state);
-  const winner = board[0] ? state.players[board[0].playerId] : undefined;
-  const mostTrophies = activePlayers(state).sort(
-    (a, b) => b.trophies.length - a.trophies.length,
-  )[0];
+  const winner = board[0] ? state.companies[board[0].companyId] : undefined;
+  const race = mvpRace(state);
+  const mvp = race[0] ? state.players[race[0].playerId] : undefined;
   return (
     <div className="end">
       {winner && (
         <div className="winner">
-          <Avatar avatar={winner.avatar} size="6em" />
-          <h1>{winner.name} wins</h1>
-          <h2>{money(board[0]?.netWorth ?? 0)}</h2>
+          <div className="winner-team">
+            {members(state, winner.id).map((p) => (
+              <span key={p.id} className="winner-member">
+                <Avatar avatar={p.avatar} size="4em" />
+                <span>
+                  {winner.ceoId === p.id && "👑 "}
+                  {p.name}
+                </span>
+              </span>
+            ))}
+          </div>
+          <h1>
+            {tiers[winner.tier].emoji} {winner.name} wins
+          </h1>
+          <h2>{money(board[0]?.value ?? 0)}</h2>
         </div>
       )}
       <ol className="final">
         {board.slice(1).map((s) => (
-          <li key={s.playerId} value={s.rank}>
-            <Avatar avatar={state.players[s.playerId]?.avatar ?? "?"} />{" "}
-            {state.players[s.playerId]?.name} <span className="muted">{money(s.netWorth)}</span>
+          <li key={s.companyId} value={s.rank}>
+            {companyName(state, s.companyId)} <span className="muted">{money(s.value)}</span>
           </li>
         ))}
       </ol>
-      {mostTrophies && mostTrophies.trophies.length > 0 && (
-        <p className="muted">
-          🏆 Most trophies: {mostTrophies.name} ({mostTrophies.trophies.length})
-        </p>
+      {mvp && race[0] && (
+        <div className="mvp">
+          <Avatar avatar={mvp.avatar} size="3em" />
+          <div>
+            <h2>🏅 MVP: {mvp.name}</h2>
+            <p className="muted">
+              {race[0].points} career points
+              {race[1] && ` · then ${state.players[race[1].playerId]?.name} (${race[1].points})`}
+              {race[2] && `, ${state.players[race[2].playerId]?.name} (${race[2].points})`}
+            </p>
+          </div>
+        </div>
       )}
       <p className="muted small">
-        Everything was sold, equity paid out, and a pension paid per level. Debt counts against you.
+        Everything was sold at the end. Debt counts against the company.
       </p>
     </div>
-  );
-}
-
-export function StandingsTv({ state }: { state: State }) {
-  return (
-    <ol className="standings">
-      {leaderboard(state).map((s) => {
-        const p = state.players[s.playerId];
-        if (!p) return null;
-        return (
-          <li key={p.id}>
-            <span className="rank">{s.rank}</span>
-            <Avatar avatar={p.avatar} size="1.6em" />
-            <span className="grow">
-              {p.name} <small className="muted">Lvl {p.level}</small>
-            </span>
-            <span className="num">{money(s.netWorth)}</span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }

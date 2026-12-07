@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { roles } from "../content/rounds";
-import { titleFor } from "../content/titles";
+import { offices, tiers } from "../content/rounds";
 import { statusInfo } from "../content/wheel";
-import { roleOf, type State, type StatusId } from "../engine";
+import { members, type State, type StatusId } from "../engine";
 import { Avatar } from "../ui/Avatar";
 
 export function StatusIcons({ state, id }: { state: State; id: string }) {
@@ -17,12 +16,11 @@ export function StatusIcons({ state, id }: { state: State; id: string }) {
           {v.level > 1 && <sub>{v.level}</sub>}
         </span>
       ))}
-      {p.viral && <span>📈</span>}
     </span>
   );
 }
 
-/** A player as the TV shows them: avatar, name, level, title and role. */
+/** A player as the TV shows them: avatar, name, statuses and company. */
 export function PlayerCard({
   state,
   id,
@@ -36,7 +34,6 @@ export function PlayerCard({
 }) {
   const p = state.players[id];
   if (!p) return null;
-  const role = roleOf(state, id);
   const company = p.companyId ? state.companies[p.companyId] : null;
   return (
     <div className={`tv-player ${className}`}>
@@ -47,13 +44,64 @@ export function PlayerCard({
             {p.name} <StatusIcons state={state} id={id} />
           </div>
           <div className="tv-sub">
-            Lvl {p.level} {titleFor(p.level)}
-            {role && role !== "employee" && <span className={`badge ${role}`}>{roles[role]}</span>}
-            {!company && <span className="badge free">{roles.free}</span>}
+            {company ? company.name : "Between jobs"}
+            {company?.ceoId === id && " · 👑 CEO"}
           </div>
         </div>
       </div>
       {children}
+    </div>
+  );
+}
+
+/** One member on a company card: avatar, name, crown and statuses. */
+export function Member({ state, id }: { state: State; id: string }) {
+  const p = state.players[id];
+  if (!p) return null;
+  const ceo = p.companyId !== null && state.companies[p.companyId]?.ceoId === id;
+  return (
+    <span className={`tv-member ${ceo ? "ceo" : ""}`}>
+      <Avatar avatar={p.avatar} size="1.5em" />
+      <span>
+        {ceo && "👑 "}
+        {p.name}
+      </span>
+      <StatusIcons state={state} id={id} />
+    </span>
+  );
+}
+
+/** A company as the TV shows it: tier, name, office and members. */
+export function CompanyCard({
+  state,
+  id,
+  children,
+  className = "",
+}: {
+  state: State;
+  id: string;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const c = state.companies[id];
+  if (!c) return null;
+  return (
+    <div className={`tv-company ${className}`}>
+      <header>
+        <h3>
+          {tiers[c.tier].emoji} {c.name}
+        </h3>
+        <span className="muted">
+          {offices[c.office].emoji} {offices[c.office].label}
+          {c.revenueBoost > 0 && " · 📣"}
+        </span>
+      </header>
+      {children}
+      <div className="tv-members">
+        {members(state, id).map((p) => (
+          <Member key={p.id} state={state} id={p.id} />
+        ))}
+      </div>
     </div>
   );
 }

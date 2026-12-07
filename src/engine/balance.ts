@@ -1,8 +1,7 @@
 import type {
   ArcId,
   BusinessType,
-  Lifestyle,
-  Role,
+  Office,
   RoundType,
   SlotId,
   StatusId,
@@ -11,70 +10,46 @@ import type {
   WheelId,
 } from "./types";
 
-/** An amount that grows with salary: base + salaryShare × salary. */
-export interface Scaled {
-  base: number;
-  salaryShare: number;
-}
-
 /**
  * Every tunable number. A copy is stored with each game, so retuning never changes a
  * saved game. First guesses; the bot simulation tunes them.
  */
 export interface Balance {
-  levels: {
-    max: number;
-    /** Total XP to reach a level, interpolated between [level, xp] keyframes. */
-    xp: [number, number][];
-    /** Salary per round at a level, interpolated between [level, amount] keyframes. */
-    salary: [number, number][];
-    ceo: number;
-    cSuite: number;
-    cSuiteSlots: number;
-    cSuiteTitles: string[];
-  };
-  xp: {
-    /** Every company member, every round. */
-    baseline: number;
-    /** Company XP: base + scale × (2 × performance − 1), then × the role multiplier. */
-    companyBase: number;
-    companyScale: number;
-    good: Record<Role, number>;
-    bad: Record<Role, number>;
-    /** XP per place: index 0 is first place. */
-    placing: number[];
-    lifestyle: Record<Lifestyle, number>;
-    gymPerRound: number;
-    viral: number;
-    burnoutFactor: number;
-  };
-  /** Cash per place: index 0 is first place. */
-  prizes: number[];
   roundTypes: Record<
     RoundType,
-    { market: number; prizes: number; revenue: number; xp: number; bonusPool: number }
+    { market: number; revenue: number; points: number; bonusPool: number }
   >;
   company: {
-    seedPerMember: number;
+    /** Revenue per round by tier, before the placing factor. */
     baseRevenue: Record<Tier, number>;
     /** Revenue factor runs from 1 − spread (last) to 1 + spread (first). */
     revenueSpread: number;
-    savingsRate: number;
-    valueMultiple: number;
     /** Minimum company value per tier. */
     tierValue: Record<Tier, number>;
-    salaryMultiplier: Record<Tier, number>;
-    /** Share of company value owned by its members. */
-    equityPool: number;
-    equityWeight: Record<Role | "trial", number>;
-    trialRounds: number;
-  };
-  living: {
-    rent: Record<Lifestyle, number>;
-    food: Record<Lifestyle, number>;
-    /** Lifestyle inflation: rent also takes this share of salary. */
-    salaryShare: Record<Lifestyle, number>;
+    /** Status costs, treatment and severance grow with the tier. */
+    tierScale: Record<Tier, number>;
+    /** Company sizes may differ by at most this many players after a firing or offer. */
+    maxSizeGap: number;
+    minSize: number;
+    severance: number;
     debtInterest: number;
+  };
+  offices: Record<Office, { rent: number; revenue: number }>;
+  /** One-off fee for moving office, either way. */
+  moveFee: number;
+  /** Bad slots × this for players whose company is in the tower. */
+  towerWheel: number;
+  points: {
+    /** Individual activity, by place: index 0 is first. */
+    individual: number[];
+    /** Team activity, by company place, to everyone who played. */
+    team: number[];
+    /** Every member of the companies with the biggest value growth this round. */
+    company: number[];
+    ceo: number;
+    /** Bonus pool per member at a board meeting. */
+    bonusPerMember: number;
+    viral: number;
   };
   stocks: {
     price: Record<Ticker, number>;
@@ -83,7 +58,7 @@ export interface Balance {
     arcs: Record<ArcId, [number, number][]>;
     nudge: number;
     crashSpin: number;
-    /** A rise this big (0.4 = +40%) spins the success wheel for every holder. */
+    /** A rise this big (0.6 = +60%) spins the success wheel for one member. */
     boomSpin: number;
     rumourAccuracy: number;
     rumoursMin: number;
@@ -94,7 +69,6 @@ export interface Balance {
     { price: number; incomeChance: number; income: number; failChance: number }
   >;
   businessResale: number;
-  cSuiteBusinessDiscount: number;
   wheel: {
     /** Each wheel's slots and their odds. A slot not listed is not on that wheel. */
     weights: Record<WheelId, Partial<Record<SlotId, number>>>;
@@ -102,117 +76,81 @@ export interface Balance {
     severity: [number, number, number];
     /** Bad slots × this when the player already has 2+ statuses. */
     pity: number;
-    /** Good slots × this for players in the bottom third. */
+    /** Good slots × this for players in the bottom third of companies. */
     underdog: number;
     lottery: number;
     burnoutRounds: [number, number];
     gymRounds: number;
+    /** Revenue boost for the company of a player who went viral. */
+    viralRevenue: number;
   };
   statuses: {
-    /** Cost per round: (base + salaryShare × salary) × status level. */
-    costs: Partial<Record<StatusId, Scaled>>;
-    cryptoShare: number;
-    parentSalaryCut: number;
-    /** Treatment price: base + salaryShare × salary. */
-    treatment: Partial<Record<StatusId, Scaled>>;
-    /** Breaking up with a sugar baby costs this many rounds of living costs. */
+    /** Cost per round at the startup tier, × status level. */
+    costs: Partial<Record<StatusId, number>>;
+    /** DOGK a crypto bro makes the company buy every round, × level. */
+    crypto: number;
+    /** Treatment price at the startup tier. */
+    treatment: Partial<Record<StatusId, number>>;
+    /** Breaking up with a sugar baby costs this many rounds of its cost. */
     breakUpRounds: number;
   };
   slots: {
+    /** Share of the company's cash at stake, × level. */
     stake: number;
     payouts: { multiplier: number; weight: number }[];
-  };
-  drama: {
-    voteCost: number;
-    demotionLevels: number;
-    severancePerLevel: number;
-    minOfferPerLevel: number;
-    viralOfferMultiplier: number;
-    bonusPoolShare: number;
   };
   baby: {
     chance: number;
     step: number;
     /** Extra chance per sugar baby level. */
     sugarBaby: number;
-    hushSalaries: number;
+    /** Hush money: this many rounds of the tier's base revenue. */
+    hushRevenue: number;
     scandalRevenueCut: number;
     parentRevenueCut: number;
   };
   taxes: {
-    /** Marginal income tax: [from amount, rate] per round, on salary and bonus. */
-    income: [number, number][];
-    /** Net worth above this pays the wealth tax every round. */
+    /** Share of revenue and side business income. */
+    corporate: number;
+    /** Company value above this pays the wealth tax every round. */
     wealthThreshold: number;
     wealthRate: number;
   };
-  pensionPerLevel: number;
 }
 
 export const defaultBalance: Balance = {
-  levels: {
-    max: 100,
-    xp: [
-      [1, 0],
-      [10, 300],
-      [20, 900],
-      [30, 1_500],
-      [50, 4_500],
-      [70, 9_000],
-      [100, 18_000],
-    ],
-    salary: [
-      [1, 0],
-      [10, 5_000],
-      [20, 10_000],
-      [30, 15_000],
-      [50, 40_000],
-      [70, 80_000],
-      [100, 200_000],
-    ],
-    ceo: 30,
-    cSuite: 20,
-    cSuiteSlots: 2,
-    cSuiteTitles: ["CFO", "COO"],
-  },
-  xp: {
-    baseline: 150,
-    companyBase: 200,
-    companyScale: 400,
-    good: { ceo: 4, cSuite: 2.5, employee: 1 },
-    bad: { ceo: 3, cSuite: 2, employee: 0.5 },
-    placing: [500, 300, 150],
-    lifestyle: { studio: 0, apartment: 50, penthouse: 150 },
-    gymPerRound: 300,
-    viral: 500,
-    burnoutFactor: 0.5,
-  },
-  prizes: [5_000, 3_000, 1_000],
   roundTypes: {
-    standard: { market: 1, prizes: 1, revenue: 1, xp: 1, bonusPool: 0 },
-    boardMeeting: { market: 1, prizes: 1, revenue: 1, xp: 1, bonusPool: 1 },
-    transferWindow: { market: 1, prizes: 1, revenue: 1, xp: 1, bonusPool: 0 },
-    recession: { market: 0.85, prizes: 1, revenue: 0.8, xp: 1, bonusPool: 0 },
-    bullMarket: { market: 1.1, prizes: 1.5, revenue: 1.1, xp: 1, bonusPool: 0 },
-    final: { market: 1, prizes: 2, revenue: 2, xp: 2, bonusPool: 0 },
+    standard: { market: 1, revenue: 1, points: 1, bonusPool: 0 },
+    boardMeeting: { market: 1, revenue: 1, points: 1, bonusPool: 1 },
+    transferWindow: { market: 1, revenue: 1, points: 1, bonusPool: 0 },
+    recession: { market: 0.85, revenue: 0.8, points: 1, bonusPool: 0 },
+    bullMarket: { market: 1.1, revenue: 1.1, points: 1, bonusPool: 0 },
+    final: { market: 1, revenue: 2, points: 2, bonusPool: 0 },
   },
   company: {
-    seedPerMember: 25_000,
-    baseRevenue: { startup: 40_000, scaleup: 80_000, corporation: 160_000, unicorn: 320_000 },
+    baseRevenue: { startup: 70_000, scaleup: 85_000, corporation: 100_000, unicorn: 115_000 },
     revenueSpread: 0.5,
-    savingsRate: 0.01,
-    valueMultiple: 3,
-    tierValue: { startup: 0, scaleup: 250_000, corporation: 600_000, unicorn: 1_500_000 },
-    salaryMultiplier: { startup: 1, scaleup: 1.2, corporation: 1.5, unicorn: 2 },
-    equityPool: 0.3,
-    equityWeight: { ceo: 3, cSuite: 2, employee: 1, trial: 0.5 },
-    trialRounds: 2,
-  },
-  living: {
-    rent: { studio: 1_500, apartment: 4_000, penthouse: 10_000 },
-    food: { studio: 500, apartment: 1_000, penthouse: 2_500 },
-    salaryShare: { studio: 0.05, apartment: 0.1, penthouse: 0.2 },
+    tierValue: { startup: 0, scaleup: 250_000, corporation: 500_000, unicorn: 900_000 },
+    tierScale: { startup: 1, scaleup: 1.5, corporation: 2, unicorn: 3 },
+    maxSizeGap: 2,
+    minSize: 2,
+    severance: 10_000,
     debtInterest: 0.1,
+  },
+  offices: {
+    garage: { rent: 5_000, revenue: 1 },
+    office: { rent: 14_000, revenue: 1.15 },
+    tower: { rent: 28_000, revenue: 1.3 },
+  },
+  moveFee: 10_000,
+  towerWheel: 0.8,
+  points: {
+    individual: [3, 2, 1],
+    team: [3, 2, 1],
+    company: [2, 1],
+    ceo: 2,
+    bonusPerMember: 1,
+    viral: 3,
   },
   stocks: {
     price: { BRNG: 100, LAKS: 60, OILY: 80, GPTX: 40, GOOS: 20, DOGK: 5 },
@@ -255,12 +193,11 @@ export const defaultBalance: Balance = {
     rumoursMax: 3,
   },
   businesses: {
-    kebab: { price: 15_000, incomeChance: 0.6, income: 3_000, failChance: 0.05 },
-    airbnb: { price: 40_000, incomeChance: 0.5, income: 8_000, failChance: 0.05 },
-    dropshipping: { price: 10_000, incomeChance: 0.2, income: 20_000, failChance: 0.2 },
+    kebab: { price: 30_000, incomeChance: 0.6, income: 6_000, failChance: 0.05 },
+    airbnb: { price: 80_000, incomeChance: 0.5, income: 16_000, failChance: 0.05 },
+    dropshipping: { price: 20_000, incomeChance: 0.2, income: 40_000, failChance: 0.2 },
   },
   businessResale: 0.5,
-  cSuiteBusinessDiscount: 0.2,
   wheel: {
     weights: {
       failure: {
@@ -275,39 +212,33 @@ export const defaultBalance: Balance = {
       },
       success: {
         humble: 50,
-        lifestyleInflation: 12,
-        sugarBaby: 8,
-        cryptoBro: 10,
-        burnout: 10,
+        sugarBaby: 14,
+        cryptoBro: 12,
+        burnout: 12,
       },
     },
     severity: [1, 1.5, 2],
     pity: 0.5,
     underdog: 1.5,
-    lottery: 50_000,
+    lottery: 100_000,
     burnoutRounds: [2, 3],
     gymRounds: 2,
+    viralRevenue: 0.1,
   },
   statuses: {
-    costs: {
-      alcoholic: { base: 1_000, salaryShare: 0.05 },
-      lifestyleInflation: { base: 0, salaryShare: 0.1 },
-      sugarBaby: { base: 2_000, salaryShare: 0.1 },
-    },
-    cryptoShare: 0.2,
-    parentSalaryCut: 0.2,
+    costs: { alcoholic: 3_000, sugarBaby: 5_000, parent: 3_000 },
+    crypto: 5_000,
     treatment: {
-      alcoholic: { base: 10_000, salaryShare: 1 },
-      gambler: { base: 8_000, salaryShare: 1 },
-      lifestyleInflation: { base: 5_000, salaryShare: 1 },
-      cryptoBro: { base: 5_000, salaryShare: 0.5 },
-      burnout: { base: 5_000, salaryShare: 0.5 },
-      doomscroller: { base: 3_000, salaryShare: 0.5 },
+      alcoholic: 15_000,
+      gambler: 15_000,
+      cryptoBro: 8_000,
+      burnout: 8_000,
+      doomscroller: 6_000,
     },
     breakUpRounds: 12,
   },
   slots: {
-    stake: 0.1,
+    stake: 0.03,
     payouts: [
       { multiplier: 0, weight: 55 },
       { multiplier: 1, weight: 20 },
@@ -315,31 +246,17 @@ export const defaultBalance: Balance = {
       { multiplier: 5, weight: 7 },
     ],
   },
-  drama: {
-    voteCost: 5_000,
-    demotionLevels: 20,
-    severancePerLevel: 500,
-    minOfferPerLevel: 500,
-    viralOfferMultiplier: 1.5,
-    bonusPoolShare: 0.1,
-  },
   baby: {
     chance: 0.03,
     step: 0.03,
     sugarBaby: 0.1,
-    hushSalaries: 3,
+    hushRevenue: 1,
     scandalRevenueCut: 0.3,
     parentRevenueCut: 0.1,
   },
   taxes: {
-    income: [
-      [0, 0],
-      [10_000, 0.25],
-      [40_000, 0.4],
-      [100_000, 0.55],
-    ],
-    wealthThreshold: 250_000,
+    corporate: 0.22,
+    wealthThreshold: 1_000_000,
     wealthRate: 0.01,
   },
-  pensionPerLevel: 1_000,
 };

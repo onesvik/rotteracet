@@ -1,20 +1,17 @@
 import { SCREENS, type Action, type Game, type State } from "../engine";
 
-/** What players and CEOs order on the decisions screen. Votes and GM powers are not orders. */
+/** What companies order on the decisions screen, and coups. Votes and GM powers are not. */
 const ORDERS = [
   "buyStock",
   "sellStock",
   "buyBusiness",
   "sellBusiness",
-  "setLifestyle",
+  "moveOffice",
   "treat",
-  "callVote",
-  "splitBonus",
-  "investTreasury",
-  "divestTreasury",
   "fire",
-  "hire",
+  "splitBonus",
   "offer",
+  "stageCoup",
 ] as const;
 export type Order = Extract<Action, { type: (typeof ORDERS)[number] }>;
 
@@ -34,9 +31,9 @@ export function ordersIn(game: Game, round: number): Order[] {
   return orders;
 }
 
-/** Whose card an order belongs on: the player, or the CEO for a company order. */
+/** Whose card an order belongs on: the company that made it. */
 export function orderedBy(order: Order, state: State): string | null {
-  if ("challengerId" in order) return order.challengerId;
-  if ("companyId" in order) return state.companies[order.companyId]?.ceoId ?? null;
-  return order.playerId;
+  if ("companyId" in order) return order.companyId;
+  const playerId = "challengerId" in order ? order.challengerId : order.playerId;
+  return state.players[playerId]?.companyId ?? null;
 }

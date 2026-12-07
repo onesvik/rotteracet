@@ -3,7 +3,9 @@ import * as drama from "./drama";
 import { advance, recordActivity, settle, startBaby } from "./flow";
 import {
   addCash,
+  addPoints,
   businessPrice,
+  companyOf,
   currentRecord,
   getCompany,
   getPlayer,
@@ -37,18 +39,22 @@ export function reduce(state: State, action: Action): void {
     case "setActivityName":
       currentRecord(state).activityName = action.name.trim() || null;
       return;
+    case "setActivityMode":
+      currentRecord(state).activityMode = action.mode;
+      return;
     case "recordActivity":
-      recordActivity(state, action.mode, action.placings);
+      recordActivity(state, action.mode, action.placings, action.sittingOut ?? []);
       return;
     case "skipActivity":
       currentRecord(state).activity = "skipped";
       return;
     case "awardTrophy":
       for (const id of action.winners) {
-        addCash(state, id, "trophy", action.cash, action.name);
         const p = getPlayer(state, id);
-        if (action.xp > 0)
-          p.pendingXp.push({ source: "trophy", amount: action.xp, note: action.name });
+        if (p.companyId !== null) {
+          addCash(state, p.companyId, "trophy", action.cash, action.name, id);
+        }
+        if (action.points > 0) addPoints(state, id, "trophy", action.points, action.name);
         p.trophies.push({ round: state.round, name: action.name });
       }
       state.moments.push({
@@ -56,7 +62,7 @@ export function reduce(state: State, action: Action): void {
         name: action.name,
         winners: action.winners,
         cash: action.cash,
-        xp: action.xp,
+        points: action.points,
         round: state.round,
         screen: state.screen,
       });
@@ -70,31 +76,29 @@ export function reduce(state: State, action: Action): void {
       return;
     }
 
-    case "markDone":
-      return;
     case "buyStock": {
-      const p = getPlayer(state, action.playerId);
-      addCash(state, p.id, "stockTrade", -action.amount, action.ticker);
-      p.holdings[action.ticker] =
-        (p.holdings[action.ticker] ?? 0) + action.amount / price(state, action.ticker);
+      const c = getCompany(state, action.companyId);
+      addCash(state, c.id, "stockTrade", -action.amount, action.ticker);
+      c.holdings[action.ticker] =
+        (c.holdings[action.ticker] ?? 0) + action.amount / price(state, action.ticker);
       return;
     }
     case "sellStock": {
-      const p = getPlayer(state, action.playerId);
+      const c = getCompany(state, action.companyId);
       addCash(
         state,
-        p.id,
+        c.id,
         "stockTrade",
-        sellShares(state, p.holdings, action.ticker, action.amount),
+        sellShares(state, c.holdings, action.ticker, action.amount),
         action.ticker,
       );
       return;
     }
     case "buyBusiness": {
-      const p = getPlayer(state, action.playerId);
-      const cost = businessPrice(state, p.id, action.business);
-      addCash(state, p.id, "businessTrade", -cost, action.business);
-      p.businesses.push({
+      const c = getCompany(state, action.companyId);
+      const cost = businessPrice(state, action.business);
+      addCash(state, c.id, "businessTrade", -cost, action.business);
+      c.businesses.push({
         id: `b${state.nextId++}`,
         type: action.business,
         price: cost,
@@ -103,65 +107,69 @@ export function reduce(state: State, action: Action): void {
       return;
     }
     case "sellBusiness": {
-      const p = getPlayer(state, action.playerId);
-      const business = p.businesses.find((b) => b.id === action.businessId);
+      const c = getCompany(state, action.companyId);
+      const business = c.businesses.find((b) => b.id === action.businessId);
       if (!business) return;
-      p.businesses = p.businesses.filter((b) => b.id !== business.id);
+      c.businesses = c.businesses.filter((b) => b.id !== business.id);
       addCash(
         state,
-        p.id,
+        c.id,
         "businessTrade",
         business.price * state.balance.businessResale,
         business.type,
       );
       return;
     }
-    case "setLifestyle":
-      getPlayer(state, action.playerId).lifestyle = action.lifestyle;
-      return;
-    case "treat":
-      addCash(
-        state,
-        action.playerId,
-        "treatment",
-        -(treatmentCost(state, action.playerId, action.status) ?? 0),
-        action.status,
-      );
-      cure(state, action.playerId, action.status);
-      return;
-    case "callVote":
-      drama.callVote(state, action.companyId, action.challengerId);
-      return;
-    case "castVote":
-      if (state.vote) state.vote.votes[action.voterId] = action.inFavour;
-      return;
-    case "closeVote":
-      drama.closeVote(state);
-      return;
-
-    case "splitBonus":
-      getCompany(state, action.companyId).bonusSplit = { ...action.split };
-      return;
-    case "investTreasury": {
-      const company = getCompany(state, action.companyId);
-      company.treasury -= action.amount;
-      company.holdings[action.ticker] =
-        (company.holdings[action.ticker] ?? 0) + action.amount / price(state, action.ticker);
+    case "moveOffice": {
+      const c = getCompany(state, action.companyId);
+      addCash(state, c.id, "move", -state.balance.moveFee, action.office);
+      state.moments.push({
+        kind: "officeMove",
+        companyId: c.id,
+        from: c.office,
+        to: action.office,
+        round: state.round,
+        screen: state.screen,
+      });
+      c.office = action.office;
       return;
     }
-    case "divestTreasury": {
-      const company = getCompany(state, action.companyId);
-      company.treasury += sellShares(state, company.holdings, action.ticker, action.amount);
+    case "treat": {
+      const c = companyOf(state, action.playerId);
+      if (c) {
+        addCash(
+          state,
+          c.id,
+          "treatment",
+          -(treatmentCost(state, action.playerId, action.status) ?? 0),
+          action.status,
+          action.playerId,
+        );
+      }
+      cure(state, action.playerId, action.status);
       return;
     }
     case "fire":
       drama.fire(state, action.companyId, action.playerId);
       return;
-    case "hire":
-      drama.hire(state, action.companyId, action.playerId, action.signOn);
+    case "splitBonus":
+      getCompany(state, action.companyId).bonusSplit = { ...action.split };
       return;
     case "offer":
-      drama.offer(state, action.companyId, action.playerId, action.signOn, action.accepted);
+      drama.offer(state, action.companyId, action.playerId, action.amount, action.accepted);
+      return;
+
+    case "stageCoup":
+      drama.stageCoup(state, action.challengerId);
+      return;
+    case "castVote":
+      if (state.coup) state.coup.votes[action.voterId] = action.inFavour;
+      return;
+    case "closeVote":
+      drama.closeVote(state);
+      return;
+    case "pickCeo":
+      drama.pickCeo(state, action.companyId, action.playerId);
       return;
 
     case "forceStatus":
@@ -195,17 +203,18 @@ export function reduce(state: State, action: Action): void {
     case "cure":
       cure(state, action.playerId, action.status);
       return;
-    case "adjust":
-      for (const id of action.playerIds) {
-        addCash(state, id, "correction", action.cash, action.reason);
-        if (action.xp !== 0) {
-          getPlayer(state, id).pendingXp.push({
-            source: "correction",
-            amount: action.xp,
-            note: action.reason,
-          });
-        }
+    case "adjustCash":
+      for (const id of action.companyIds) {
+        addCash(state, id, "correction", action.amount, action.reason);
       }
+      return;
+    case "adjustPoints":
+      for (const id of action.playerIds) {
+        addPoints(state, id, "correction", action.amount, action.reason);
+      }
+      return;
+    case "movePlayer":
+      drama.movePlayer(state, action.playerId, action.companyId);
       return;
     case "editPlayer": {
       const p = getPlayer(state, action.playerId);
@@ -213,16 +222,9 @@ export function reduce(state: State, action: Action): void {
       if (action.avatar !== undefined) p.avatar = action.avatar;
       return;
     }
-    case "removePlayer": {
-      drama.leaveCompany(state, action.playerId);
-      getPlayer(state, action.playerId).removed = true;
-      state.pendingSpins = state.pendingSpins.filter((s) => s.playerId !== action.playerId);
-      state.pendingBabies = state.pendingBabies.filter((id) => id !== action.playerId);
-      if (state.vote) {
-        delete state.vote.votes[action.playerId];
-      }
+    case "removePlayer":
+      drama.removePlayer(state, action.playerId);
       return;
-    }
   }
 }
 

@@ -1,4 +1,4 @@
-import type { GameConfig, RoundType } from "./types";
+import type { GameConfig, RoundConfig, RoundType } from "./types";
 
 const ROUNDS: RoundType[] = [
   "standard",
@@ -13,10 +13,19 @@ const ROUNDS: RoundType[] = [
   "final",
 ];
 
+/** Every other activity is a team activity. */
+function demoRounds(): RoundConfig[] {
+  return ROUNDS.map((type, i) => ({
+    type,
+    activity: `Activity ${i + 1}`,
+    mode: i % 2 === 1 ? "team" : "individual",
+  }));
+}
+
 const PARTY = "🐶 🐼 🐨 🐯 🦁 🐮 🐷 🐵 🐔".split(" ");
 const PARTY_NAMES = ["Ida", "Jonas", "Maja", "Lars", "Ingrid", "Henrik", "Silje", "Magnus", "Tuva"];
 
-/** Fifteen players in three companies: the biggest party the TV is built for. */
+/** Fifteen players in three companies of five: the biggest party the TV is built for. */
 export function partyConfig(): GameConfig {
   const { players, companies, ...rest } = demoConfig();
   const extra = PARTY_NAMES.map((name, i) => ({
@@ -33,7 +42,7 @@ export function partyConfig(): GameConfig {
         ...c,
         members: [...c.members, ...ids.slice(i * 2, i * 2 + 2)],
       })),
-      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4) },
+      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4), ceoId: "henrik" },
     ],
   };
 }
@@ -50,10 +59,10 @@ export function demoConfig(): GameConfig {
       { id: "sara", name: "Sara", avatar: "🐱" },
     ],
     companies: [
-      { id: "rats", name: "Rat Capital", members: ["kari", "ola", "per"] },
-      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara"] },
+      { id: "rats", name: "Rat Capital", members: ["kari", "ola", "per"], ceoId: "kari" },
+      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara"], ceoId: "nora" },
     ],
-    rounds: ROUNDS.map((type, i) => ({ type, activity: `Activity ${i + 1}` })),
-    startingCash: 10_000,
+    rounds: demoRounds(),
+    startingCash: 100_000,
   };
 }

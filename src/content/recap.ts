@@ -2,36 +2,31 @@ import type { RecapStepKind } from "../engine/recap";
 import type { StatusId } from "../engine/types";
 import { statusInfo } from "./wheel";
 
-/** The recap's steps on the TV: the engine's, plus net worth changes no step covers. */
-export type BeatKind = RecapStepKind | "shares" | "treatment" | "vote" | "jobs";
+/** The recap's steps on the TV: the engine's, plus value changes no step covers. */
+export type BeatKind = RecapStepKind | "other";
 
 export const recapLabels: Record<BeatKind, { emoji: string; label: string }> = {
   stocks: { emoji: "📈", label: "Stocks" },
   businesses: { emoji: "🥙", label: "Side businesses" },
-  salary: { emoji: "💰", label: "Salary" },
+  revenue: { emoji: "💰", label: "Revenue" },
   trophies: { emoji: "🏆", label: "Trophies" },
-  bonus: { emoji: "🎁", label: "CEO bonus" },
-  incomeTax: { emoji: "🧾", label: "Income tax" },
-  rent: { emoji: "🏠", label: "Rent" },
-  food: { emoji: "🍔", label: "Food" },
+  corporateTax: { emoji: "🧾", label: "Corporate tax" },
+  rent: { emoji: "🏢", label: "Office rent" },
   status: { emoji: "🍾", label: "Status" },
+  treatment: { emoji: "🩺", label: "Treatment" },
+  jobs: { emoji: "🤝", label: "Severance and offers" },
   slots: { emoji: "🎰", label: "Slot machine" },
   wealthTax: { emoji: "🏛️", label: "Wealth tax" },
   interest: { emoji: "💸", label: "Debt interest" },
   wheel: { emoji: "🎟️", label: "Wheel winnings" },
   corrections: { emoji: "⚖️", label: "GM" },
-  shares: { emoji: "🏢", label: "Company shares" },
-  treatment: { emoji: "🧘", label: "Treatment" },
-  vote: { emoji: "🗳️", label: "No-confidence vote" },
-  jobs: { emoji: "🤝", label: "Severance and sign-on" },
+  other: { emoji: "📦", label: "Trades and other costs" },
 };
 
 /** A status step's icon and name: 🍾 Smirnoff Ice and so on. */
 const statusSteps: Partial<Record<StatusId, string>> = {
   alcoholic: "Smirnoff Ice",
-  lifestyleInflation: "Lifestyle inflation",
-  sugarBaby: "Sugar baby",
-  cryptoBro: "Crypto",
+  sugarBaby: "Sugar baby shopping",
   parent: "Kindergarten",
 };
 

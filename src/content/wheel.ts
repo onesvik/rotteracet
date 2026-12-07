@@ -1,4 +1,5 @@
 import { businesses } from "./businesses";
+import { tiers } from "./rounds";
 import type { SlotId, SlotKind, StatusId, Trigger } from "../engine/types";
 
 /**
@@ -46,18 +47,6 @@ export const slots: Record<SlotId, SlotInfo> = {
       "bets on which pigeon leaves first",
     ],
   },
-  lifestyleInflation: {
-    emoji: "💳",
-    label: "Lifestyle inflation",
-    kind: "bad",
-    tier: "grey",
-    phrase: "has lifestyle inflation",
-    habits: [
-      "bought a Rolex to check the time",
-      "only drinks $9 oat milk flat whites",
-      "leases a Tesla for a 400-metre commute",
-    ],
-  },
   sugarBaby: {
     emoji: "💅",
     label: "Sugar baby",
@@ -65,9 +54,9 @@ export const slots: Record<SlotId, SlotInfo> = {
     tier: "grey",
     phrase: "now has a sugar baby",
     habits: [
-      "pays for business class to Dubai",
-      "pays for a new Canada Goose jacket every month",
-      "pays for brunch every day",
+      "flies business class to Dubai on the company card",
+      "buys a new Canada Goose jacket on the company card every month",
+      "expenses brunch every day",
     ],
   },
   cryptoBro: {
@@ -171,7 +160,6 @@ export const slots: Record<SlotId, SlotInfo> = {
 export const statusInfo: Record<StatusId, { emoji: string; label: string }> = {
   alcoholic: slots.alcoholic,
   gambler: slots.gambler,
-  lifestyleInflation: slots.lifestyleInflation,
   sugarBaby: slots.sugarBaby,
   cryptoBro: slots.cryptoBro,
   burnout: slots.burnout,
@@ -181,28 +169,34 @@ export const statusInfo: Record<StatusId, { emoji: string; label: string }> = {
 };
 
 /** The few words about the event that opens a status story. */
-export function triggerText(trigger: Trigger, nameOf: (playerId: string) => string): string {
+export function triggerText(
+  trigger: Trigger,
+  nameOf: (playerId: string) => string,
+  companyName: (companyId: string) => string,
+): string {
   switch (trigger.kind) {
     case "lastPlace":
       return "Came last";
     case "fired":
       return `Fired by ${nameOf(trigger.by)}`;
-    case "votedOut":
-      return "Voted out as CEO";
+    case "ousted":
+      return `Ousted by ${nameOf(trigger.by)}`;
+    case "failedCoup":
+      return `Failed coup against ${nameOf(trigger.ceo)}`;
     case "stockCrash":
       return `${trigger.ticker} crashed`;
     case "bankrupt":
       return `The ${businesses[trigger.business].noun} went bankrupt`;
     case "broke":
-      return "Broke";
+      return `${companyName(trigger.companyId)} went broke`;
     case "firstPlace":
       return "Came first";
-    case "newCeo":
-      return "Made CEO";
-    case "newCSuite":
-      return `Made ${trigger.title}`;
+    case "tookOver":
+      return `Took over ${companyName(trigger.companyId)}`;
     case "stockBoom":
       return `${trigger.ticker} went up ${Math.round(trigger.rise * 100)}%`;
+    case "tierUp":
+      return `${companyName(trigger.companyId)} became a ${tiers[trigger.tier].label.toLowerCase()}`;
     case "gm":
       return trigger.text ?? (trigger.wheel === "success" ? "Good day" : "Bad day");
   }

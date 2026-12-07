@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { businesses } from "../../content/businesses";
-import { lifestyles, roles, roundTypes, tiers } from "../../content/rounds";
+import { offices, roundTypes, tiers } from "../../content/rounds";
 import { stocks } from "../../content/stocks";
 import { statusInfo } from "../../content/wheel";
 import {
-  activePlayers,
+  allCompanies,
   bonusPool,
   BUSINESS_TYPES,
   businessPrice,
@@ -12,17 +12,15 @@ import {
   currentRecord,
   currentType,
   CURABLE,
-  LIFESTYLES,
-  livingCosts,
+  firable,
   members,
-  minimumOffer,
+  OFFICES,
+  offerable,
   price,
-  roleOf,
-  salaryOf,
+  severance,
   TICKERS,
   treatmentCost,
   type CompanyState,
-  type PlayerState,
   type Ticker,
 } from "../../engine";
 import { describeAction } from "../../ui/describe";
@@ -35,14 +33,14 @@ import { Card, ConfirmButton, NumberInput, PlayerName, PlayerSelect } from "../w
 import { MarketPreview } from "./MarketPreview";
 
 /**
- * Players say what they want; the GM taps the player and then the order. Nobody has to be
- * ticked off: whoever says nothing does nothing.
+ * Each company discusses and the CEO says what it wants; the GM taps the company and then
+ * the order. Nobody has to be ticked off: a company that says nothing does nothing.
  */
 export function Decisions({ live }: { live: boolean }) {
   const { state } = useGame();
   const [selected, setSelected] = useState<string | null>(null);
   const type = currentType(state);
-  const player = activePlayers(state).find((p) => p.id === selected);
+  const company = selected ? state.companies[selected] : undefined;
   return (
     <>
       {type !== "standard" && (
@@ -51,7 +49,7 @@ export function Decisions({ live }: { live: boolean }) {
         </p>
       )}
       {live && <WhoOrders selected={selected} onSelect={setSelected} />}
-      {live && player && <OrderPanel key={player.id} player={player} />}
+      {live && company && <OrderPanel key={company.id} company={company} />}
       <Orders />
       {live && <MarketPreview />}
     </>
@@ -65,64 +63,43 @@ function WhoOrders({
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const { state } = useGame();
+  const { state, available } = useGame();
   const recession = currentType(state) === "recession";
   const fired = currentRecord(state).fired;
-  const free = activePlayers(state).filter((p) => p.companyId === null);
-  const chips = (players: PlayerState[]) =>
-    players.map((p) => {
-      const role = roleOf(state, p.id);
-      const on = p.id === selected;
-      return (
-        <button
-          key={p.id}
-          type="button"
-          className={`chip ${on ? "on" : ""}`}
-          aria-pressed={on}
-          onClick={() => {
-            onSelect(on ? null : p.id);
-          }}
-        >
-          <PlayerName state={state} id={p.id} />
-          {role === "ceo" && <small className="muted">CEO</small>}
-        </button>
-      );
-    });
   return (
     <Card
-      title="Who wants to do something?"
+      title="Which company wants to do something?"
       actions={
         <a className="button" href="#/menu" target="rotteracet-menu">
           📋 Open the menu window
         </a>
       }
     >
-      <div className="who">
-        {Object.values(state.companies).map((c) => {
-          const staff = members(state, c.id);
-          if (staff.length === 0) return null;
+      <div className="chips">
+        {allCompanies(state).map((c) => {
+          const on = c.id === selected;
           const mustFire =
-            recession && c.ceoId !== null && staff.length > 1 && !fired.includes(c.id);
-          const ceoFirst = [
-            ...staff.filter((p) => p.id === c.ceoId),
-            ...staff.filter((p) => p.id !== c.ceoId),
-          ];
+            recession &&
+            !fired.includes(c.id) &&
+            (available.companies[c.id] ?? []).includes("fire");
           return (
-            <div key={c.id} className="who-row">
+            <button
+              key={c.id}
+              type="button"
+              className={`chip big-chip ${on ? "on" : ""}`}
+              aria-pressed={on}
+              onClick={() => {
+                onSelect(on ? null : c.id);
+              }}
+            >
               <span>
-                {tiers[c.tier].emoji} {c.name}
-                {mustFire && <small className="warn"> must fire someone</small>}
+                {tiers[c.tier].emoji} <strong>{c.name}</strong>
               </span>
-              <div className="chips">{chips(ceoFirst)}</div>
-            </div>
+              <small className="muted">{money(c.cash)}</small>
+              {mustFire && <small className="warn">must fire</small>}
+            </button>
           );
         })}
-        {free.length > 0 && (
-          <div className="who-row">
-            <span>Free agents</span>
-            <div className="chips">{chips(free)}</div>
-          </div>
-        )}
       </div>
     </Card>
   );
@@ -135,7 +112,7 @@ function Orders() {
   return (
     <Card title={`🧾 Orders this round (${orders.length})`}>
       {orders.length === 0 ? (
-        <p className="muted">None yet. Whoever says nothing does nothing.</p>
+        <p className="muted">None yet. A company that says nothing does nothing.</p>
       ) : (
         <ol className="history" reversed>
           {orders.map((order, i) => <li key={i}>{describeAction(order, state)}</li>).reverse()}
@@ -145,118 +122,154 @@ function Orders() {
   );
 }
 
-/** One player's legal orders, all visible at once. */
-function OrderPanel({ player: p }: { player: PlayerState }) {
+/** One company's legal orders, all visible at once. */
+function OrderPanel({ company: c }: { company: CompanyState }) {
   const { state, available, dispatch } = useGame();
-  const can = available.players[p.id] ?? [];
-  const role = roleOf(state, p.id);
-  const company = p.companyId ? (state.companies[p.companyId] ?? null) : null;
-  const ceo = company?.ceoId ? state.players[company.ceoId] : null;
-  const sick = CURABLE.filter((s) => p.statuses[s]);
+  const can = available.companies[c.id] ?? [];
+  const staff = members(state, c.id);
+  const sick = staff.flatMap((p) =>
+    CURABLE.filter((s) => p.statuses[s]).map((status) => ({ player: p, status })),
+  );
+  const challengers = staff.filter((p) => (available.players[p.id] ?? []).includes("stageCoup"));
   return (
     <Card
       className="order"
       title={
         <>
-          <PlayerName state={state} id={p.id} /> <Statuses state={state} id={p.id} />{" "}
+          {tiers[c.tier].emoji} {c.name}{" "}
           <small className="muted">
-            {roles[role ?? "free"]}
-            {company ? ` at ${company.name}` : ""} · Lvl {p.level} · salary{" "}
-            {money(salaryOf(state, p.id))}
+            {offices[c.office].emoji} {offices[c.office].label} · CEO{" "}
+            {c.ceoId ? (state.players[c.ceoId]?.name ?? "?") : "none"}
           </small>
         </>
       }
       actions={
         <span>
-          Cash <strong className={p.cash < 0 ? "bad" : ""}>{money(p.cash)}</strong>
+          Cash <strong className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</strong>
         </span>
       }
     >
+      <p className="row wrap small">
+        {staff.map((p) => (
+          <span key={p.id}>
+            {c.ceoId === p.id && "👑"}
+            <PlayerName state={state} id={p.id} /> <Statuses state={state} id={p.id} />
+          </span>
+        ))}
+      </p>
       <StockTable
-        cash={p.cash}
-        holdings={p.holdings}
-        onBuy={(ticker, amount) => dispatch({ type: "buyStock", playerId: p.id, ticker, amount })}
-        onSell={(ticker, amount) => dispatch({ type: "sellStock", playerId: p.id, ticker, amount })}
+        cash={c.cash}
+        holdings={c.holdings}
+        onBuy={(ticker, amount) => dispatch({ type: "buyStock", companyId: c.id, ticker, amount })}
+        onSell={(ticker, amount) =>
+          dispatch({ type: "sellStock", companyId: c.id, ticker, amount })
+        }
       />
       <div className="order-groups">
         <Group title="🥙 Side businesses">
           {BUSINESS_TYPES.map((b) => {
-            const cost = businessPrice(state, p.id, b);
+            const cost = businessPrice(state, b);
             return (
               <button
                 key={b}
                 type="button"
-                disabled={p.cash < cost}
-                onClick={() => dispatch({ type: "buyBusiness", playerId: p.id, business: b })}
+                disabled={c.cash < cost}
+                onClick={() => dispatch({ type: "buyBusiness", companyId: c.id, business: b })}
               >
                 Buy {businesses[b].emoji} {businesses[b].name} <small>{money(cost)}</small>
               </button>
             );
           })}
-          {p.businesses.map((b) => (
+          {c.businesses.map((b) => (
             <button
               key={b.id}
               type="button"
-              onClick={() => dispatch({ type: "sellBusiness", playerId: p.id, businessId: b.id })}
+              onClick={() => dispatch({ type: "sellBusiness", companyId: c.id, businessId: b.id })}
             >
               Sell {businesses[b.type].emoji} {businesses[b.type].name}{" "}
               <small>+{money(businessValue(state, b))}</small>
             </button>
           ))}
         </Group>
-        <Group title="🏠 Home">
-          {LIFESTYLES.map((l) => {
-            const { rent, food } = livingCosts(state, p.id, l);
+        <Group title="🏢 Office">
+          {OFFICES.map((o) => {
+            const { rent, revenue } = state.balance.offices[o];
             return (
               <button
-                key={l}
+                key={o}
                 type="button"
-                className={l === p.lifestyle ? "on" : ""}
-                disabled={l === p.lifestyle}
-                onClick={() => dispatch({ type: "setLifestyle", playerId: p.id, lifestyle: l })}
+                className={o === c.office ? "on" : ""}
+                disabled={o === c.office || !can.includes("moveOffice")}
+                onClick={() => dispatch({ type: "moveOffice", companyId: c.id, office: o })}
               >
-                {lifestyles[l].emoji} {lifestyles[l].label}{" "}
+                {offices[o].emoji} {offices[o].label}{" "}
                 <small>
-                  {money(rent + food)} a round
-                  {state.balance.xp.lifestyle[l] > 0 && `, +${state.balance.xp.lifestyle[l]} XP`}
+                  {money(rent)} a round
+                  {revenue > 1 && `, +${Math.round((revenue - 1) * 100)}% revenue`}
+                  {o !== c.office && `, move ${money(state.balance.moveFee)}`}
                 </small>
               </button>
             );
           })}
         </Group>
         {sick.length > 0 && (
-          <Group title="🧘 Treatment">
-            {sick.map((s) => {
+          <Group title="🩺 Treatment">
+            {sick.map(({ player: p, status: s }) => {
               const cost = treatmentCost(state, p.id, s) ?? 0;
               return (
                 <button
-                  key={s}
+                  key={`${p.id}/${s}`}
                   type="button"
-                  disabled={p.cash < cost}
+                  disabled={c.cash < cost}
                   title={statusEffect(state, p.id, s)}
                   onClick={() => dispatch({ type: "treat", playerId: p.id, status: s })}
                 >
-                  {statusInfo[s].emoji} {TREATMENT[s] ?? `Treat ${statusInfo[s].label}`}{" "}
+                  {statusInfo[s].emoji} {p.name}: {TREATMENT[s] ?? `Treat ${statusInfo[s].label}`}{" "}
                   <small>{money(cost)}</small>
                 </button>
               );
             })}
           </Group>
         )}
-        {can.includes("callVote") && company && (
-          <Group title="🗳️ Board meeting">
-            <button
-              type="button"
-              onClick={() =>
-                dispatch({ type: "callVote", companyId: company.id, challengerId: p.id })
-              }
-            >
-              Vote against {ceo?.name} <small>{money(state.balance.drama.voteCost)}</small>
-            </button>
+        {can.includes("fire") && (
+          <Group title="🔥 Fire">
+            {firable(state, c).map((p) => (
+              <ConfirmButton
+                key={p.id}
+                confirm={`Fire ${p.name}`}
+                onConfirm={() => dispatch({ type: "fire", companyId: c.id, playerId: p.id })}
+              >
+                <PlayerName state={state} id={p.id} />{" "}
+                <small>severance {money(severance(state, c))}</small>
+              </ConfirmButton>
+            ))}
+          </Group>
+        )}
+        {can.includes("splitBonus") && (
+          <Group title="🎁 Bonus points">
+            <BonusForm company={c} />
+          </Group>
+        )}
+        {c.bonusSplit && <p className="small">🎁 Bonus split set; points on the standings.</p>}
+        {can.includes("offer") && (
+          <Group title="💼 Make an offer">
+            <OfferForm company={c} />
+          </Group>
+        )}
+        {challengers.length > 0 && (
+          <Group title="🗡️ Coup">
+            {challengers.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => dispatch({ type: "stageCoup", challengerId: p.id })}
+              >
+                <PlayerName state={state} id={p.id} /> challenges the CEO
+              </button>
+            ))}
           </Group>
         )}
       </div>
-      {role === "ceo" && company && <CompanyOrders company={company} />}
     </Card>
   );
 }
@@ -300,7 +313,13 @@ function StockTable({
           <th>
             <label className="row">
               Exact amount
-              <NumberInput value={exact} onChange={setExact} min={0} label="Exact amount" />
+              <NumberInput
+                value={exact}
+                onChange={setExact}
+                min={0}
+                step={1_000}
+                label="Exact amount"
+              />
             </label>
           </th>
           <th>Buy</th>
@@ -394,119 +413,31 @@ function StockTable({
   );
 }
 
-/** What the CEO orders for the company. Shown on the CEO's own panel. */
-function CompanyOrders({ company: c }: { company: CompanyState }) {
-  const { state, available, dispatch } = useGame();
-  const can = available.companies[c.id] ?? [];
-  const { severancePerLevel } = state.balance.drama;
-  return (
-    <div className="company-orders">
-      <header className="card-head">
-        <h3>
-          {tiers[c.tier].emoji} {c.name}
-        </h3>
-        <span>
-          Treasury <strong>{money(c.treasury)}</strong>
-        </span>
-      </header>
-      <div className="order-groups">
-        {can.includes("splitBonus") && (
-          <Group title="🎁 Bonus">
-            <BonusForm company={c} />
-          </Group>
-        )}
-        {c.bonusSplit && <p className="small">🎁 Bonus split set; paid in the recap.</p>}
-        {can.includes("fire") && (
-          <Group title="🔥 Fire">
-            {members(state, c.id)
-              .filter((p) => p.id !== c.ceoId)
-              .map((p) => (
-                <ConfirmButton
-                  key={p.id}
-                  confirm={`Fire ${p.name}`}
-                  onConfirm={() => dispatch({ type: "fire", companyId: c.id, playerId: p.id })}
-                >
-                  <PlayerName state={state} id={p.id} />{" "}
-                  <small>
-                    severance{" "}
-                    {money(Math.min(Math.max(0, c.treasury), p.level * severancePerLevel))}
-                  </small>
-                </ConfirmButton>
-              ))}
-          </Group>
-        )}
-        {can.includes("hire") && (
-          <Group title="🤝 Hire a free agent">
-            <SignForm kind="hire" company={c} />
-          </Group>
-        )}
-        {can.includes("offer") && (
-          <Group title="💼 Make an offer">
-            <SignForm kind="offer" company={c} />
-          </Group>
-        )}
-      </div>
-      {(can.includes("investTreasury") || can.includes("divestTreasury")) && (
-        <details>
-          <summary>📈 Invest the treasury</summary>
-          <StockTable
-            cash={c.treasury}
-            holdings={c.holdings}
-            onBuy={(ticker, amount) =>
-              dispatch({ type: "investTreasury", companyId: c.id, ticker, amount })
-            }
-            onSell={(ticker, amount) =>
-              dispatch({ type: "divestTreasury", companyId: c.id, ticker, amount })
-            }
-          />
-        </details>
-      )}
-    </div>
-  );
-}
-
+/** The CEO hands out the board meeting's career points; keeping them all is allowed. */
 function BonusForm({ company: c }: { company: CompanyState }) {
   const { state, dispatch } = useGame();
   const pool = bonusPool(state, c);
   const staff = members(state, c.id);
-  const share = Math.floor(pool / staff.length);
-  const equal = Object.fromEntries(staff.map((p) => [p.id, share]));
-  const [custom, setCustom] = useState<Record<string, number> | null>(null);
-  const total = Object.values(custom ?? {}).reduce((sum, x) => sum + x, 0);
-  const submit = (split: Record<string, number>) =>
-    dispatch({ type: "splitBonus", companyId: c.id, split });
-  if (!custom) {
-    return (
-      <>
-        <button type="button" onClick={() => submit(equal)}>
-          Split equally <small>{money(share)} each</small>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setCustom(equal);
-          }}
-        >
-          Another split… <small>{money(pool)} in all</small>
-        </button>
-      </>
-    );
-  }
+  const [split, setSplit] = useState<Record<string, number>>({});
+  const total = Object.values(split).reduce((sum, x) => sum + x, 0);
+  const submit = (next: Record<string, number>) =>
+    dispatch({ type: "splitBonus", companyId: c.id, split: next });
   return (
     <>
       <p className="small">
-        Pool {money(pool)} · split {money(total)}
-        {total > pool && <span className="bad"> (too much)</span>}
+        {pool} points to give · {total} given
+        {total > pool && <span className="bad"> (too many)</span>}
       </p>
       {staff.map((p) => (
         <label key={p.id} className="row">
           <PlayerName state={state} id={p.id} />
           <NumberInput
-            value={custom[p.id] ?? 0}
+            value={split[p.id] ?? 0}
             onChange={(value) => {
-              setCustom({ ...custom, [p.id]: value });
+              setSplit({ ...split, [p.id]: value });
             }}
             min={0}
+            step={1}
           />
         </label>
       ))}
@@ -515,110 +446,67 @@ function BonusForm({ company: c }: { company: CompanyState }) {
           type="button"
           className="primary"
           disabled={total > pool}
-          onClick={() => submit(custom)}
+          onClick={() => submit(split)}
         >
           Set the split
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            setCustom(null);
-          }}
-        >
-          Cancel
-        </button>
+        {c.ceoId && (
+          <button type="button" onClick={() => submit({ [c.ceoId ?? ""]: pool })}>
+            👑 CEO keeps it all
+          </button>
+        )}
       </div>
     </>
   );
 }
 
-function SignForm({ kind, company: c }: { kind: "hire" | "offer"; company: CompanyState }) {
+/** An offer for another company's player. The player answers on the spot. */
+function OfferForm({ company: c }: { company: CompanyState }) {
   const { state, dispatch } = useGame();
   const [target, setTarget] = useState("");
-  const [signOn, setSignOn] = useState(0);
-  const onDone = () => {
-    setTarget("");
-    setSignOn(0);
+  const [amount, setAmount] = useState(0);
+  const send = (accepted: boolean) => {
+    if (dispatch({ type: "offer", companyId: c.id, playerId: target, amount, accepted })) {
+      setTarget("");
+      setAmount(0);
+    }
   };
-  const ids = activePlayers(state)
-    .filter((p) =>
-      kind === "hire" ? p.companyId === null : p.companyId !== null && p.companyId !== c.id,
-    )
-    .map((p) => p.id);
-  const minimum = kind === "offer" && target ? minimumOffer(state, target) : 0;
+  const from = target ? state.players[target]?.companyId : null;
   return (
     <div className="form">
       <PlayerSelect
         state={state}
         value={target}
-        onChange={(id) => {
-          setTarget(id);
-          if (kind === "offer" && id) setSignOn(minimumOffer(state, id));
-        }}
-        ids={ids}
+        onChange={setTarget}
+        ids={offerable(state, c).map((p) => p.id)}
       />
       <label>
-        Sign-on bonus
-        <NumberInput value={signOn} onChange={setSignOn} min={minimum} />
+        Cash to their company
+        <NumberInput value={amount} onChange={setAmount} min={0} step={1_000} />
       </label>
       <small className="muted">
-        From the treasury ({money(c.treasury)})
-        {kind === "offer" && target ? `; at least ${money(minimum)}` : ""}
+        From {c.name}'s cash ({money(c.cash)})
+        {from ? ` to ${state.companies[from]?.name ?? "?"}` : ""}
       </small>
-      {kind === "hire" ? (
-        <button
-          type="button"
-          className="primary"
-          disabled={!target}
-          onClick={() => {
-            if (dispatch({ type: "hire", companyId: c.id, playerId: target, signOn })) onDone();
-          }}
-        >
-          Hire
-        </button>
-      ) : (
-        <>
-          <button
-            type="button"
-            className="primary"
-            disabled={!target}
-            onClick={() => {
-              if (
-                dispatch({
-                  type: "offer",
-                  companyId: c.id,
-                  playerId: target,
-                  signOn,
-                  accepted: true,
-                })
-              ) {
-                onDone();
-              }
-            }}
-          >
-            👍 They said yes
-          </button>
-          <button
-            type="button"
-            disabled={!target}
-            onClick={() => {
-              if (
-                dispatch({
-                  type: "offer",
-                  companyId: c.id,
-                  playerId: target,
-                  signOn,
-                  accepted: false,
-                })
-              ) {
-                onDone();
-              }
-            }}
-          >
-            👎 They said no
-          </button>
-        </>
-      )}
+      <button
+        type="button"
+        className="primary"
+        disabled={!target}
+        onClick={() => {
+          send(true);
+        }}
+      >
+        👍 They said yes
+      </button>
+      <button
+        type="button"
+        disabled={!target}
+        onClick={() => {
+          send(false);
+        }}
+      >
+        👎 They said no
+      </button>
     </div>
   );
 }

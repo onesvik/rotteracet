@@ -1,16 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recapLabel } from "../content/recap";
-import { tiers } from "../content/rounds";
-import { companyValue, type State } from "../engine";
+import { type State } from "../engine";
 import { money, signedMoney } from "../ui/format";
-import { PlayerCard } from "./PlayerCard";
-import { worthAfter, type RecapModel } from "./recapBeats";
+import { CompanyCard } from "./PlayerCard";
+import { valueAfter, type RecapModel } from "./recapBeats";
 import { SlotMachines } from "./Slots";
 import { coin, pop } from "./sound";
 
 /**
  * The recap, one beat at a time: the beat's icon pops up in the middle, drops onto every
- * card it hits, and each hit card's net worth counts up or down. At the end the cards
+ * company it hits, and each hit company's value counts up or down. At the end the cards
  * slide into their new order.
  */
 export function RecapTv({
@@ -31,7 +30,7 @@ export function RecapTv({
   const [slotsDone, setSlotsDone] = useState<number | null>(null);
   const playingSlots = current?.kind === "slots" && slotsDone !== revealed;
   const landed = playingSlots ? revealed - 1 : Math.min(revealed, beats.length);
-  const worth = worthAfter(model, landed);
+  const worth = valueAfter(model, landed);
   const hit = current && !playingSlots ? current : undefined;
   const slotSpins = state.moments.flatMap((m) =>
     m.kind === "slots" && m.round === state.round ? [m] : [],
@@ -66,15 +65,22 @@ export function RecapTv({
           <span className="muted">💸 Payday</span>
         )}
       </div>
-      <div className="tv-grid">
+      <div className="tv-companies">
         {order.map((id) => {
-          const entry = hit?.entries.find((e) => e.playerId === id && e.amount !== 0);
+          const hits = hit?.entries.filter((e) => e.companyId === id && e.amount !== 0) ?? [];
+          const entry =
+            hits.length > 0
+              ? {
+                  amount: hits.reduce((sum, e) => sum + e.amount, 0),
+                  playerIds: hits.flatMap((e) => e.playerIds),
+                }
+              : undefined;
           const value = worth[id] ?? 0;
           const change = value - (model.from[id] ?? 0);
           const rankChange = (startRank[id] ?? 0) - (endRank[id] ?? 0);
           return (
             <div key={id} ref={flip(id)} className="flip">
-              <PlayerCard
+              <CompanyCard
                 state={state}
                 id={id}
                 className={entry ? `hit ${entry.amount >= 0 ? "hit-good" : "hit-bad"}` : ""}
@@ -93,6 +99,11 @@ export function RecapTv({
                   This round{" "}
                   <span className={change >= 0 ? "good" : "bad"}>{signedMoney(change)}</span>
                 </div>
+                {entry && entry.playerIds.length > 0 && (
+                  <div className="small muted">
+                    {entry.playerIds.map((p) => state.players[p]?.name).join(", ")}
+                  </div>
+                )}
                 {entry && label && (
                   <>
                     <span key={`drop-${revealed}`} className="drop">
@@ -106,7 +117,7 @@ export function RecapTv({
                     </span>
                   </>
                 )}
-              </PlayerCard>
+              </CompanyCard>
             </div>
           );
         })}
@@ -186,7 +197,7 @@ function Highlights({ model, state, shown }: { model: RecapModel; state: State; 
     .sort((a, b) => b.delta - a.delta);
   const best = changes[0];
   const worst = changes[changes.length - 1];
-  const name = (id: string) => state.players[id]?.name ?? id;
+  const name = (id: string) => state.companies[id]?.name ?? id;
   const smirnoff = state.ledger
     .filter((e) => e.round === state.round && e.kind === "status" && e.note === "alcoholic")
     .sort((a, b) => a.amount - b.amount)[0];
@@ -204,19 +215,10 @@ function Highlights({ model, state, shown }: { model: RecapModel; state: State; 
       )}
       {smirnoff && (
         <span>
-          🍾 Most on Smirnoff Ice: {name(smirnoff.playerId)} {money(-smirnoff.amount)}
+          🍾 Most on Smirnoff Ice: {state.players[smirnoff.playerId ?? ""]?.name}{" "}
+          {money(-smirnoff.amount)}
         </span>
       )}
-      {Object.values(state.companies).map((c) => {
-        const was = model.start.companies[c.id];
-        const delta = was ? companyValue(state, c) - companyValue(model.start, was) : 0;
-        return (
-          <span key={c.id}>
-            {tiers[c.tier].emoji} {c.name} {money(companyValue(state, c))}{" "}
-            <small className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</small>
-          </span>
-        );
-      })}
     </div>
   );
 }
