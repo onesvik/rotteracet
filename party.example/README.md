@@ -32,7 +32,9 @@ and shrunk, so any size works.
 
 ## Reels
 
-Put videos in `reels/`: mp4, webm or mov (H.264). Portrait (9:16) fits best. One plays
+Put videos in `reels/`: mp4, m4v, webm or mov (H.264). Portrait (9:16) fits best. Keep
+the file names as downloaded: hashtags, emoji and spaces are fine. Files added while
+`pnpm dev` runs show up on their own. One plays
 every round that someone is a doomscroller. The TV remembers which reels it has played, in
 every game on that PC: none plays again until all have played, and then the list starts
 over (never with the one that just played). New reels added later play first. The TV plays sound once someone has clicked in the TV

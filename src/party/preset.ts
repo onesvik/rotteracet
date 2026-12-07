@@ -178,6 +178,3 @@ export function parseParty(
     problems,
   };
 }
-
-/** The file name at the end of a path: "/party/photos/kari.jpg" is "kari.jpg". */
-export const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);

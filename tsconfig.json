@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "sim", "vite.config.ts"]
+  "include": ["src", "sim", "vite.config.ts", "vite.party.ts"]
 }
