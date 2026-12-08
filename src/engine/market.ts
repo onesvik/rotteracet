@@ -48,20 +48,22 @@ export function previewMarket(state: State): Record<Ticker, { from: number; to: 
   ) as Record<Ticker, { from: number; to: number }>;
 }
 
-/** The newspaper's rumours: hints about this round's planned moves, right most of the time. */
+/**
+ * The newspaper's rumours: hints about this round's planned moves, right most of the time.
+ * The paper writes about the stocks that are about to move the most, so reading it pays.
+ */
 export function writeRumours(state: State): Rumour[] {
   const { rumoursMin, rumoursMax, rumourAccuracy } = state.balance.stocks;
   const r = rng(state.seed, "rumours", state.round);
   const count = r.int(rumoursMin, rumoursMax);
-  return r
-    .shuffle(TICKERS)
-    .slice(0, count)
-    .map((ticker) => {
-      const up = plannedPrice(state, ticker) >= price(state, ticker);
-      const truthful = r.chance(rumourAccuracy);
-      const direction = up === truthful ? "up" : "down";
-      return { ticker, direction, text: r.pick(stockContent[ticker].rumours[direction]) };
-    });
+  const move = (t: Ticker) => Math.abs(plannedPrice(state, t) / price(state, t) - 1);
+  const movers = [...TICKERS].sort((a, b) => move(b) - move(a)).slice(0, count);
+  return r.shuffle(movers).map((ticker) => {
+    const up = plannedPrice(state, ticker) >= price(state, ticker);
+    const truthful = r.chance(rumourAccuracy);
+    const direction = up === truthful ? "up" : "down";
+    return { ticker, direction, text: r.pick(stockContent[ticker].rumours[direction]) };
+  });
 }
 
 /** Market screen: move every price, then roll every side business. */

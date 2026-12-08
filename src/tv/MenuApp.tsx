@@ -168,7 +168,10 @@ function Shared({ state }: { state: State }) {
     <div className="menu-shared">
       <section>
         <h3>📈 Stocks</h3>
-        <p className="muted">Any amount of company cash. Sell whenever the menu is open.</p>
+        <p className="muted">
+          Any amount of company cash. Sell whenever the menu is open. Brokerage:{" "}
+          {percent(balance.stocks.fee)} of every buy and sell.
+        </p>
         <ul>
           {TICKERS.map((t) => (
             <li key={t}>

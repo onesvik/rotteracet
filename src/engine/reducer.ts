@@ -78,20 +78,19 @@ export function reduce(state: State, action: Action): void {
 
     case "buyStock": {
       const c = getCompany(state, action.companyId);
-      addCash(state, c.id, "stockTrade", -action.amount, action.ticker);
+      const fee = Math.round(action.amount * state.balance.stocks.fee);
+      addCash(state, c.id, "stockTrade", fee - action.amount, action.ticker);
+      addCash(state, c.id, "brokerage", -fee, action.ticker);
       c.holdings[action.ticker] =
-        (c.holdings[action.ticker] ?? 0) + action.amount / price(state, action.ticker);
+        (c.holdings[action.ticker] ?? 0) + (action.amount - fee) / price(state, action.ticker);
       return;
     }
     case "sellStock": {
       const c = getCompany(state, action.companyId);
-      addCash(
-        state,
-        c.id,
-        "stockTrade",
-        sellShares(state, c.holdings, action.ticker, action.amount),
-        action.ticker,
-      );
+      const value = sellShares(state, c.holdings, action.ticker, action.amount);
+      const fee = Math.round(value * state.balance.stocks.fee);
+      addCash(state, c.id, "stockTrade", value, action.ticker);
+      addCash(state, c.id, "brokerage", -fee, action.ticker);
       return;
     }
     case "buyBusiness": {

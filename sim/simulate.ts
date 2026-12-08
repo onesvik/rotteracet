@@ -7,7 +7,10 @@ import { activePlayers, allCompanies, leaderboard, mvpRace } from "../src/engine
 import { rng, type Rng } from "../src/engine/rng";
 import { check } from "../src/engine/rules";
 import type { GameConfig, RoundType, State } from "../src/engine/types";
-import { castVotes, companyDecisions, coupCall, STYLES, type Style } from "./bots";
+import { castVotes, companyDecisions, coupCall, STYLES, type Play, type Style } from "./bots";
+
+/** Head start of a strong company in the activities: it beats a weak one about 75% of the time. */
+const STRONG = 0.3;
 
 const ROUNDS: RoundType[] = [
   "standard",
@@ -53,6 +56,65 @@ export interface GameStats {
   mvpInWinner: boolean;
   mvpIsWinningCeo: boolean;
   mvpPoints: number;
+  /** What every company gained from price moves on the stocks it held, summed. */
+  stockGains: number;
+  /** Money every company put into stocks (buys, including crypto bro buys). */
+  stockBought: number;
+  /** Growth of every company: end value minus starting cash, summed. */
+  growth: number;
+  winnerStockGains: number;
+  winnerGrowth: number;
+  /** Without anyone's stock gains, another company would have won. */
+  stocksDecide: boolean;
+  /**
+   * How far apart the companies ended, split into what the activities did (the revenue
+   * their placings added or cost) and everything else: the variance of each across companies.
+   */
+  activitySpread: number;
+  otherSpread: number;
+  /** The company with the best activity placings won. */
+  bestAtActivitiesWon: boolean;
+  /** Without the activities' revenue, another company would have won. */
+  activitiesDecide: boolean;
+  /** Career points from activities and trophies, and from everything. */
+  activityPoints: number;
+  allPoints: number;
+  /** With skills: each company's "activities/play" cell, and the winner's. */
+  cells: string[];
+  winnerCell: string | null;
+  /** With skills: stock gains, money put into stocks and end value by cell. */
+  byCell: Record<string, { gains: number; bought: number; value: number }>;
+}
+
+export interface SimOptions {
+  size?: PartySize;
+  /**
+   * Gives every company a skill: strong or weak at the activities, smart or bad (blind or
+   * passive) at the money game, so each matters can be measured.
+   */
+  skills?: boolean;
+}
+
+type Skill = { strong: boolean; play: Play };
+
+/** Placings that favour the strong companies, for the skills runs. */
+function skilledPlacings(
+  state: State,
+  action: Extract<Action, { type: "recordActivity" }>,
+  skills: Map<string, Skill>,
+  r: Rng,
+): Action {
+  const score = (companyId: string | null) =>
+    r.next() + (companyId !== null && skills.get(companyId)?.strong ? STRONG : 0);
+  const ids = Object.keys(action.placings);
+  const scores = new Map(
+    ids.map((id) => [
+      id,
+      action.mode === "team" ? score(id) : score(state.players[id]?.companyId ?? null),
+    ]),
+  );
+  const order = [...ids].sort((a, b) => (scores.get(b) ?? 0) - (scores.get(a) ?? 0));
+  return { ...action, placings: Object.fromEntries(order.map((id, i) => [id, i + 1])) };
 }
 
 /** Fixes the party size: a company count, and a range of players. Random when left out. */
@@ -91,10 +153,27 @@ function tryStep(state: State, action: Action): boolean {
 export function simulateGame(
   seed: string,
   balance: Balance = defaultBalance,
-  size?: PartySize,
+  { size, skills: withSkills = false }: SimOptions = {},
 ): GameStats {
   const r = rng(seed, "sim");
   const config = randomConfig(r, size);
+  const skills = new Map<string, Skill>();
+  if (withSkills) {
+    const cells: Skill[] = [
+      { strong: true, play: "smart" },
+      { strong: true, play: r.pick(["blind", "passive"] as const) },
+      { strong: false, play: "smart" },
+      { strong: false, play: r.pick(["blind", "passive"] as const) },
+    ];
+    r.shuffle(config.companies).forEach((c, i) => {
+      const cell = cells[i % cells.length];
+      if (cell) skills.set(c.id, cell);
+    });
+  }
+  const cellOf = (id: string) => {
+    const skill = skills.get(id);
+    return skill ? `${skill.strong ? "strong" : "weak"}/${skill.play}` : null;
+  };
   const state = createState(config, structuredClone(balance), seed);
   const styles: Record<string, Style> = Object.fromEntries(
     config.companies.map((c) => [c.id, r.pick(STYLES)]),
@@ -120,16 +199,23 @@ export function simulateGame(
         }
       }
       for (const company of allCompanies(state)) {
-        companyDecisions(state, company.id, styles[company.id] ?? "balanced", r).forEach((a) =>
-          tryStep(state, a),
-        );
+        companyDecisions(
+          state,
+          company.id,
+          styles[company.id] ?? "balanced",
+          r,
+          skills.get(company.id)?.play,
+        ).forEach((a) => tryStep(state, a));
         spinAll(state);
       }
     }
 
     const wasStandings = state.screen === "standings";
-    const action = nextAutoAction(state);
+    let action = nextAutoAction(state);
     if (!action) throw new Error(`Stuck on ${state.screen} in round ${state.round}`);
+    if (action.type === "recordActivity" && skills.size > 0) {
+      action = skilledPlacings(state, action, skills, r);
+    }
     step(state, action);
 
     if (!wasStandings && state.screen === "standings") {
@@ -149,6 +235,43 @@ export function simulateGame(
       .filter((e) => e.kind === kind && (note === undefined || e.note === note))
       .reduce((sum, e) => sum + e.amount, 0);
   const movers = new Set(moments.flatMap((m) => (m.kind === "officeMove" ? [m.companyId] : [])));
+
+  const gains = new Map<string, number>();
+  for (const record of state.rounds) {
+    for (const deltas of Object.values(record.holderDeltas)) {
+      for (const [id, delta] of Object.entries(deltas)) gains.set(id, (gains.get(id) ?? 0) + delta);
+    }
+  }
+  const gain = (id: string) => gains.get(id) ?? 0;
+  const withoutStocks = [...board].sort(
+    (a, b) => b.value - gain(b.companyId) - (a.value - gain(a.companyId)),
+  );
+  const start = config.startingCash;
+
+  // Revenue the placings added or cost, after corporate tax: the activities' money.
+  const spread = state.balance.company.revenueSpread;
+  const keep = 1 - state.balance.taxes.corporate;
+  const fromActivities = new Map<string, number>();
+  const placingScore = new Map<string, number>();
+  for (const record of state.rounds) {
+    for (const [id, revenue] of Object.entries(record.revenue)) {
+      const score = record.companyScores[id] ?? 0.5;
+      const factor = 1 - spread + 2 * spread * score;
+      const extra = factor > 0 ? (revenue * 2 * spread * (score - 0.5)) / factor : 0;
+      fromActivities.set(id, (fromActivities.get(id) ?? 0) + extra * keep);
+      placingScore.set(id, (placingScore.get(id) ?? 0) + score);
+    }
+  }
+  const act = (id: string) => fromActivities.get(id) ?? 0;
+  const variance = (xs: number[]) => {
+    const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
+    return xs.reduce((sum, x) => sum + (x - mean) ** 2, 0) / xs.length;
+  };
+  const bestAtActivities = [...placingScore.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const withoutActivities = [...board].sort(
+    (a, b) => b.value - act(b.companyId) - (a.value - act(a.companyId)),
+  );
+  const activitySources = new Set(["activity", "team", "trophy"]);
 
   return {
     players: activePlayers(state).length,
@@ -180,5 +303,33 @@ export function simulateGame(
     mvpInWinner: mvpPlayer?.companyId === winner,
     mvpIsWinningCeo: mvp !== undefined && state.companies[winner]?.ceoId === mvp.playerId,
     mvpPoints: mvp?.points ?? 0,
+    stockGains: board.reduce((sum, c) => sum + gain(c.companyId), 0),
+    stockBought: -state.ledger
+      .filter((e) => (e.kind === "stockTrade" || e.kind === "crypto") && e.amount < 0)
+      .reduce((sum, e) => sum + e.amount, 0),
+    growth: board.reduce((sum, c) => sum + c.value - start, 0),
+    winnerStockGains: gain(winner),
+    winnerGrowth: (board[0]?.value ?? start) - start,
+    stocksDecide: withoutStocks[0]?.companyId !== winner,
+    activitySpread: variance(board.map((c) => act(c.companyId))),
+    otherSpread: variance(board.map((c) => c.value - act(c.companyId))),
+    bestAtActivitiesWon: bestAtActivities === winner,
+    activitiesDecide: withoutActivities[0]?.companyId !== winner,
+    activityPoints: state.points
+      .filter((p) => activitySources.has(p.source))
+      .reduce((sum, p) => sum + p.amount, 0),
+    allPoints: state.points.reduce((sum, p) => sum + p.amount, 0),
+    cells: config.companies.flatMap((c) => cellOf(c.id) ?? []),
+    winnerCell: cellOf(winner),
+    byCell: Object.fromEntries(
+      board.flatMap((c) => {
+        const cell = cellOf(c.companyId);
+        if (!cell) return [];
+        const bought = -state.ledger
+          .filter((e) => e.companyId === c.companyId && e.kind === "stockTrade" && e.amount < 0)
+          .reduce((sum, e) => sum + e.amount, 0);
+        return [[cell, { gains: gain(c.companyId), bought, value: c.value }]];
+      }),
+    ),
   };
 }
