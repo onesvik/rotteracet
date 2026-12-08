@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { companyOf, type Moment, type State } from "../engine";
 import { partyReels } from "../party";
 import { Avatar } from "../ui/Avatar";
+import { ReelPhone } from "./ReelPhone";
 import { loadPlayed, pickReel, savePlayed } from "./reelPick";
 import { DOOMSCROLL_MS, MOMENT_MS } from "./queue";
 
 /**
- * The round's doomscroll break: a reel from the party folder plays for everyone, next to
- * the players who should be working. Ends with the reel, or at DOOMSCROLL_MS.
+ * The round's doomscroll break: a reel from the party folder plays in a phone, next to the
+ * players who should be working. Ends with the reel, or at DOOMSCROLL_MS.
  */
 export function Doomscroll({
   moment,
@@ -48,17 +49,15 @@ export function Doomscroll({
   return (
     <div className="doomscroll">
       {reel && (
-        <video
-          ref={video}
-          className="doom-reel"
-          src={reel}
-          playsInline
-          onEnded={onDone}
-          onError={onDone}
+        <ReelPhone
+          reel={reel}
+          seed={`${state.seed}/${index}`}
+          viewer={state.players[moment.playerIds[0] ?? ""]?.avatar ?? "🙂"}
+          video={video}
+          onDone={onDone}
         />
       )}
       <div className="doom-side">
-        <div className="moment-emoji">📱</div>
         <h2>Doomscroll break</h2>
         <ul className="plain doom-who">
           {moment.playerIds.map((id) => {
