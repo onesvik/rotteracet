@@ -162,4 +162,12 @@ describe("doomscroll reels", () => {
     });
     expect(pickReel([], [], "s", 0).reel).toBeNull();
   });
+
+  it("captions a reel with its file name", async () => {
+    const { reelCaption } = await import("./reelPick");
+    expect(reelCaption("/rotteracet/party-media/reels/Tuff%23viral%20%23fyp%F0%9F%98%82.mp4")).toBe(
+      "Tuff#viral #fyp😂",
+    );
+    expect(reelCaption("/x/100%.mov")).toBe("100%");
+  });
 });

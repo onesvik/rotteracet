@@ -36,3 +36,16 @@ export function loadPlayed(): string[] {
 export function savePlayed(played: readonly string[]): void {
   localStorage.setItem(KEY, JSON.stringify(played));
 }
+
+/** A reel's caption: its file name without the extension, as Instagram downloads keep it. */
+export function reelCaption(url: string): string {
+  const file = url.slice(url.lastIndexOf("/") + 1);
+  let name: string;
+  try {
+    name = decodeURIComponent(file);
+  } catch {
+    name = file;
+  }
+  const dot = name.lastIndexOf(".");
+  return (dot > 0 ? name.slice(0, dot) : name).trim();
+}
