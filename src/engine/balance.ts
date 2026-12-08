@@ -56,6 +56,8 @@ export interface Balance {
     volatility: Record<Ticker, number>;
     /** Multiplier keyframes over game progress (0–1). */
     arcs: Record<ArcId, [number, number][]>;
+    /** Brokerage: share of every buy and sell that goes to the broker. */
+    fee: number;
     nudge: number;
     crashSpin: number;
     /** A rise this big (0.6 = +60%) spins the success wheel for one member. */
@@ -131,7 +133,7 @@ export const defaultBalance: Balance = {
   },
   company: {
     baseRevenue: { startup: 70_000, scaleup: 85_000, corporation: 100_000, unicorn: 115_000 },
-    revenueSpread: 0.5,
+    revenueSpread: 0.35,
     tierValue: { startup: 0, scaleup: 250_000, corporation: 500_000, unicorn: 900_000 },
     tierScale: { startup: 1, scaleup: 1.5, corporation: 2, unicorn: 3 },
     maxSizeGap: 2,
@@ -141,56 +143,57 @@ export const defaultBalance: Balance = {
   },
   offices: {
     garage: { rent: 5_000, revenue: 1 },
-    office: { rent: 14_000, revenue: 1.15 },
-    tower: { rent: 28_000, revenue: 1.3 },
+    office: { rent: 14_000, revenue: 1.3 },
+    tower: { rent: 28_000, revenue: 1.6 },
   },
-  moveFee: 10_000,
+  moveFee: 5_000,
   towerWheel: 0.8,
   points: {
-    individual: [3, 2, 1],
-    team: [3, 2, 1],
+    individual: [5, 4, 3, 2, 1],
+    team: [4, 3, 2, 1],
     company: [2, 1],
-    ceo: 2,
+    ceo: 1,
     bonusPerMember: 1,
     viral: 3,
   },
   stocks: {
     price: { BRNG: 100, LAKS: 60, OILY: 80, GPTX: 40, GOOS: 20, DOGK: 5 },
-    volatility: { BRNG: 0.04, LAKS: 0.1, OILY: 0.1, GPTX: 0.22, GOOS: 0.35, DOGK: 0.4 },
+    volatility: { BRNG: 0.05, LAKS: 0.125, OILY: 0.125, GPTX: 0.275, GOOS: 0.44, DOGK: 0.5 },
     arcs: {
       steadyClimb: [
         [0, 1],
-        [1, 1.8],
+        [1, 1.25],
       ],
       slowDecline: [
         [0, 1],
-        [1, 0.6],
+        [1, 0.5],
       ],
       pumpAndDump: [
         [0, 1],
-        [0.5, 3],
-        [0.65, 0.7],
-        [1, 0.5],
+        [0.5, 2.5],
+        [0.65, 0.55],
+        [1, 0.35],
       ],
       crashAndComeback: [
         [0, 1],
         [0.3, 0.4],
-        [1, 1.6],
+        [1, 1.1],
       ],
       lateMoon: [
         [0, 1],
-        [0.7, 0.9],
-        [1, 4],
+        [0.7, 0.75],
+        [1, 2],
       ],
       sideways: [
         [0, 1],
-        [1, 1.05],
+        [1, 0.95],
       ],
     },
+    fee: 0.03,
     nudge: 0.45,
     crashSpin: 0.4,
     boomSpin: 0.6,
-    rumourAccuracy: 0.7,
+    rumourAccuracy: 0.8,
     rumoursMin: 1,
     rumoursMax: 3,
   },
@@ -199,7 +202,7 @@ export const defaultBalance: Balance = {
     airbnb: { price: 80_000, incomeChance: 0.5, income: 16_000, failChance: 0.05 },
     dropshipping: { price: 20_000, incomeChance: 0.2, income: 40_000, failChance: 0.2 },
   },
-  businessResale: 0.5,
+  businessResale: 0.8,
   wheel: {
     weights: {
       failure: {

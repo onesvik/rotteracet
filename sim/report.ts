@@ -64,6 +64,20 @@ export function report(stats: GameStats[]): string {
     return `${style} ${pct(wins / n)}`;
   });
   const bought = stats.reduce((sum, g) => sum + g.businessesBought, 0);
+  const total = (f: (g: GameStats) => number) => stats.reduce((sum, g) => sum + f(g), 0);
+  const cellNames = [...new Set(stats.flatMap((g) => g.cells))].sort();
+  const cellLine = cellNames
+    .map((cell) => {
+      const played = stats.filter((g) => g.cells.includes(cell)).length;
+      const won = stats.filter((g) => g.winnerCell === cell).length;
+      return `${cell} ${pct(won / played)}`;
+    })
+    .join(" · ");
+  const stockLine = `  stocks: ${pct(total((g) => g.stockGains) / total((g) => g.growth))} of all growth · ${pct(
+    total((g) => g.winnerStockGains) / total((g) => g.winnerGrowth),
+  )} of the winner's · ${pct(total((g) => g.stockGains) / total((g) => g.stockBought))} return on money put in · decide the winner in ${pct(
+    stats.filter((g) => g.stocksDecide).length / n,
+  )} of games`;
   const bankrupt = stats.reduce((sum, g) => sum + g.bankruptcies, 0);
 
   return [
@@ -72,7 +86,7 @@ export function report(stats: GameStats[]): string {
     "Targets",
     `  Games with a company in debt after round 3: ${pct(s.gamesWithDebtAfter3)}   (target: ~0%)`,
     `  Leader after round 5 wins: ${pct(s.leaderAfter5Wins)}, with 3+ companies ${pct(s.leaderAfter5WinsBig)}   (target: under 60% with 3)`,
-    `  A company that moved office wins: ${pct(s.officeWinRate)}   (no better than chance: ${pct(s.officeFairShare)})`,
+    `  A company that moved office wins: ${pct(s.officeWinRate)}   (chance: ${pct(s.officeFairShare)})`,
     `  MVP is the winning company's CEO: ${pct(s.mvpIsWinningCeo)}   (target: not always)`,
     `  MVP is in the winning company: ${pct(stats.filter((g) => g.mvpInWinner).length / n)} · MVP points ${per((g) => g.mvpPoints)}`,
     "",
@@ -94,6 +108,13 @@ export function report(stats: GameStats[]): string {
       .join(" · ")}`,
     `  businesses bought ${per((g) => g.businessesBought)} · bankrupt ${pct(bought ? bankrupt / bought : 0)} of them · office moves ${per((g) => g.officeMoves)}`,
     `  tax: ${pct(s.taxShare)} of revenue (corporate + wealth)`,
+    stockLine,
+    ...(cellNames.length > 0 ? [`  wins by skill (activities/money game): ${cellLine}`] : []),
+    `  activities: ${pct(total((g) => g.activitySpread) / total((g) => g.activitySpread + g.otherSpread))} of the gap between companies · best at activities wins ${pct(
+      stats.filter((g) => g.bestAtActivitiesWon).length / n,
+    )} · decide the winner in ${pct(stats.filter((g) => g.activitiesDecide).length / n)} of games · ${pct(
+      total((g) => g.activityPoints) / total((g) => g.allPoints),
+    )} of career points`,
     `  winner style: ${styleWins.join(" · ")}`,
   ].join("\n");
 }

@@ -133,9 +133,10 @@ describe("activities", () => {
     const record = placed.state.rounds[0];
     // Rats average 3, moles 4.
     expect(record?.companyPlaces).toEqual({ rats: 1, moles: 2 });
-    expect(careerPoints(placed.state, "kari")).toBe(3);
-    expect(careerPoints(placed.state, "nora")).toBe(2);
-    expect(careerPoints(placed.state, "ola")).toBe(1);
+    const points = defaultBalance.points.individual;
+    expect(careerPoints(placed.state, "kari")).toBe(points[0]);
+    expect(careerPoints(placed.state, "nora")).toBe(points[1]);
+    expect(careerPoints(placed.state, "ola")).toBe(points[2]);
     expect(placed.state.pendingSpins).toEqual([
       { playerId: "sara", trigger: { kind: "lastPlace" } },
       { playerId: "kari", trigger: { kind: "firstPlace" } },
@@ -150,10 +151,11 @@ describe("activities", () => {
       placings: { moles: 1, rats: 2 },
       sittingOut: ["emil"],
     });
-    expect(careerPoints(placed.state, "nora")).toBe(3);
-    expect(careerPoints(placed.state, "sara")).toBe(3);
+    const points = defaultBalance.points.team;
+    expect(careerPoints(placed.state, "nora")).toBe(points[0]);
+    expect(careerPoints(placed.state, "sara")).toBe(points[0]);
     expect(careerPoints(placed.state, "emil")).toBe(0);
-    expect(careerPoints(placed.state, "kari")).toBe(2);
+    expect(careerPoints(placed.state, "kari")).toBe(points[1]);
     expect(placed.state.pendingSpins).toEqual([
       { playerId: "kari", trigger: { kind: "lastPlace" } },
       { playerId: "ola", trigger: { kind: "lastPlace" } },
@@ -172,8 +174,9 @@ describe("activities", () => {
     const recap = playUntil(placed, at(0, "recap"));
     const revenue = recap.state.rounds[0]?.revenue ?? {};
     const base = defaultBalance.company.baseRevenue.startup;
-    expect(revenue.moles).toBe(base * 1.5);
-    expect(revenue.rats).toBe(base * 0.5);
+    const spread = defaultBalance.company.revenueSpread;
+    expect(revenue.moles).toBe(Math.round(base * (1 + spread)));
+    expect(revenue.rats).toBe(Math.round(base * (1 - spread)));
   });
 
   it("pays trophy cash to the winner's company", () => {
@@ -205,6 +208,33 @@ describe("decisions", () => {
     expect(undo(bought.game).state).toEqual(state);
   });
 
+  it("takes brokerage on every buy and sell", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const fee = defaultBalance.stocks.fee;
+    const bought = run(game, state, {
+      type: "buyStock",
+      companyId: "rats",
+      ticker: "BRNG",
+      amount: 10_000,
+    });
+    const shares = bought.state.companies.rats?.holdings.BRNG ?? 0;
+    expect(Math.round(shares * price(bought.state, "BRNG"))).toBe(10_000 * (1 - fee));
+    const sold = run(bought.game, bought.state, {
+      type: "sellStock",
+      companyId: "rats",
+      ticker: "BRNG",
+      amount: "all",
+    });
+    expect(cash(sold.state, "rats")).toBe(
+      cash(state, "rats") - 10_000 + Math.round(10_000 * (1 - fee) * (1 - fee)),
+    );
+    const brokerage = sold.state.ledger.filter((e) => e.kind === "brokerage");
+    expect(brokerage.map((e) => e.amount)).toEqual([
+      -10_000 * fee,
+      -Math.round(10_000 * (1 - fee) * fee),
+    ]);
+  });
+
   it("rejects what the rules do not allow", () => {
     const { state } = start();
     expect(() =>
@@ -215,13 +245,17 @@ describe("decisions", () => {
   it("charges office rent and a moving fee, and raises revenue", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const moved = run(game, state, { type: "moveOffice", companyId: "rats", office: "tower" });
-    expect(cash(moved.state, "rats")).toBe(cash(state, "rats") - 10_000);
+    const { moveFee, offices, company } = defaultBalance;
+    expect(cash(moved.state, "rats")).toBe(cash(state, "rats") - moveFee);
     const recap = playUntil(moved, at(0, "recap"));
     const rent = recap.state.ledger.find((e) => e.companyId === "rats" && e.kind === "rent");
-    expect(rent?.amount).toBe(-28_000);
+    expect(rent?.amount).toBe(-offices.tower.rent);
     const score = recap.state.rounds[0]?.companyScores.rats ?? 0.5;
+    const spread = company.revenueSpread;
     expect(recap.state.rounds[0]?.revenue.rats).toBe(
-      Math.round(defaultBalance.company.baseRevenue.startup * (0.5 + score) * 1.3),
+      Math.round(
+        company.baseRevenue.startup * (1 - spread + 2 * spread * score) * offices.tower.revenue,
+      ),
     );
   });
 

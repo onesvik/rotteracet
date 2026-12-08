@@ -322,7 +322,7 @@ function StockTable({
               />
             </label>
           </th>
-          <th>Buy</th>
+          <th>Buy ({Math.round(state.balance.stocks.fee * 100)}% brokerage)</th>
           <th>Owns</th>
           <th>Sell</th>
         </tr>

@@ -17,6 +17,17 @@ import { CURABLE } from "../src/engine/wheel";
 export const STYLES = ["careful", "balanced", "gambler"] as const;
 export type Style = (typeof STYLES)[number];
 
+/**
+ * How well a company plays the money game. Smart: follows the newspaper, buys only tipped
+ * stocks and sells on bad rumours. Blind: buys and holds whatever it likes. Passive: sits on
+ * its cash. Random bots (no play) do a bit of each, as before.
+ */
+export const PLAYS = ["smart", "blind", "passive"] as const;
+export type Play = (typeof PLAYS)[number];
+
+/** Share of spare cash a smart company puts on a tip. */
+const SMART_INVEST = 0.6;
+
 const PROFILE: Record<
   Style,
   {
@@ -60,7 +71,13 @@ const PROFILE: Record<
 };
 
 /** What a company's CEO tells the GM on the decisions screen. */
-export function companyDecisions(state: State, companyId: string, style: Style, r: Rng): Action[] {
+export function companyDecisions(
+  state: State,
+  companyId: string,
+  style: Style,
+  r: Rng,
+  play?: Play,
+): Action[] {
   const company = state.companies[companyId];
   if (!company) return [];
   const profile = PROFILE[style];
@@ -80,6 +97,21 @@ export function companyDecisions(state: State, companyId: string, style: Style, 
   }
 
   let cash = company.cash;
+  const pool = bonusPool(state, company);
+  const splitBonus = () => {
+    if (pool > 0 && company.ceoId !== null && company.bonusSplit === null) {
+      const staff = members(state, companyId);
+      const split = r.chance(profile.greed)
+        ? { [company.ceoId]: pool }
+        : Object.fromEntries(staff.slice(0, pool).map((p) => [p.id, 1]));
+      actions.push({ type: "splitBonus", companyId, split });
+    }
+  };
+  if (play === "passive") {
+    splitBonus();
+    return actions;
+  }
+
   for (const p of members(state, companyId)) {
     const status = CURABLE.find((s) => p.statuses[s]);
     const cost = status ? treatmentCost(state, p.id, status) : null;
@@ -92,8 +124,11 @@ export function companyDecisions(state: State, companyId: string, style: Style, 
   for (const t of TICKERS) {
     if (
       (company.holdings[t] ?? 0) > 0 &&
-      rumour(t) === "down" &&
-      r.chance(profile.sellOnBadRumour)
+      play !== "blind" &&
+      // Smart: keep only what the paper tips up, and take the gains on the rest.
+      (play === "smart"
+        ? rumour(t) !== "up"
+        : rumour(t) === "down" && r.chance(profile.sellOnBadRumour))
     ) {
       actions.push({ type: "sellStock", companyId, ticker: t, amount: "all" });
     }
@@ -123,21 +158,23 @@ export function companyDecisions(state: State, companyId: string, style: Style, 
     cash -= businessCost;
   }
 
-  const budget = Math.floor(Math.max(0, cash - buffer) * profile.invest);
+  // A smart company backs a tip with real money; the others invest their usual share.
+  const invest = play === "smart" ? Math.max(profile.invest, SMART_INVEST) : profile.invest;
+  const budget = Math.floor(Math.max(0, cash - buffer) * invest);
   if (budget >= 1_000) {
     const tipped = TICKERS.filter((t) => rumour(t) === "up");
-    const ticker = tipped.length > 0 && r.chance(0.6) ? r.pick(tipped) : r.pick(profile.stocks);
-    actions.push({ type: "buyStock", companyId, ticker, amount: budget });
+    const ticker =
+      play === "smart"
+        ? tipped.length > 0
+          ? r.pick(tipped)
+          : null
+        : play !== "blind" && tipped.length > 0 && r.chance(0.6)
+          ? r.pick(tipped)
+          : r.pick(profile.stocks);
+    if (ticker) actions.push({ type: "buyStock", companyId, ticker, amount: budget });
   }
 
-  const pool = bonusPool(state, company);
-  if (pool > 0 && company.ceoId !== null && company.bonusSplit === null) {
-    const staff = members(state, companyId);
-    const split = r.chance(profile.greed)
-      ? { [company.ceoId]: pool }
-      : Object.fromEntries(staff.slice(0, pool).map((p) => [p.id, 1]));
-    actions.push({ type: "splitBonus", companyId, split });
-  }
+  splitBonus();
 
   if (currentType(state) === "transferWindow" && r.chance(0.3)) {
     const target = r.shuffle(offerable(state, company))[0];

@@ -176,7 +176,7 @@ Everyone:  BRNG $102 · LAKS $64 · GPTX $210 ...    🥙 $8k · 🏠 $25k · �
 
 - Each company picks its CEO before round 1. The CEO has the final say in every company
   decision: when the company cannot agree, the CEO decides.
-- Being CEO is worth having: +2 career points per round, and the CEO splits the bonus pool
+- Being CEO is worth having: +1 career point per round, and the CEO splits the bonus pool
   at board meetings (and may keep it all).
 - Being CEO is risky: the secret baby only hits a CEO, and a CEO who is ousted spins the
   failure wheel.
@@ -228,15 +228,15 @@ else in the game: not money, not votes, not who can be CEO. They still give play
 reason to want the CEO seat or a better company, and keep everyone in the game when
 their company is out of the race.
 
-| Source                               | Points (first guess)                                                               |
-| ------------------------------------ | ---------------------------------------------------------------------------------- |
-| Individual activity, 1st / 2nd / 3rd | 3 / 2 / 1                                                                          |
-| Team activity, company placing       | 3 / 2 / 1 / 0 to every member who played                                           |
-| Trophy                               | Set by the GM (default 1)                                                          |
-| Company result this round            | Every member of the company with the biggest value growth (%) gets 2, the second 1 |
-| CEO                                  | +2 per round                                                                       |
-| Bonus pool (board meeting)           | Whatever the CEO gives (pool of 1 point per member)                                |
-| Statuses                             | 📈 viral post +3; 🔥 burnout earns nothing while it lasts                          |
+| Source                          | Points (first guess)                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| Individual activity, 1st to 5th | 5 / 4 / 3 / 2 / 1                                                                  |
+| Team activity, company placing  | 4 / 3 / 2 / 1 to every member who played                                           |
+| Trophy                          | Set by the GM (default 1)                                                          |
+| Company result this round       | Every member of the company with the biggest value growth (%) gets 2, the second 1 |
+| CEO                             | +1 per round                                                                       |
+| Bonus pool (board meeting)      | Whatever the CEO gives (pool of 1 point per member)                                |
+| Statuses                        | 📈 viral post +3; 🔥 burnout earns nothing while it lasts                          |
 
 The final round doubles every source.
 
@@ -266,7 +266,7 @@ All money is the company's. Players have none.
   | 🏠 Airbnb       | Medium | Medium / medium        | Low                   |
   | 📦 Dropshipping | Low    | Low / large            | High                  |
 
-  A side business sells for less than its price (e.g. 50%). Company value counts it at
+  A side business sells for less than its price (80%). Company value counts it at
   that resale value from the day it is bought, so the leaderboard never overstates anyone.
 
   A bankruptcy always comes with a reason, picked at random from the type's list and
@@ -293,11 +293,13 @@ The company's home. It replaces each player's lifestyle from the first version.
 | Office    | Rent per round | Gives                                                 |
 | --------- | -------------- | ----------------------------------------------------- |
 | 🚗 Garage | Low            | Nothing. Every company starts here.                   |
-| 🏢 Office | Medium         | +15% revenue                                          |
-| 🏙️ Tower  | High           | +30% revenue, and slightly better odds on both wheels |
+| 🏢 Office | Medium         | +30% revenue                                          |
+| 🏙️ Tower  | High           | +60% revenue, and slightly better odds on both wheels |
 
 Rent is per company, not per head. Moving costs a one-off fee (moving down too), so the
 question for the company is whether a bigger office pays for itself before the game ends.
+The office multiplies the revenue the activities earn, so a company that places well gets
+the most from a bigger one; moved early, it pays.
 
 ### Tier
 
@@ -332,12 +334,17 @@ screen. Companies buy them with company cash.
 - At setup the GM picks an arc per stock, or lets the game pick at random. Players do not
   see the arcs.
 - Round types push the whole market: bull market up, recession down.
+- The arcs end close to where they start on average (about ×1.1), so a company that buys
+  and holds blindly gains little. The money is in reading the paper and timing.
+- **Brokerage**: 3% of every buy and every sell goes to the broker, shown in the recap.
+  It keeps stocks a choice: a company that trades on every whim pays for it.
 
 **Rumours**
 
 The newspaper on the round start screen prints 1–3 rumours about next move, generated
-from the arc and the noise. A rumour is right most of the time (e.g. 70%), so reading the
-paper pays off but can still burn you. Example: "Insiders say goose_king has been
+from the arc and the noise. The paper writes about the stocks that are about to move the
+most. A rumour is right most of the time (80%), so reading the paper pays off but can
+still burn you. Example: "Insiders say goose_king has been
 selling the geese."
 
 **GM say**
@@ -731,14 +738,23 @@ in the engine:
 - Corporate tax rate, wealth tax threshold and rate.
 
 Targets: no company in debt by round 3; the leader after round 5 wins well under 100% of
-simulated games (with 3 companies, under 60%); a bigger office pays for itself in about
-half the games it is bought; the MVP is not always the winning company's CEO.
+simulated games (with 3 or 4 companies, under 60%); the MVP is not always the winning
+company's CEO; activities give most of the career points.
 
-**Simulation** (`pnpm sim [games]`, code in `sim/`): bot companies with three styles
-(careful, balanced, gambler) play random games of 6–15 players in 2–4 companies, with the
-round plan of a standard evening. Bot CEOs fire and split bonuses by simple rules;
+**Both halves matter.** A company has to do well in the activities and in the money game
+to win. In the skills runs every company is strong or weak at the activities (a strong one
+beats a weak one about 75% of the time) and smart, blind or passive with money. Targets:
+strong and smart wins most; playing the money game well beats playing it badly whatever the
+activities did; strong at the activities alone and smart with money alone both win
+sometimes, and neither alone is enough most of the time.
+
+**Simulation** (`pnpm sim [games] [companies players] [skills]`, code in `sim/`): bot
+companies with three styles (careful, balanced, gambler) play random games of 6–15 players
+in 2–4 companies, or a fixed size such as `4 12-16`, with the round plan of a standard
+evening. `skills` adds the skills runs above. Bot CEOs fire and split bonuses by simple rules;
 bot members stage a coup when the company falls behind. The report shows the targets,
-value by round, spins by trigger, coups, transfers, taxes and win rates.
+value by round, spins by trigger, coups, transfers, taxes, win rates, how much of the
+growth came from stocks and from the activities, and wins by skill.
 `sim/balance.test.ts` fails the build if a change breaks a target. The numbers live in
 `src/engine/balance.ts`; this document does not repeat them.
 

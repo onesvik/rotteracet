@@ -279,6 +279,7 @@ export type LedgerKind =
   | "trophy"
   | "business"
   | "stockTrade"
+  | "brokerage"
   | "businessTrade"
   | "rent"
   | "move"
