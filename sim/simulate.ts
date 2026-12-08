@@ -55,9 +55,15 @@ export interface GameStats {
   mvpPoints: number;
 }
 
-export function randomConfig(r: Rng): GameConfig {
-  const count = r.int(6, 15);
-  const companies = r.int(2, Math.min(4, Math.floor(count / 3)));
+/** Fixes the party size: a company count, and a range of players. Random when left out. */
+export interface PartySize {
+  companies: number;
+  players: [number, number];
+}
+
+export function randomConfig(r: Rng, size?: PartySize): GameConfig {
+  const count = size ? r.int(...size.players) : r.int(6, 15);
+  const companies = size?.companies ?? r.int(2, Math.min(4, Math.floor(count / 3)));
   const ids = Array.from({ length: count }, (_, i) => `p${i}`);
   const shuffled = r.shuffle(ids);
   return {
@@ -82,9 +88,13 @@ function tryStep(state: State, action: Action): boolean {
   return true;
 }
 
-export function simulateGame(seed: string, balance: Balance = defaultBalance): GameStats {
+export function simulateGame(
+  seed: string,
+  balance: Balance = defaultBalance,
+  size?: PartySize,
+): GameStats {
   const r = rng(seed, "sim");
-  const config = randomConfig(r);
+  const config = randomConfig(r, size);
   const state = createState(config, structuredClone(balance), seed);
   const styles: Record<string, Style> = Object.fromEntries(
     config.companies.map((c) => [c.id, r.pick(STYLES)]),
