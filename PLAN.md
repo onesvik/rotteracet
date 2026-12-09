@@ -311,6 +311,10 @@ wheel for one member (see [Who spins](#who-spins)).
 
 ## Stocks
 
+> Planned replacement: the companies at the table become the stocks, with a founder stake,
+> long and short, and a newspaper that explains each move. See
+> [docs/company-stocks.md](docs/company-stocks.md). The rules below hold until it is built.
+
 Each stock is a fictional company with a ticker, a one-line description of who runs it
 and what it does, and a volatility. The description shows when buying and on the market
 screen. Companies buy them with company cash.
