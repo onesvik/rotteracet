@@ -1,13 +1,5 @@
 import { companyNames, roundPresets } from "../content/rounds";
-import {
-  rng,
-  TICKERS,
-  type ArcId,
-  type GameConfig,
-  type RoundConfig,
-  type StatusId,
-  type Ticker,
-} from "../engine";
+import { rng, type GameConfig, type RoundConfig, type StatusId } from "../engine";
 import type { Party } from "../party";
 import type { Profile } from "../storage";
 
@@ -29,7 +21,6 @@ export interface SetupDraft {
   companies: DraftCompany[];
   rounds: RoundConfig[];
   startingCash: number;
-  arcs: Partial<Record<Ticker, ArcId>>;
   /** Statuses a player starts with, by profile id. Only party.json sets them. */
   statuses?: Record<string, StatusId[]>;
 }
@@ -46,7 +37,6 @@ export function emptyDraft(): SetupDraft {
     })),
     rounds: preset ? preset.rounds() : [{ type: "standard" }],
     startingCash: 100_000,
-    arcs: {},
   };
 }
 
@@ -131,8 +121,7 @@ export function draftProblems(draft: SetupDraft): string[] {
   const tickers = draft.companies.map(tickerOf);
   for (const [i, t] of tickers.entries()) {
     if (!t) continue;
-    if ((TICKERS as readonly string[]).includes(t)) problems.push(`$${t} is already a stock`);
-    else if (tickers.indexOf(t) !== i) problems.push(`Two companies have $${t}`);
+    if (tickers.indexOf(t) !== i) problems.push(`Two companies have $${t}`);
   }
   const placed = new Set(draft.companies.flatMap((c) => c.members));
   if (draft.playerIds.some((id) => !placed.has(id))) problems.push("Put every player in a company");
@@ -184,7 +173,6 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
       ...(r.activity?.trim() ? { activity: r.activity.trim() } : {}),
     })),
     startingCash: draft.startingCash,
-    ...(Object.keys(draft.arcs).length > 0 ? { arcs: draft.arcs } : {}),
   };
 }
 

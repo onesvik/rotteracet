@@ -46,7 +46,6 @@ The GM configures each game:
   "Beer pong"), and whether it is a team or an individual activity. The GM can change both
   until the activity is played.
 - **Starting cash**: the same amount for every company, whatever its size.
-- **Stock arcs**: an arc per stock, picked by the GM or at random (see [Stocks](#stocks)).
 - **Party folder**: `party/` in the repo root (in `.gitignore`, see `party.example/`) holds
   the players with photos, the companies, the rounds and the doomscroll reels, so a party
   is set up in advance. On the day the GM only names the companies, picks tickers and
@@ -64,14 +63,14 @@ TV, discuss inside their company, and the CEO tells the GM what the company does
 The activity is announced on round start and played after the decisions, so companies
 trade knowing what comes next.
 
-| #   | Screen      | TV shows                                                                                          | GM does                                                                         |
-| --- | ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Round start | Round number, round type banner, newspaper with headlines and stock rumours, the activity up next | See upcoming stock moves, nudge a stock, set the activity's name and type, next |
-| 2   | Decisions   | Options board per company, prices, each company's cash and holdings                               | Enter company orders (see [Options board](#options-board)), run coups, offers   |
-| 3   | Activity    | Activity name and type, then a podium with placings                                               | Pick team or individual, enter placings (ties allowed), award trophies, skip    |
-| 4   | Market      | Price charts with the companies that hold them, side business outcomes                            | Next, skip animation                                                            |
-| 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap))          | Next step, skip all                                                             |
-| 6   | Standings   | Career points this round, the MVP race, company tier changes                                      | Next round                                                                      |
+| #   | Screen      | TV shows                                                                                             | GM does                                                                         |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1   | Round start | Round number, round type banner, newspaper explaining last round's price moves, the activity up next | See upcoming stock moves, nudge a stock, set the activity's name and type, next |
+| 2   | Decisions   | Options board per company, prices, each company's cash and holdings                                  | Enter company orders (see [Options board](#options-board)), run coups, offers   |
+| 3   | Activity    | Activity name and type, then a podium with placings                                                  | Pick team or individual, enter placings (ties allowed), award trophies, skip    |
+| 4   | Market      | Price charts with the companies that hold them, side business outcomes                               | Next, skip animation                                                            |
+| 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap))             | Next step, skip all                                                             |
+| 6   | Standings   | Career points this round, the MVP race, company tier changes                                         | Next round                                                                      |
 
 After the final round comes the end-of-game screen (see [End of game](#end-of-game)).
 
@@ -165,7 +164,7 @@ choose, for a second screen or to switch to on the TV. The game runs the same wi
 
 ```
 ROUND 6 — BOARD MEETING                      Decisions
-Everyone:  BRNG $102 · LAKS $64 · GPTX $210 ...    🥙 $8k · 🏠 $25k · 📦 $6k
+Everyone:  $RATC $102 · $MOLE $64 · $PIGE $91       🥙 $8k · 🏠 $25k · 📦 $6k
 🐀 Ratco  $84,200   CEO 🐶 Ida
   Sell    LAKS $38k · 🥙 $4k          Office  🚗 now · 🏢 $12k move
   🍾 Ola  −$3k a round, rehab $9k     🎰 Kari  2% of cash in slots, rehab $11k
@@ -253,7 +252,8 @@ All money is the company's. Players have none.
 - **Costs**: office rent, status costs, treatment, severance, offers.
 - **Statuses**: addictions and other conditions from the wheel (see [Wheel](#wheel)). They
   hit one player and cost the company.
-- **Stocks**: 6 fictional companies with different risk (see [Stocks](#stocks)).
+- **Stocks**: every company at the table is a stock; companies go long or short on the
+  others (see [Stocks](#stocks)).
 - **Side businesses**: bought for a fixed upfront price. Each one rolls every round,
   independently per owner, with three outcomes:
   - 💰 **Income**: pays out this round.
@@ -313,51 +313,71 @@ wheel for one member (see [Who spins](#who-spins)).
 
 ## Stocks
 
-> Planned replacement: the companies at the table become the stocks, with a founder stake,
-> long and short, and a newspaper that explains each move. See
-> [docs/company-stocks.md](docs/company-stocks.md). The rules below hold until it is built.
+Every company at the table is a stock, with its own ticker (picked at setup, or made from
+its name). A trade is a bet on your friends. The reasoning behind this design, the models
+that were weighed and the problems it fixes are in
+[docs/company-stocks.md](docs/company-stocks.md).
 
-Each stock is a fictional company with a ticker, a one-line description of who runs it
-and what it does, and a volatility. The description shows when buying and on the market
-screen. Companies buy them with company cash.
+**Founder stake**
 
-| Ticker  | Company        | Who runs it, what it does                                                               | Risk      |
-| ------- | -------------- | --------------------------------------------------------------------------------------- | --------- |
-| 🏦 BRNG | Boring Bank    | Arne, 61, has never taken a sick day. Lends money to people who already have money.     | Low       |
-| 🐟 LAKS | Salmon & Sons  | A family that has not seen a live salmon since 1998. Farms salmon.                      | Medium    |
-| 🛢️ OILY | North Sea Oil  | Kjell-Ove, owns four boats and no shoes. Pumps oil.                                     | Medium    |
-| 🤖 GPTX | PromptCorp     | A 22-year-old dropout who says "AGI by Friday". Sells an AI that writes LinkedIn posts. | High      |
-| 🪿 GOOS | Goose Holdings | An anonymous Discord user called goose_king. Sells pictures of geese.                   | Very high |
-| 🪙 DOGK | DogeKroner     | Nobody. It is a coin.                                                                   | Extreme   |
+- Every company starts with cash and a locked stake in itself: the same number of shares
+  for every company, at the same starting price. The stake can never be bought or sold.
+- **Company value** = cash + positions in other companies + founder stake × own price +
+  side businesses − debt. A company's own price matters directly, even though it can never
+  trade it.
 
-**How prices move: arc plus noise**
+**Long and short**
 
-- Every stock follows an **arc** for the whole game: a predefined path such as steady
-  climb, slow decline, pump and dump, crash and comeback, or late moon. Arcs are defined as
-  keyframes over the game's progress (0–100%), so they fit any number of rounds.
-- Each round the price is the arc's value for that round, plus seeded noise within a band
-  set by the stock's volatility. The arc decides the story; the noise keeps it unpredictable.
-- At setup the GM picks an arc per stock, or lets the game pick at random. Players do not
-  see the arcs.
-- Round types push the whole market: bull market up, recession down.
-- The arcs end close to where they start on average (about ×1.1), so a company that buys
-  and holds blindly gains little. The money is in reading the paper and timing.
+- A company can go **long** (gains when the price rises) or **short** (gains when it falls)
+  on any other company, with any amount of its cash. Never on itself, in either direction,
+  so nobody can profit from losing.
+- A short is an inverse position: each round it moves by the opposite of the price move
+  (−10% price → +10% short). With the cap on moves it can never reach zero, so a short
+  never costs more than was put in.
 - **Brokerage**: 3% of every buy and every sell goes to the broker, shown in the recap.
-  It keeps stocks a choice: a company that trades on every whim pays for it.
+- Positions belong to the company; a player who moves company does not take them along.
+  Every position is sold at the end of the game; the founder stake counts at its final
+  price.
 
-**Rumours**
+**How prices move**
 
-The newspaper on the round start screen prints 1–3 rumours about next move, generated
-from the arc and the noise. The paper writes about the stocks that are about to move the
-most. A rumour is right most of the time (80%), so reading the paper pays off but can
-still burn you. Example: "Insiders say goose_king has been
-selling the geese."
+The activity is announced on round start, so companies trade knowing what comes next. On
+the market screen, after the activity, every price moves by the sum of four parts, capped
+at ±40% a round. Each part is stored, so the market screen and the newspaper can show it.
+
+| Part     | What drives it                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity | A small fixed reward for the place, plus **surprise**: the market expects the companies to finish in order of their price; beating that pays most |
+| Statuses | Each member's statuses, per level, divided by the company's size (alcoholics, gamblers and burnouts down; a gym arc up)                           |
+| Events   | What the company did or what happened to it this round: moved office, a side business went bust, a coup, a scandal, a viral post, the lottery     |
+| Market   | The round type's push (bull market up, recession down) plus a little seeded noise                                                                 |
+
+- Trading never moves a price. Only results, statuses and events do, so companies cannot
+  pump each other.
+- Surprise keeps the bet a bet: if the favourite always rose when it won, everyone would
+  buy the favourite. A last-ranked company that wins jumps far more than a favourite that
+  wins, and its own founder stake gains with it.
+- Statuses won on the wheel during the activity hit the price the same round.
+
+**Newspaper**
+
+The paper on round start explains last round's moves, one headline per company, built
+from the largest part of its move with the real numbers ("$RATC −40%: last in Beer pong as
+the favourite"). It never predicts: the announced activity is the forward-looking
+information. The decisions screen repeats each stock's headline next to its price.
 
 **GM say**
 
-On the round start screen the GM sees each stock's coming move and can nudge one for
-this round: boom, crash or flat. A nudge is an action in the log like any other, so undo
-and replay still work. The TV never shows nudges.
+The GM sees each stock's coming move, with the parts known so far, and can nudge a
+company's stock for this round: boom, crash or flat. The paper prints a made-up reason for
+it ("the financial regulator is at the door"). A nudge is an action in the log like any
+other, so undo and replay still work. The TV never shows nudges.
+
+**Drama**
+
+- A company whose position in a stock loses or gains a lot spins one or two members (see
+  [Who spins](#who-spins)).
+- When a company's own price crashes by the full cap, its CEO spins the failure wheel.
 
 ## Secret baby
 
@@ -417,13 +437,14 @@ other roll. The table is a first guess; the details are settled when the engine 
 | Failure | Fired                                                      | That player           | Decisions, right after it happens |
 | Failure | Ousted as CEO                                              | The old CEO           | Decisions, right after the vote   |
 | Failure | A failed coup                                              | The challenger        | Decisions, right after the vote   |
-| Failure | A stock the company owns drops more than ~40% in one round | 1–2 members at random | Market                            |
+| Failure | A position the company holds loses ~35% or more in a round | 1–2 members at random | Market                            |
+| Failure | The company's own price crashes by the full cap            | The CEO               | Market                            |
 | Failure | A side business goes bankrupt                              | 1 member at random    | Market, after the explosion       |
 | Failure | The company goes into debt                                 | Every member          | Recap, after the costs            |
 | Success | First place in an individual activity                      | That player           | Activity, after the podium        |
 | Success | First company in a team activity                           | The CEO               | Activity, after the podium        |
 | Success | Becomes CEO by a coup                                      | The new CEO           | Decisions, after the vote         |
-| Success | A stock the company owns rises more than ~60% in one round | 1 member at random    | Market                            |
+| Success | A position the company holds gains ~30% or more in a round | 1 member at random    | Market                            |
 | Success | The company moves up a tier                                | The CEO               | Standings                         |
 
 A company whose stocks crash or boom spins once, for the biggest move. Every trigger
@@ -465,7 +486,7 @@ marker line in the middle, slows down and stops on the result, in about 5–6 se
 | Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash for the company.                                                                                                                                                                                  |
 | Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                                                                                                                              |
 | Success | Bad     | Grey       | 💅 Sugar baby          | Shops on the company card: a fixed cost every round. Breaking up costs 12 rounds of it at once, so the sugar baby can get back on their feet.                                                                    |
-| Success | Bad     | Light blue | 🪙 Crypto bro          | The company must buy a fixed amount of DOGK every round.                                                                                                                                                         |
+| Success | Bad     | Light blue | 🪙 Crypto bro          | The company must put a fixed amount into another company's stock every round.                                                                                                                                    |
 | Success | Bad     | Light blue | 🔥 Burnout             | No career points for 2–3 rounds, then it ends by itself.                                                                                                                                                         |
 
 **Rules**
@@ -498,7 +519,7 @@ Tone: short and sweet. One concrete, stupid fact. No punchlines, no puns.
 
 Examples:
 
-- GOOS crashed. **Ola** is now **an alcoholic** and keeps a beer in every jacket.
+- Rat Capital stock crashed. **Ola** is now **an alcoholic** and keeps a beer in every jacket.
 - Fired by Per. **Kari** is now **a gambling addict** and bets on every football match in Asia.
 - Ousted by Nora. **Per** is now **an alcoholic** and drinks Smirnoff Ice for breakfast.
 - Came first. **Emil** **stays humble** and still brings a packed lunch.
@@ -508,10 +529,10 @@ Examples:
 Screen 4 of the round. A crash or bankruptcy triggers the wheel right on its panel, so
 players see the disaster and the spin together.
 
-- One panel per stock: a line chart of its price over every round so far, with this
-  round's move highlighted and the change in % (green up, red down).
-- Next to each chart: the logos of the companies that hold that stock, each with their
-  gain or loss on it this round. A stock nobody holds still shows, without logos.
+- One panel per company's stock: the move in % (green up, red down), the paper's reason,
+  the four parts that made it, and a line chart of the price over every round so far.
+- Under each chart: the companies holding a position in it, each with their gain or loss
+  this round (long and short together).
 - Panels reveal one at a time for suspense; the GM can skip ahead.
 - Side businesses get a panel per type after the stocks, in the same style: the owning
   companies, each with this round's outcome (💰 income with amount, 😐 quiet, 💥 bankrupt
@@ -577,7 +598,8 @@ Screen 6 of the round. It ends the round on people, not money.
 
 After the final round:
 
-1. All stocks and side businesses are sold at current value.
+1. All positions and side businesses are sold at current value. The founder stake stays
+   in each company's value at its final price.
 2. Debt is subtracted. The company with the highest value wins.
 3. The player with the most career points is MVP. The screen also shows the most
    trophies and the most statuses collected.
@@ -697,7 +719,7 @@ event looks exactly like a natural one; nobody can tell the GM did it.
 
 ```
 src/engine/   state, actions, rules, rng, ledger, moments   (pure TS + Vitest)
-src/content/  stocks, arcs, businesses, statuses, texts      (data)
+src/content/  businesses, statuses, news, texts              (data)
 src/storage/  Dexie: profiles, games, action logs
 src/gm/       GM window
 src/tv/       TV and menu windows
@@ -737,7 +759,8 @@ in the engine:
 - Status costs, treatment prices, childcare.
 - Wheel odds per trigger severity, and the pity rule.
 - Slot machine stake and payout table (expected value below zero, jackpot rare).
-- Stock volatility bands, arc shapes, rumour accuracy.
+- Founder stake size, the price parts' weights (place, surprise, statuses, events), the
+  cap on moves.
 - Side business prices, income and failure odds per type.
 - Secret baby odds, hush money size, revenue cuts.
 - Severance, career points per source, bonus pool size.
@@ -749,7 +772,11 @@ company's CEO; activities give most of the career points.
 
 **Both halves matter.** A company has to do well in the activities and in the money game
 to win. In the skills runs every company is strong or weak at the activities (a strong one
-beats a weak one about 75% of the time) and smart, blind or passive with money. Targets:
+beats a weak one about 75% of the time; each activity also suits some companies more than
+others, and the table knows which) and smart, blind or passive with money. Smart bots bet on
+the announced activity: long a company the market underrates at it, short one it
+overrates. Targets: a company weak at the activities but smart with money wins about one
+game in four;
 strong and smart wins most; playing the money game well beats playing it badly whatever the
 activities did; strong at the activities alone and smart with money alone both win
 sometimes, and neither alone is enough most of the time.

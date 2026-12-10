@@ -78,11 +78,6 @@ describe("game setup", () => {
       companies: named.companies.map((c) => ({ ...c, ticker: "RAT" })),
     };
     expect(draftProblems(own)).toContain("Two companies have $RAT");
-    const stock = {
-      ...own,
-      companies: own.companies.map((c, i) => ({ ...c, ticker: i ? "X" : "LAKS" })),
-    };
-    expect(draftProblems(stock)).toContain("$LAKS is already a stock");
   });
 
   it("fills the setup from the party folder, leaving names for the day", () => {

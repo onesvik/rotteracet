@@ -1,8 +1,8 @@
 # Company stocks — plan
 
-Status: **planned, not built.** Agreed on 2026-12-09. When it is built, the rules move
-into `PLAN.md` (Round flow, Stocks, Market screen, Recap, Balancing) and this document
-records only the reasoning.
+Status: **built** (2026-12-10). Agreed on 2026-12-09. The rules now live in `PLAN.md`
+(Round flow, Stocks, Market screen, Balancing); this document keeps the reasoning, and the
+tuning notes at the end.
 
 ## Why change
 
@@ -176,3 +176,25 @@ passive bots never trade.
 | 2   | Company stocks in the engine: founder stake, price model with stored parts, long and short, no own positions; remove fictional stocks, arcs, rumours |
 | 3   | Sim: new bots, tuning, new balance tests, `PLAN.md` rewritten. Goes with or right after PR 2: the model cannot be set without the sim                |
 | 4   | UI and newspaper: GM trading, the TV's decisions and market screens with the four parts, headlines, the player menu and the recap                    |
+
+## Tuning notes (as built)
+
+The sim moved several first guesses. The numbers live in `src/engine/balance.ts`.
+
+- **The sim needed per-activity fit.** With a fixed strength per company, the price ranks
+  catch up after a round or two and a smart company has nothing left to bet on. Each
+  activity now also suits each company more or less (beer pong is not a quiz), and the
+  table knows it when the activity is announced. That is the bet the design is about.
+- **Bigger stake, bigger surprise, wider cap.** Founder stake 1,500 shares at $100
+  ($150k next to $100k cash), surprise 0.5, cap ±40% (the plan guessed ±30%). Smaller
+  values left weak/smart near 15% and the leader after round 5 at 62% with 3 companies.
+- **Revenue spread down from 0.35 to 0.15**, since the activities now also move the price.
+- **Tiers and the wealth tax moved up by the stake** (scaleup from $400k, wealth tax
+  above $1.15M), so every company does not start a tier up.
+- **Crash spins** for holders at −35%, booms at +30%, and the CEO only on a full-cap crash
+  of its own stock; lower thresholds doubled the spins per game.
+- Result (4 companies, 300 games): strong/smart 56%, weak/smart 28%, strong alone 13%,
+  neither 4%; leader after round 5 wins 58% with 3 companies and 49% with 4.
+- The fictional stocks were a big source of random swings that helped trailing companies
+  catch up. Without them the leader holds on a little more often; the surprise part is
+  what pulls it back.

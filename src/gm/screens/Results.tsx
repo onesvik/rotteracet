@@ -1,7 +1,6 @@
 import { businesses } from "../../content/businesses";
 import { recapLabel } from "../../content/recap";
 import { pointSources, tiers } from "../../content/rounds";
-import { stocks } from "../../content/stocks";
 import {
   activePlayers,
   careerPoints,
@@ -9,7 +8,7 @@ import {
   leaderboard,
   mvpRace,
   recapSteps,
-  TICKERS,
+  stockIds,
   type State,
 } from "../../engine";
 import { money, signedMoney, signedPercent, stockPrice } from "../../ui/format";
@@ -27,7 +26,7 @@ export function Market() {
       <Card title="📈 Stocks">
         <table className="table">
           <tbody>
-            {TICKERS.map((t) => {
+            {stockIds(state).map((t) => {
               const move = moves[t];
               if (!move) return null;
               const change = move.to / move.from - 1;
@@ -35,7 +34,7 @@ export function Market() {
               return (
                 <tr key={t}>
                   <td>
-                    {stocks[t].emoji} <strong>{t}</strong>
+                    <CompanyName state={state} id={t} />
                   </td>
                   <td className="num">
                     {stockPrice(move.from)} → {stockPrice(move.to)}

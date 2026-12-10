@@ -4,9 +4,9 @@ import type {
   Nudge,
   Office,
   RoundType,
+  Side,
   SlotId,
   StatusId,
-  Ticker,
   WheelId,
 } from "./types";
 
@@ -28,7 +28,8 @@ export type Action =
   | { type: "advance" }
   | { type: "endGame" }
   // Round start
-  | { type: "nudge"; ticker: Ticker; nudge: Nudge | null }
+  /** Pushes a company's stock at the next market. `stock` is the company id. */
+  | { type: "nudge"; stock: string; nudge: Nudge | null }
   | { type: "babyChoice"; playerId: string; choice: "hush" | "raise" }
   // Activity
   | { type: "setActivityName"; name: string }
@@ -46,8 +47,9 @@ export type Action =
   // Wheel: resolves every pending spin
   | { type: "spin" }
   // Decisions: company orders, as the CEO tells the GM
-  | { type: "buyStock"; companyId: string; ticker: Ticker; amount: number }
-  | { type: "sellStock"; companyId: string; ticker: Ticker; amount: number | "all" }
+  /** Opens or adds to a position in another company's stock (`stock` is its id). */
+  | { type: "buyStock"; companyId: string; stock: string; side: Side; amount: number }
+  | { type: "sellStock"; companyId: string; stock: string; side: Side; amount: number | "all" }
   | { type: "buyBusiness"; companyId: string; business: BusinessType }
   | { type: "sellBusiness"; companyId: string; businessId: string }
   | { type: "moveOffice"; companyId: string; office: Office }

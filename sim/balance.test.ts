@@ -41,8 +41,11 @@ describe("balance", () => {
     // Playing the money game well pays, whatever the activities did.
     expect(bothGood).toBeGreaterThan(onlyActivities * 2);
     expect(onlyMoney).toBeGreaterThan(neither * 2);
-    // Either one alone wins sometimes, and neither alone is enough most of the time.
+    // Either one alone wins sometimes, and neither alone is enough most of the time. A
+    // company that is weak at the activities but reads the others well wins about one game
+    // in four (company stocks, docs/company-stocks.md); strong and smart still wins most.
     expect(onlyActivities).toBeLessThan(0.35);
-    expect(onlyMoney).toBeGreaterThan(0.07);
+    expect(onlyMoney).toBeGreaterThan(0.18);
+    expect(bothGood).toBeGreaterThan(onlyMoney);
   });
 });

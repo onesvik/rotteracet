@@ -18,7 +18,7 @@ import {
   treatmentCost,
 } from "./queries";
 import type { CompanyState, Coup, PendingSpin, PlayerState, State } from "./types";
-import { BUSINESS_TYPES, OFFICES, SLOTS, STATUSES, TICKERS, WHEELS } from "./types";
+import { BUSINESS_TYPES, OFFICES, SLOTS, STATUSES, WHEELS } from "./types";
 import { CURABLE } from "./wheel";
 
 /**
@@ -69,7 +69,9 @@ export function offerable(state: State, company: CompanyState): PlayerState[] {
 
 const companyCan: Record<CompanyActionKind, (state: State, c: CompanyState) => boolean> = {
   buyStock: (state, c) => deciding(state) && c.cash > 0,
-  sellStock: (state, c) => deciding(state) && TICKERS.some((t) => (c.holdings[t] ?? 0) > 0),
+  sellStock: (state, c) =>
+    deciding(state) &&
+    (Object.values(c.holdings).some((n) => n > 0) || Object.values(c.shorts).some((n) => n > 0)),
   buyBusiness: (state, c) =>
     deciding(state) && BUSINESS_TYPES.some((b) => c.cash >= businessPrice(state, b)),
   sellBusiness: (state, c) => deciding(state) && c.businesses.length > 0,
@@ -207,6 +209,7 @@ function checkOrThrow(state: State, action: Action): string | null {
       return null;
 
     case "nudge":
+      if (!state.companies[action.stock]) return "Unknown stock";
       return nudgeOpen(state) ? null : "Stocks can only be nudged before the market";
     case "babyChoice":
       return state.pendingBabies.includes(action.playerId) ? null : "No secret to deal with";
@@ -259,6 +262,9 @@ function checkOrThrow(state: State, action: Action): string | null {
 
     case "buyStock": {
       const c = needCompany(state, action.companyId, "buyStock");
+      const target = state.companies[action.stock];
+      if (!target) return "Unknown stock";
+      if (target.id === c.id) return `${c.name} cannot trade its own stock`;
       return (
         wholeDollars(action.amount, "The amount") ??
         (action.amount > c.cash ? `${c.name} does not have that much cash` : null)
@@ -266,14 +272,16 @@ function checkOrThrow(state: State, action: Action): string | null {
     }
     case "sellStock": {
       const c = needCompany(state, action.companyId, "sellStock");
-      const shares = c.holdings[action.ticker] ?? 0;
-      if (shares <= 0) return `${c.name} owns no ${action.ticker}`;
+      const ticker = state.companies[action.stock]?.ticker ?? action.stock;
+      const held =
+        action.side === "long"
+          ? (c.holdings[action.stock] ?? 0) * price(state, action.stock)
+          : (c.shorts[action.stock] ?? 0);
+      if (held <= 0) return `${c.name} has no ${action.side} position in ${ticker}`;
       if (action.amount === "all") return null;
       return (
         wholeDollars(action.amount, "The amount") ??
-        (action.amount > Math.round(shares * price(state, action.ticker))
-          ? `${c.name} does not own that much ${action.ticker}`
-          : null)
+        (action.amount > Math.round(held) ? `${c.name} does not hold that much ${ticker}` : null)
       );
     }
     case "buyBusiness": {

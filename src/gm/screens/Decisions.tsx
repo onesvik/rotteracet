@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { businesses } from "../../content/businesses";
 import { offices, roundTypes, tiers } from "../../content/rounds";
-import { stocks } from "../../content/stocks";
 import { statusInfo } from "../../content/wheel";
 import {
   allCompanies,
@@ -16,12 +15,12 @@ import {
   members,
   OFFICES,
   offerable,
+  longValue,
   price,
   severance,
-  TICKERS,
   treatmentCost,
   type CompanyState,
-  type Ticker,
+  type Side,
 } from "../../engine";
 import { describeAction } from "../../ui/describe";
 import { money, stockPrice } from "../../ui/format";
@@ -158,11 +157,12 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
         ))}
       </p>
       <StockTable
-        cash={c.cash}
-        holdings={c.holdings}
-        onBuy={(ticker, amount) => dispatch({ type: "buyStock", companyId: c.id, ticker, amount })}
-        onSell={(ticker, amount) =>
-          dispatch({ type: "sellStock", companyId: c.id, ticker, amount })
+        company={c}
+        onBuy={(stock, side, amount) =>
+          dispatch({ type: "buyStock", companyId: c.id, stock, side, amount })
+        }
+        onSell={(stock, side, amount) =>
+          dispatch({ type: "sellStock", companyId: c.id, stock, side, amount })
         }
       />
       <div className="order-groups">
@@ -286,21 +286,23 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const SHARES = [0.1, 0.25, 0.5, 1];
 
 /**
- * One row per stock. A tap on a share buys or sells at once; with an exact amount typed
- * in, the buttons use that instead.
+ * A long and a short row per other company's stock. A tap on a share buys or sells at
+ * once; with an exact amount typed in, the buttons use that instead.
  */
 function StockTable({
-  cash,
-  holdings,
+  company,
   onBuy,
   onSell,
 }: {
-  cash: number;
-  holdings: Partial<Record<Ticker, number>>;
-  onBuy: (ticker: Ticker, amount: number) => boolean;
-  onSell: (ticker: Ticker, amount: number | "all") => boolean;
+  company: CompanyState;
+  onBuy: (stock: string, side: Side, amount: number) => boolean;
+  onSell: (stock: string, side: Side, amount: number | "all") => boolean;
 }) {
   const { state } = useGame();
+  const cash = company.cash;
+  const rows = allCompanies(state)
+    .filter((o) => o.id !== company.id)
+    .flatMap((o) => (["long", "short"] as const).map((side) => ({ stock: o, side })));
   const [exact, setExact] = useState(0);
   const run = (ok: boolean) => {
     if (ok) setExact(0);
@@ -328,15 +330,18 @@ function StockTable({
         </tr>
       </thead>
       <tbody>
-        {TICKERS.map((t) => {
-          const value = Math.round((holdings[t] ?? 0) * price(state, t));
-          const owns = (holdings[t] ?? 0) > 0;
+        {rows.map(({ stock, side }) => {
+          const t = stock.id;
+          const label = `${side === "long" ? "Long" : "Short"} ${stock.ticker}`;
+          const value =
+            side === "long" ? longValue(state, company, t) : Math.round(company.shorts[t] ?? 0);
+          const owns = value > 0;
           return (
-            <tr key={t}>
-              <td title={stocks[t].about}>
-                {stocks[t].emoji} <strong>{t}</strong>{" "}
+            <tr key={`${t}/${side}`}>
+              <td>
+                {side === "long" ? "📈" : "📉"} <strong>{label}</strong>{" "}
                 <small className="muted">
-                  {stocks[t].name} {stockPrice(price(state, t))}
+                  {stock.name} {stockPrice(price(state, t))}
                 </small>
               </td>
               <td>
@@ -345,7 +350,7 @@ function StockTable({
                     type="button"
                     disabled={exact > cash}
                     onClick={() => {
-                      run(onBuy(t, exact));
+                      run(onBuy(t, side, exact));
                     }}
                   >
                     Buy {money(exact)}
@@ -357,9 +362,9 @@ function StockTable({
                         key={share}
                         type="button"
                         disabled={part(share) <= 0}
-                        aria-label={`Buy ${money(part(share))} ${t}`}
+                        aria-label={`${label}: buy ${money(part(share))}`}
                         onClick={() => {
-                          run(onBuy(t, part(share)));
+                          run(onBuy(t, side, part(share)));
                         }}
                       >
                         {share === 1 ? "All" : `${share * 100}%`}
@@ -378,7 +383,7 @@ function StockTable({
                         type="button"
                         disabled={exact > value}
                         onClick={() => {
-                          run(onSell(t, exact));
+                          run(onSell(t, side, exact));
                         }}
                       >
                         Sell {money(exact)}
@@ -388,7 +393,7 @@ function StockTable({
                         type="button"
                         disabled={value < 2}
                         onClick={() => {
-                          run(onSell(t, Math.floor(value / 2)));
+                          run(onSell(t, side, Math.floor(value / 2)));
                         }}
                       >
                         Half
@@ -397,7 +402,7 @@ function StockTable({
                     <button
                       type="button"
                       onClick={() => {
-                        run(onSell(t, "all"));
+                        run(onSell(t, side, "all"));
                       }}
                     >
                       All

@@ -5,7 +5,7 @@ export { demoConfig, partyConfig } from "./demo";
 export { revenueFor } from "./economy";
 export { ordinal } from "./flow";
 export { act, apply, newGame, replay, replayValid, step, undo } from "./game";
-export { previewMarket } from "./market";
+export { planMoves, previewMarket } from "./market";
 export {
   activePlayers,
   allCompanies,
@@ -19,7 +19,11 @@ export {
   currentType,
   getCompany,
   getPlayer,
-  holdingsValue,
+  founderValue,
+  longValue,
+  positionsValue,
+  shortValue,
+  stockIds,
   isCeo,
   leaderboard,
   members,

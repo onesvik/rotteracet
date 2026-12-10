@@ -1,8 +1,8 @@
-import { stocks } from "../../content/stocks";
-import { previewMarket, TICKERS, type Nudge } from "../../engine";
+import { partLabels } from "../../content/news";
+import { PRICE_PARTS, previewMarket, stockIds, type Nudge } from "../../engine";
+import { Card, CompanyName } from "../widgets";
 import { signedPercent, stockPrice } from "../../ui/format";
 import { useGame } from "../context";
-import { Card } from "../widgets";
 
 const NUDGES: { value: Nudge | null; label: string }[] = [
   { value: null, label: "Auto" },
@@ -11,7 +11,10 @@ const NUDGES: { value: Nudge | null; label: string }[] = [
   { value: "flat", label: "➖ Flat" },
 ];
 
-/** The GM's secret view of this round's coming moves, with a nudge per stock. */
+/**
+ * The GM's secret view of this round's coming moves, with what is known so far (the
+ * activity part fills in once it is played), and a nudge per company's stock.
+ */
 export function MarketPreview() {
   const { state, available, dispatch } = useGame();
   const preview = previewMarket(state);
@@ -19,15 +22,22 @@ export function MarketPreview() {
     <Card title="📈 Coming market moves (only you see this)">
       <table className="table">
         <tbody>
-          {TICKERS.map((t) => {
-            const { from, to } = preview[t];
+          {stockIds(state).map((t) => {
+            const move = preview[t];
+            if (!move) return null;
+            const { from, to, parts } = move;
             const change = to / from - 1;
             const nudge = state.nudges[t] ?? null;
             return (
               <tr key={t}>
                 <td>
-                  {stocks[t].emoji} <strong>{t}</strong>{" "}
-                  <small className="muted">{stocks[t].name}</small>
+                  <CompanyName state={state} id={t} />
+                  <br />
+                  <small className="muted">
+                    {PRICE_PARTS.filter((p) => Math.abs(parts[p]) >= 0.005)
+                      .map((p) => `${partLabels[p]} ${signedPercent(parts[p])}`)
+                      .join(" · ") || "No moves yet"}
+                  </small>
                 </td>
                 <td className="num">{stockPrice(from)}</td>
                 <td className="num">→ {stockPrice(to)}</td>
@@ -40,7 +50,7 @@ export function MarketPreview() {
                           key={n.label}
                           type="button"
                           className={nudge === n.value ? "on" : ""}
-                          onClick={() => dispatch({ type: "nudge", ticker: t, nudge: n.value })}
+                          onClick={() => dispatch({ type: "nudge", stock: t, nudge: n.value })}
                         >
                           {n.label}
                         </button>
