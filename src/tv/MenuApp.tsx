@@ -163,7 +163,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 function Shared({ state }: { state: State }) {
   const { balance } = state;
   // After the decisions the new prices are already known here, but not yet on the TV.
-  const showPrices = SCREENS.findIndex((s) => s === state.screen) <= SCREENS.indexOf("decisions");
+  const showPrices = SCREENS.findIndex((s) => s === state.screen) < SCREENS.indexOf("market");
   return (
     <div className="menu-shared">
       <section>

@@ -9,6 +9,7 @@ import {
 } from "../../engine";
 import { useGame } from "../context";
 import { Card, PlayerName } from "../widgets";
+import { ActivityName } from "./Activity";
 import { MarketPreview } from "./MarketPreview";
 
 export function RoundStart({ live }: { live: boolean }) {
@@ -44,6 +45,7 @@ export function RoundStart({ live }: { live: boolean }) {
         )}
         <p className="muted">{roundTypes[type].about}</p>
       </Card>
+      {live && <ActivityName key={state.round} withMode />}
       <Card title="🗞️ Newspaper">
         {scandals.map((m, i) =>
           m.kind === "scandal" ? (

@@ -24,15 +24,37 @@ export function Activity({ live }: { live: boolean }) {
   );
 }
 
-function ActivityName() {
+/** The activity's name and type, set before it is played: announced on round start. */
+export function ActivityName({ withMode = false }: { withMode?: boolean }) {
   const { state, dispatch } = useGame();
-  const saved = currentRecord(state).activityName ?? "";
+  const record = currentRecord(state);
+  const saved = record.activityName ?? "";
   const [name, setName] = useState(saved);
   const save = () => {
     if (name.trim() !== saved) dispatch({ type: "setActivityName", name });
   };
   return (
-    <Card title="Activity">
+    <Card
+      title={withMode ? "Activity up next" : "Activity"}
+      actions={
+        withMode ? (
+          <div className="segmented">
+            {(["individual", "team"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={record.activityMode === m ? "on" : ""}
+                onClick={() => {
+                  if (m !== record.activityMode) dispatch({ type: "setActivityMode", mode: m });
+                }}
+              >
+                {activityModes[m].emoji} {activityModes[m].label}
+              </button>
+            ))}
+          </div>
+        ) : undefined
+      }
+    >
       <input
         placeholder="e.g. Beer pong"
         value={name}

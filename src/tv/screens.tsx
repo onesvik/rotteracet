@@ -57,6 +57,7 @@ export function RoundStartTv({ state }: { state: State }) {
         <h1>Round {state.round + 1}</h1>
         <h2>{roundTypes[type].label}</h2>
         <p>{roundTypes[type].about}</p>
+        <UpNext state={state} />
       </div>
       <article className="paper">
         <header>
@@ -79,6 +80,21 @@ export function RoundStartTv({ state }: { state: State }) {
         ))}
       </article>
     </div>
+  );
+}
+
+/** The activity announced on round start, so the companies can trade on it. */
+function UpNext({ state }: { state: State }) {
+  const record = currentRecord(state);
+  const mode = activityModes[record.activityMode];
+  return (
+    <p className="up-next">
+      <small>Up next after the decisions</small>
+      <strong>
+        {mode.emoji} {record.activityName ?? `${mode.label} activity`}
+      </strong>
+      <small>{mode.label}</small>
+    </p>
   );
 }
 
