@@ -9,6 +9,7 @@
   --tier-lightBlue: #5e98d9;
   --tier-grey: #8a95a6;
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -21,6 +22,23 @@
 .tv-root h2,
 .tv-root h3 {
   margin: 0.2em 0;
+}
+
+/* The TV sits in a Wall Street brokerage at night: the painting, softened and darkened so it
+   stays behind the game. */
+.tv-root.backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -1em;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 45%, #0c1a2699 30%, #07121bee 100%),
+    url("./backdrop.webp") center / cover no-repeat;
+  filter: blur(3px);
+}
+
+.tv-root.backdrop .tv-header {
+  background: #07121bcc;
 }
 
 /* The shared .small is in rem, which would not follow the window. */
@@ -93,7 +111,7 @@
 }
 
 .badge.cSuite {
-  background: #6d5bd0;
+  background: #a8322d;
 }
 
 .badge.free {
@@ -689,7 +707,7 @@
   z-index: 5;
   display: grid;
   place-content: center;
-  background: #0b0a10ee;
+  background: #07121bee;
   animation: fade 0.3s ease-out;
 }
 
@@ -701,8 +719,8 @@
   padding: 1.2em 2em 1.4em;
   border: 3px solid var(--accent);
   border-radius: 1.2em;
-  background: linear-gradient(180deg, #3a1d4f, #1c1028);
-  box-shadow: 0 0 3em #ffcc3340;
+  background: linear-gradient(180deg, #5a1f1c, #2a1210);
+  box-shadow: 0 0 3em #d9b45a40;
 }
 
 .machine-head {
@@ -947,7 +965,7 @@
   align-items: center;
   justify-content: center;
   padding: 2em;
-  background: #0b0a10e6;
+  background: #07121be6;
   animation: fade 0.3s ease-out;
 }
 
@@ -1058,7 +1076,7 @@
   justify-content: center;
   height: 92px;
   border-bottom: 4px solid var(--tier);
-  background: linear-gradient(180deg, #1c1b24 30%, color-mix(in srgb, var(--tier) 45%, #1c1b24));
+  background: linear-gradient(180deg, #142433 30%, color-mix(in srgb, var(--tier) 45%, #142433));
   font-size: 15px;
 }
 
@@ -1243,7 +1261,7 @@
 @keyframes jackpot {
   0%,
   100% {
-    box-shadow: 0 0 3em #ffcc3340;
+    box-shadow: 0 0 3em #d9b45a40;
   }
   50% {
     box-shadow: 0 0 6em var(--tier-gold);
@@ -1322,7 +1340,7 @@
 
 /* The phone is the whole show: nothing from the screen behind shows through. */
 .overlay:has(> .doomscroll) {
-  background: radial-gradient(circle at 30% 50%, #2a1840, #0b0a10 60%);
+  background: radial-gradient(circle at 30% 50%, #1d3347, #07121b 60%);
 }
 
 .doomscroll {
@@ -1346,7 +1364,7 @@
   box-shadow:
     0 0 0 0.12em #3b3a46,
     0 0 0 0.3em #17161d,
-    0 0 4em #c77dff55;
+    0 0 4em #d9b45a44;
   animation: pop 0.4s ease-out;
 }
 

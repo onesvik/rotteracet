@@ -1,9 +1,9 @@
 :root {
-  --bg: #14121a;
-  --surface: #1f1c28;
-  --text: #f3f0fa;
-  --muted: #a39cb8;
-  --accent: #ffcc33;
+  --bg: #0c1a26;
+  --surface: #172b3b;
+  --text: #efe6cc;
+  --muted: #a3ab9f;
+  --accent: #d9b45a;
   color-scheme: dark;
   font-family: system-ui, sans-serif;
 }
@@ -82,10 +82,10 @@ a {
 
 /* Controls shared by every window. */
 :root {
-  --line: #34304a;
-  --good: #5ad07a;
-  --bad: #ff6b6b;
-  --warn: #ffb547;
+  --line: #2b4052;
+  --good: #7fbf7a;
+  --bad: #e8615a;
+  --warn: #e8a54a;
   --radius: 8px;
 }
 
@@ -123,7 +123,7 @@ button:disabled {
 
 button.on {
   border-color: var(--accent);
-  background: #3a3220;
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
 }
 
 button.primary {
