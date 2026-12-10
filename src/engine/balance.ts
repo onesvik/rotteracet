@@ -1,11 +1,10 @@
 import type {
-  ArcId,
   BusinessType,
+  PriceEvent,
   Office,
   RoundType,
   SlotId,
   StatusId,
-  Ticker,
   Tier,
   WheelId,
 } from "./types";
@@ -17,7 +16,13 @@ import type {
 export interface Balance {
   roundTypes: Record<
     RoundType,
-    { market: number; revenue: number; points: number; bonusPool: number }
+    {
+      /** Push on every stock this round (0.06 = +6%). */
+      market: number;
+      revenue: number;
+      points: number;
+      bonusPool: number;
+    }
   >;
   company: {
     /** Revenue per round by tier, before the placing factor. */
@@ -52,19 +57,31 @@ export interface Balance {
     viral: number;
   };
   stocks: {
-    price: Record<Ticker, number>;
-    volatility: Record<Ticker, number>;
-    /** Multiplier keyframes over game progress (0–1). */
-    arcs: Record<ArcId, [number, number][]>;
+    /** Every company's stock price at the start. */
+    startPrice: number;
+    /** Shares each company holds in itself from the start; locked, counted in its value. */
+    founderShares: number;
     /** Brokerage: share of every buy and sell that goes to the broker. */
     fee: number;
+    /** The largest move in one round, either way (0.3 = ±30%). */
+    cap: number;
+    /** Activity: winner gets +place, last place −place, the rest in between. */
+    place: number;
+    /** Activity: × how many places the result beat the rank by price, over the entrants. */
+    surprise: number;
+    /** Statuses: a whole company of this status moves the price this much, per level. */
+    statuses: Partial<Record<StatusId, number>>;
+    events: Record<PriceEvent, number>;
+    /** Seeded noise each round, ± this. */
+    noise: number;
+    /** A GM boom or crash moves the price this much on top. */
     nudge: number;
+    /** A holder's position losing this much spins one or two members on the failure wheel. */
     crashSpin: number;
-    /** A rise this big (0.6 = +60%) spins the success wheel for one member. */
+    /** A holder's position gaining this much spins one member on the success wheel. */
     boomSpin: number;
-    rumourAccuracy: number;
-    rumoursMin: number;
-    rumoursMax: number;
+    /** The company's own price falling this much spins its CEO. */
+    ownCrashSpin: number;
   };
   businesses: Record<
     BusinessType,
@@ -89,7 +106,7 @@ export interface Balance {
   statuses: {
     /** Cost per round at the startup tier, × status level. */
     costs: Partial<Record<StatusId, number>>;
-    /** DOGK a crypto bro makes the company buy every round, × level. */
+    /** A crypto bro puts this much into another company's stock every round, × level. */
     crypto: number;
     /** Share of the company's revenue a doomscroller loses every round, × level. */
     doomscroll: number;
@@ -124,17 +141,17 @@ export interface Balance {
 
 export const defaultBalance: Balance = {
   roundTypes: {
-    standard: { market: 1, revenue: 1, points: 1, bonusPool: 0 },
-    boardMeeting: { market: 1, revenue: 1, points: 1, bonusPool: 1 },
-    transferWindow: { market: 1, revenue: 1, points: 1, bonusPool: 0 },
-    recession: { market: 0.85, revenue: 0.8, points: 1, bonusPool: 0 },
-    bullMarket: { market: 1.1, revenue: 1.1, points: 1, bonusPool: 0 },
-    final: { market: 1, revenue: 2, points: 2, bonusPool: 0 },
+    standard: { market: 0, revenue: 1, points: 1, bonusPool: 0 },
+    boardMeeting: { market: 0, revenue: 1, points: 1, bonusPool: 1 },
+    transferWindow: { market: 0, revenue: 1, points: 1, bonusPool: 0 },
+    recession: { market: -0.06, revenue: 0.8, points: 1, bonusPool: 0 },
+    bullMarket: { market: 0.06, revenue: 1.1, points: 1, bonusPool: 0 },
+    final: { market: 0, revenue: 2, points: 2, bonusPool: 0 },
   },
   company: {
     baseRevenue: { startup: 70_000, scaleup: 85_000, corporation: 100_000, unicorn: 115_000 },
-    revenueSpread: 0.35,
-    tierValue: { startup: 0, scaleup: 250_000, corporation: 500_000, unicorn: 900_000 },
+    revenueSpread: 0.15,
+    tierValue: { startup: 0, scaleup: 400_000, corporation: 650_000, unicorn: 1_050_000 },
     tierScale: { startup: 1, scaleup: 1.5, corporation: 2, unicorn: 3 },
     maxSizeGap: 2,
     minSize: 2,
@@ -157,45 +174,38 @@ export const defaultBalance: Balance = {
     viral: 3,
   },
   stocks: {
-    price: { BRNG: 100, LAKS: 60, OILY: 80, GPTX: 40, GOOS: 20, DOGK: 5 },
-    volatility: { BRNG: 0.05, LAKS: 0.125, OILY: 0.125, GPTX: 0.275, GOOS: 0.44, DOGK: 0.5 },
-    arcs: {
-      steadyClimb: [
-        [0, 1],
-        [1, 1.25],
-      ],
-      slowDecline: [
-        [0, 1],
-        [1, 0.5],
-      ],
-      pumpAndDump: [
-        [0, 1],
-        [0.5, 2.5],
-        [0.65, 0.55],
-        [1, 0.35],
-      ],
-      crashAndComeback: [
-        [0, 1],
-        [0.3, 0.4],
-        [1, 1.1],
-      ],
-      lateMoon: [
-        [0, 1],
-        [0.7, 0.75],
-        [1, 2],
-      ],
-      sideways: [
-        [0, 1],
-        [1, 0.95],
-      ],
-    },
+    startPrice: 100,
+    founderShares: 1500,
     fee: 0.03,
-    nudge: 0.45,
-    crashSpin: 0.4,
-    boomSpin: 0.6,
-    rumourAccuracy: 0.8,
-    rumoursMin: 1,
-    rumoursMax: 3,
+    cap: 0.4,
+    place: 0.05,
+    surprise: 0.5,
+    statuses: {
+      alcoholic: -0.16,
+      gambler: -0.1,
+      sugarBaby: -0.08,
+      cryptoBro: -0.06,
+      burnout: -0.12,
+      doomscroller: -0.08,
+      parent: -0.04,
+      gym: 0.12,
+    },
+    events: {
+      tower: 0.04,
+      office: 0.02,
+      bankrupt: -0.06,
+      coup: -0.05,
+      fired: 0.03,
+      scandal: -0.1,
+      parent: -0.03,
+      viral: 0.06,
+      lottery: 0.04,
+    },
+    noise: 0.03,
+    nudge: 0.2,
+    crashSpin: 0.35,
+    boomSpin: 0.3,
+    ownCrashSpin: 0.4,
   },
   businesses: {
     kebab: { price: 30_000, incomeChance: 0.6, income: 6_000, failChance: 0.05 },
@@ -262,7 +272,7 @@ export const defaultBalance: Balance = {
   },
   taxes: {
     corporate: 0.22,
-    wealthThreshold: 1_000_000,
+    wealthThreshold: 1_150_000,
     wealthRate: 0.01,
   },
 };

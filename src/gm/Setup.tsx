@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
 import { activityModes, roundPresets, roundTypes } from "../content/rounds";
-import { arcLabels, stocks } from "../content/stocks";
-import {
-  ARCS,
-  ROUND_TYPES,
-  TICKERS,
-  type ActivityMode,
-  type ArcId,
-  type RoundType,
-} from "../engine";
+import { ROUND_TYPES, type ActivityMode, type RoundType } from "../engine";
 import { party } from "../party";
 import { newId, saves, type Profile } from "../storage";
 import { Avatar } from "../ui/Avatar";
@@ -349,35 +341,6 @@ export function Setup({
         >
           ➕ Add a round
         </button>
-      </Card>
-
-      <Card>
-        <details>
-          <summary>📈 Stock arcs (random unless you pick; players never see them)</summary>
-          <div className="form">
-            {TICKERS.map((t) => (
-              <label key={t}>
-                {stocks[t].emoji} {t}
-                <select
-                  value={draft.arcs[t] ?? ""}
-                  onChange={(e) => {
-                    const arcs = { ...draft.arcs };
-                    if (e.target.value) arcs[t] = e.target.value as ArcId;
-                    else delete arcs[t];
-                    setDraft({ ...draft, arcs });
-                  }}
-                >
-                  <option value="">Random</option>
-                  {ARCS.map((a) => (
-                    <option key={a} value={a}>
-                      {arcLabels[a]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        </details>
       </Card>
 
       <footer className="row wrap">

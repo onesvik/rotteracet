@@ -9,13 +9,14 @@ export function describeAction(action: Action, state: State): string {
   const name = (id: string) => state.players[id]?.name ?? id;
   const names = (ids: string[]) => ids.map(name).join(", ");
   const company = (id: string) => state.companies[id]?.name ?? id;
+  const ticker = (id: string) => `$${state.companies[id]?.ticker ?? id}`;
   switch (action.type) {
     case "advance":
       return "Next screen";
     case "endGame":
       return "End the game";
     case "nudge":
-      return `Nudge ${action.ticker}: ${action.nudge ?? "none"}`;
+      return `Nudge ${ticker(action.stock)}: ${action.nudge ?? "none"}`;
     case "babyChoice":
       return `${name(action.playerId)}: ${action.choice === "hush" ? "hush money" : "raise the child"}`;
     case "setActivityName":
@@ -31,9 +32,9 @@ export function describeAction(action: Action, state: State): string {
     case "spin":
       return "Spin";
     case "buyStock":
-      return `${company(action.companyId)} buys ${money(action.amount)} ${action.ticker}`;
+      return `${company(action.companyId)} goes ${action.side} ${ticker(action.stock)} for ${money(action.amount)}`;
     case "sellStock":
-      return `${company(action.companyId)} sells ${action.amount === "all" ? "all" : money(action.amount)} ${action.ticker}`;
+      return `${company(action.companyId)} closes ${action.amount === "all" ? "all" : money(action.amount)} of its ${action.side} ${ticker(action.stock)}`;
     case "buyBusiness":
       return `${company(action.companyId)} buys a ${businesses[action.business].noun}`;
     case "sellBusiness":

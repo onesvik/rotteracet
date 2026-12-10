@@ -184,7 +184,9 @@ export function triggerText(
     case "failedCoup":
       return `Failed coup against ${nameOf(trigger.ceo)}`;
     case "stockCrash":
-      return `${trigger.ticker} crashed`;
+      return trigger.own
+        ? `${companyName(trigger.stock)}'s own stock crashed`
+        : `${companyName(trigger.stock)} stock crashed`;
     case "bankrupt":
       return `The ${businesses[trigger.business].noun} went bankrupt`;
     case "broke":
@@ -194,7 +196,7 @@ export function triggerText(
     case "tookOver":
       return `Took over ${companyName(trigger.companyId)}`;
     case "stockBoom":
-      return `${trigger.ticker} went up ${Math.round(trigger.rise * 100)}%`;
+      return `${companyName(trigger.stock)} stock went up ${Math.round(trigger.rise * 100)}%`;
     case "tierUp":
       return `${companyName(trigger.companyId)} became a ${tiers[trigger.tier].label.toLowerCase()}`;
     case "gm":

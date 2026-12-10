@@ -1,20 +1,17 @@
 import { useState, type ReactNode } from "react";
 import { businesses } from "../content/businesses";
 import { avatars, roundTypes } from "../content/rounds";
-import { stocks } from "../content/stocks";
 import { slots, statusInfo } from "../content/wheel";
 import {
   allCompanies,
   ROUND_TYPES,
   SLOTS,
   STATUSES,
-  TICKERS,
   WHEELS,
   type Nudge,
   type RoundType,
   type SlotId,
   type StatusId,
-  type Ticker,
   type WheelId,
 } from "../engine";
 import { useGame } from "./context";
@@ -336,21 +333,21 @@ function MovePlayer() {
 
 function Nudge() {
   const { state, available, dispatch } = useGame();
-  const [ticker, setTicker] = useState<Ticker>("GOOS");
+  const [stock, setStock] = useState(state.companyOrder[0] ?? "");
   if (!available.nudgeOpen)
     return <p className="muted small">Too late: this round's market has run.</p>;
-  const current = state.nudges[ticker] ?? null;
+  const current = state.nudges[stock] ?? null;
   return (
     <>
       <select
-        value={ticker}
+        value={stock}
         onChange={(e) => {
-          setTicker(e.target.value as Ticker);
+          setStock(e.target.value);
         }}
       >
-        {TICKERS.map((t) => (
-          <option key={t} value={t}>
-            {stocks[t].emoji} {t} {stocks[t].name}
+        {allCompanies(state).map((c) => (
+          <option key={c.id} value={c.id}>
+            ${c.ticker} {c.name}
           </option>
         ))}
       </select>
@@ -360,7 +357,7 @@ function Nudge() {
             key={n ?? "auto"}
             type="button"
             className={current === n ? "on" : ""}
-            onClick={() => dispatch({ type: "nudge", ticker, nudge: n })}
+            onClick={() => dispatch({ type: "nudge", stock, nudge: n })}
           >
             {n ?? "auto"}
           </button>

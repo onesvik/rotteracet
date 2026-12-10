@@ -1,6 +1,6 @@
 import { businesses } from "../content/businesses";
 import { activityModes, offices, pointSources, roundTypes, tiers } from "../content/rounds";
-import { stocks } from "../content/stocks";
+import { partLabels } from "../content/news";
 import {
   allCompanies,
   availableActions,
@@ -15,7 +15,8 @@ import {
   mvpRace,
   OFFICES,
   price,
-  TICKERS,
+  PRICE_PARTS,
+  stockIds,
   type BusinessType,
   type CompanyActionKind,
   type Game,
@@ -24,6 +25,7 @@ import {
 import { Avatar } from "../ui/Avatar";
 import { describeAction } from "../ui/describe";
 import { money, signedMoney, signedPercent, stockPrice } from "../ui/format";
+import { headlines } from "../ui/news";
 import { orderedBy, ordersIn } from "../ui/orders";
 import { Chart } from "./Chart";
 import { CompanyCard } from "./PlayerCard";
@@ -32,7 +34,7 @@ import { CompanyName } from "../ui/CompanyName";
 
 /** How many reveal steps a screen has; the TV shows them one by one. */
 export function revealSteps(state: State, recap: RecapModel | null): number {
-  if (state.screen === "market") return TICKERS.length + marketBusinessTypes(state).length;
+  if (state.screen === "market") return stockIds(state).length + marketBusinessTypes(state).length;
   if (state.screen === "recap" && recap) return recap.beats.length + 1;
   return 0;
 }
@@ -48,7 +50,6 @@ const companyName = (state: State, id: string) => state.companies[id]?.name ?? i
 
 export function RoundStartTv({ state }: { state: State }) {
   const type = currentType(state);
-  const record = currentRecord(state);
   const scandals = state.moments.filter((m) => m.kind === "scandal" && m.round === state.round);
   return (
     <div className="tv-split">
@@ -73,11 +74,21 @@ export function RoundStartTv({ state }: { state: State }) {
             </h3>
           ) : null,
         )}
-        {record.rumours.map((r) => (
-          <p key={r.ticker} className="rumour">
-            <span>{stocks[r.ticker].emoji}</span> {r.text}
+        {headlines(state, state.round - 1).map((h) => (
+          <p key={h.companyId} className="rumour">
+            <strong>
+              ${h.ticker}{" "}
+              <span className={h.change >= 0 ? "up" : "down"}>{signedPercent(h.change)}</span>
+            </strong>
+            : {h.why}
           </p>
         ))}
+        {state.round === 0 && (
+          <p className="rumour">
+            Every company at the table is now on the stock market. Go long on the companies you
+            believe in, short the ones you do not.
+          </p>
+        )}
       </article>
     </div>
   );
@@ -242,6 +253,7 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const orders = ordersIn(game, state.round);
   const latest = orders[orders.length - 1];
   const by = latest ? orderedBy(latest, state) : null;
+  const news = headlines(state, state.round - 1);
   const shared = SHARED_ACTIONS.filter((k) =>
     Object.values(available.companies).some((kinds) => kinds.includes(k)),
   );
@@ -260,17 +272,21 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
         )}
       </p>
       <div className="ticker">
-        {TICKERS.map((t) => {
-          const history = state.prices[t];
+        {stockIds(state).map((t) => {
+          const history = state.prices[t] ?? [];
           const now = price(state, t);
           const before = history[history.length - 2] ?? now;
+          const why = news.find((h) => h.companyId === t)?.why;
           return (
             <div key={t}>
-              {stocks[t].emoji} <strong>{t}</strong> {stockPrice(now)}{" "}
+              <strong>${state.companies[t]?.ticker}</strong> {stockPrice(now)}{" "}
               <small className={now >= before ? "good" : "bad"}>
                 {signedPercent(now / before - 1)}
               </small>
-              <div className="stock-about">{stocks[t].about}</div>
+              <div className="stock-about">
+                {companyName(state, t)}
+                {why ? `: ${why}` : ""}
+              </div>
             </div>
           );
         })}
@@ -379,25 +395,37 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
   return (
     <div className="market">
       <div className="panels">
-        {TICKERS.map((t, i) => {
+        {stockIds(state).map((t, i) => {
           const move = record.moves?.[t];
           if (!move) return null;
           const shown = i < revealed;
           const change = move.to / move.from - 1;
           const holders = Object.entries(record.holderDeltas[t] ?? {});
+          const why = headlines(state, state.round).find((h) => h.companyId === t)?.why;
           return (
             <div key={t} className={`panel ${shown ? "shown" : "hidden"}`}>
               <header>
                 <span>
-                  {stocks[t].emoji} <strong>{t}</strong> <small>{stocks[t].name}</small>
+                  <strong>${state.companies[t]?.ticker}</strong>{" "}
+                  <small>{companyName(state, t)}</small>
                 </span>
                 <span className={`result change ${change >= 0 ? "good" : "bad"}`}>
                   {signedPercent(change)}
                 </span>
               </header>
-              <div className="stock-about">{stocks[t].about}</div>
               <div className="result">
-                <Chart prices={state.prices[t]} />
+                {why && <div className="why">{why}</div>}
+                <ul className="parts">
+                  {PRICE_PARTS.filter((p) => Math.abs(move.parts[p]) >= 0.005).map((p) => (
+                    <li key={p}>
+                      {partLabels[p]}{" "}
+                      <span className={move.parts[p] >= 0 ? "good" : "bad"}>
+                        {signedPercent(move.parts[p])}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Chart prices={state.prices[t] ?? []} />
                 <div className="muted small">
                   {stockPrice(move.from)} → {stockPrice(move.to)}
                 </div>
@@ -415,7 +443,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
           );
         })}
         {types.map((type, i) => {
-          const shown = TICKERS.length + i < revealed;
+          const shown = stockIds(state).length + i < revealed;
           const outcomes = record.businessOutcomes.filter((o) => o.type === type);
           return (
             <div key={type} className={`panel ${shown ? "shown" : "hidden"}`}>

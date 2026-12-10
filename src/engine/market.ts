@@ -1,113 +1,221 @@
 import { businesses as businessContent } from "../content/businesses";
-import { stocks as stockContent } from "../content/stocks";
-import { interpolate } from "./interpolate";
-import { addCash, allCompanies, businessValue, currentRecord, currentType, price } from "./queries";
+import {
+  activePlayers,
+  addCash,
+  allCompanies,
+  businessValue,
+  companyOf,
+  currentRecord,
+  currentType,
+  members,
+  price,
+} from "./queries";
 import { rng } from "./rng";
-import type { Rumour, State, Ticker } from "./types";
-import { TICKERS } from "./types";
+import type { PricePart, PriceReason, RoundRecord, State, StockMove } from "./types";
+import { PRICE_PARTS, STATUSES } from "./types";
 import { pickMembers } from "./wheel";
 
 function cents(value: number): number {
   return Math.max(0.01, Math.round(value * 100) / 100);
 }
 
-/**
- * The price a stock lands on this round before any GM nudge: the arc's value at this
- * point of the game, plus seeded noise within the stock's volatility, plus the round
- * type's push on the whole market.
- */
-export function plannedPrice(state: State, ticker: Ticker): number {
-  const { stocks, roundTypes } = state.balance;
-  const progress = (state.round + 1) / state.roundTypes.length;
-  const arc = interpolate(stocks.arcs[state.arcs[ticker]], progress);
-  const r = rng(state.seed, "stock", state.round, ticker);
-  const noise = (r.next() + r.next() - 1) * stocks.volatility[ticker];
-  const push = roundTypes[currentType(state)].market;
-  return cents(stocks.price[ticker] * arc * (1 + noise) * push);
+/** Places run from 1; ties share a place. Higher value is a better (lower) place. */
+function rankBy(values: Map<string, number>): Map<string, number> {
+  const sorted = [...values.values()].sort((a, b) => b - a);
+  return new Map([...values].map(([id, v]) => [id, sorted.indexOf(v) + 1]));
 }
 
-/** The price this round's market will show, nudge included. */
-export function nextPrice(state: State, ticker: Ticker): number {
-  const from = price(state, ticker);
-  switch (state.nudges[ticker]) {
-    case "boom":
-      return cents(from * (1 + state.balance.stocks.nudge));
-    case "crash":
-      return cents(from * (1 - state.balance.stocks.nudge));
-    case "flat":
-      return from;
-    case undefined:
-      return plannedPrice(state, ticker);
+/**
+ * The activity's push: a small fixed reward for the place, plus surprise. The market
+ * expects the companies to finish in the order of their price before the activity, so a
+ * last-ranked company that wins jumps far more than a favourite that wins.
+ */
+function activityReasons(state: State, record: RoundRecord): Map<string, PriceReason> {
+  const { place, surprise } = state.balance.stocks;
+  const placed = Object.entries(record.companyPlaces);
+  const reasons = new Map<string, PriceReason>();
+  if (placed.length < 2) return reasons;
+  const expected = rankBy(new Map(placed.map(([id]) => [id, price(state, id)])));
+  const n = placed.length;
+  for (const [id, actual] of placed) {
+    const exp = expected.get(id) ?? actual;
+    const score = (n - actual) / (n - 1);
+    const amount = place * (2 * score - 1) + (surprise * (exp - actual)) / (n - 1);
+    reasons.set(id, { part: "activity", place: actual, expected: exp, entrants: n, amount });
   }
+  return reasons;
 }
 
-/** For the GM: every stock's coming move this round. */
-export function previewMarket(state: State): Record<Ticker, { from: number; to: number }> {
-  return Object.fromEntries(
-    TICKERS.map((t) => [t, { from: price(state, t), to: nextPrice(state, t) }]),
-  ) as Record<Ticker, { from: number; to: number }>;
+/** Each member's statuses, per level, divided by the company's size. */
+function statusReasons(state: State, companyId: string): PriceReason[] {
+  const weights = state.balance.stocks.statuses;
+  const staff = members(state, companyId);
+  if (staff.length === 0) return [];
+  const reasons: PriceReason[] = [];
+  for (const status of STATUSES) {
+    const weight = weights[status] ?? 0;
+    const levels = staff.reduce((sum, p) => sum + (p.statuses[status]?.level ?? 0), 0);
+    const count = staff.filter((p) => p.statuses[status]).length;
+    if (weight === 0 || levels === 0) continue;
+    reasons.push({ part: "statuses", status, count, amount: (weight * levels) / staff.length });
+  }
+  return reasons;
+}
+
+/** What the company did, or what happened to it, this round. */
+function eventReasons(state: State, companyId: string): PriceReason[] {
+  const { events } = state.balance.stocks;
+  const reasons: PriceReason[] = [];
+  const add = (event: keyof typeof events, playerId: string | null) => {
+    reasons.push({ part: "events", event, playerId, amount: events[event] });
+  };
+  const playerCompany = (id: string) => companyOf(state, id)?.id ?? null;
+  for (const m of state.moments) {
+    if (m.round !== state.round) continue;
+    switch (m.kind) {
+      case "officeMove":
+        if (m.companyId === companyId && m.to !== "garage" && m.to !== m.from) {
+          add(m.to === "tower" ? "tower" : "office", null);
+        }
+        break;
+      case "bankrupt":
+        if (m.companyId === companyId) add("bankrupt", m.playerId);
+        break;
+      case "coup":
+        if (m.companyId === companyId && m.passed) add("coup", m.challengerId);
+        break;
+      case "fired":
+        if (m.companyId === companyId && currentType(state) === "recession") {
+          add("fired", m.playerId);
+        }
+        break;
+      case "scandal":
+        if (m.companyId === companyId) add("scandal", m.playerId);
+        break;
+      case "parent":
+        if (playerCompany(m.playerId) === companyId) add("parent", m.playerId);
+        break;
+      case "spin":
+        if (playerCompany(m.playerId) !== companyId || m.immune) break;
+        if (m.slot === "viral") add("viral", m.playerId);
+        if (m.slot === "lottery") add("lottery", m.playerId);
+        break;
+      default:
+        break;
+    }
+  }
+  return reasons;
 }
 
 /**
- * The newspaper's rumours: hints about this round's planned moves, right most of the time.
- * The paper writes about the stocks that are about to move the most, so reading it pays.
+ * Every company's coming move with the information known now. Before the activity is
+ * played its part is zero, so the GM's preview fills in as the round goes.
  */
-export function writeRumours(state: State): Rumour[] {
-  const { rumoursMin, rumoursMax, rumourAccuracy } = state.balance.stocks;
-  const r = rng(state.seed, "rumours", state.round);
-  const count = r.int(rumoursMin, rumoursMax);
-  const move = (t: Ticker) => Math.abs(plannedPrice(state, t) / price(state, t) - 1);
-  const movers = [...TICKERS].sort((a, b) => move(b) - move(a)).slice(0, count);
-  return r.shuffle(movers).map((ticker) => {
-    const up = plannedPrice(state, ticker) >= price(state, ticker);
-    const truthful = r.chance(rumourAccuracy);
-    const direction = up === truthful ? "up" : "down";
-    return { ticker, direction, text: r.pick(stockContent[ticker].rumours[direction]) };
-  });
+export function planMoves(state: State): Record<string, StockMove> {
+  const record = currentRecord(state);
+  const { stocks, roundTypes } = state.balance;
+  const activity = activityReasons(state, record);
+  const moves: Record<string, StockMove> = {};
+  for (const company of allCompanies(state)) {
+    const from = price(state, company.id);
+    const r = rng(state.seed, "stock", state.round, company.id);
+    const noise = (r.next() + r.next() - 1) * stocks.noise;
+    const reasons: PriceReason[] = [
+      ...(activity.has(company.id) ? [activity.get(company.id) as PriceReason] : []),
+      ...statusReasons(state, company.id),
+      ...eventReasons(state, company.id),
+      { part: "market", amount: roundTypes[currentType(state)].market + noise },
+    ];
+    const parts = Object.fromEntries(PRICE_PARTS.map((p) => [p, 0])) as Record<PricePart, number>;
+    for (const reason of reasons) parts[reason.part] += reason.amount;
+    const nudge = state.nudges[company.id];
+    if (nudge) {
+      const sum = PRICE_PARTS.reduce((s, p) => s + parts[p], 0);
+      const amount = nudge === "boom" ? stocks.nudge : nudge === "crash" ? -stocks.nudge : -sum;
+      reasons.push({ part: "gm", nudge, amount });
+      parts.gm += amount;
+    }
+    const total = PRICE_PARTS.reduce((s, p) => s + parts[p], 0);
+    const capped = Math.max(-stocks.cap, Math.min(stocks.cap, total));
+    moves[company.id] = { from, to: cents(from * (1 + capped)), parts, reasons };
+  }
+  return moves;
 }
 
-/** Market screen: move every price, then roll every side business. */
-export function resolveMarket(state: State): void {
-  const record = currentRecord(state);
-  record.moves = {};
-  // Each company's biggest crash and biggest rise this round; one spin each.
-  const crashes = new Map<string, { ticker: Ticker; drop: number }>();
-  const booms = new Map<string, { ticker: Ticker; rise: number }>();
-  for (const ticker of TICKERS) {
-    const from = price(state, ticker);
-    const to = nextPrice(state, ticker);
-    state.prices[ticker].push(to);
-    record.moves[ticker] = { from, to };
+/** For the GM: every stock's coming move this round, with what is known so far. */
+export function previewMarket(state: State): Record<string, StockMove> {
+  return planMoves(state);
+}
 
+/** Market screen: roll every side business, then move every price. */
+export function resolveMarket(state: State): void {
+  rollBusinesses(state);
+  movePrices(state);
+}
+
+function movePrices(state: State): void {
+  const record = currentRecord(state);
+  const { stocks } = state.balance;
+  const moves = planMoves(state);
+  record.moves = moves;
+  // Each holder's biggest loss and biggest gain this round; one spin each.
+  const crashes = new Map<string, { stock: string; drop: number }>();
+  const booms = new Map<string, { stock: string; rise: number }>();
+  for (const [stock, move] of Object.entries(moves)) {
+    (state.prices[stock] ??= [move.from]).push(move.to);
+    const change = move.to / move.from - 1;
     const deltas: Record<string, number> = {};
-    const change = to / from - 1;
     for (const company of allCompanies(state)) {
-      const shares = company.holdings[ticker] ?? 0;
-      if (shares <= 0) continue;
-      deltas[company.id] = Math.round(shares * (to - from));
-      if (change <= -state.balance.stocks.crashSpin) {
+      const shares = company.holdings[stock] ?? 0;
+      const short = company.shorts[stock] ?? 0;
+      if (shares <= 0 && short <= 0) continue;
+      let delta = 0;
+      if (shares > 0) delta += shares * (move.to - move.from);
+      if (short > 0) {
+        company.shorts[stock] = short * (1 - change);
+        delta -= short * change;
+      }
+      deltas[company.id] = Math.round(delta);
+      const before = shares * move.from + short;
+      const swing = before > 0 ? delta / before : 0;
+      if (swing <= -stocks.crashSpin) {
         const worst = crashes.get(company.id);
-        if (!worst || -change > worst.drop) crashes.set(company.id, { ticker, drop: -change });
-      } else if (change >= state.balance.stocks.boomSpin) {
+        if (!worst || -swing > worst.drop) crashes.set(company.id, { stock, drop: -swing });
+      } else if (swing >= stocks.boomSpin) {
         const best = booms.get(company.id);
-        if (!best || change > best.rise) booms.set(company.id, { ticker, rise: change });
+        if (!best || swing > best.rise) booms.set(company.id, { stock, rise: swing });
       }
     }
-    record.holderDeltas[ticker] = deltas;
+    record.holderDeltas[stock] = deltas;
   }
   // One or two members lose their head over a crash; one member spins for a boom.
   for (const [companyId, crash] of crashes) {
-    for (const playerId of pickMembers(state, companyId, `crash/${crash.ticker}`, 1, 2)) {
+    for (const playerId of pickMembers(state, companyId, `crash/${crash.stock}`, 1, 2)) {
       state.pendingSpins.push({ playerId, trigger: { kind: "stockCrash", ...crash } });
     }
   }
   for (const [companyId, boom] of booms) {
-    for (const playerId of pickMembers(state, companyId, `boom/${boom.ticker}`, 1, 1)) {
+    for (const playerId of pickMembers(state, companyId, `boom/${boom.stock}`, 1, 1)) {
       state.pendingSpins.push({ playerId, trigger: { kind: "stockBoom", ...boom } });
     }
   }
+  // A company whose own stock crashes: its CEO spins.
+  for (const company of allCompanies(state)) {
+    const move = moves[company.id];
+    if (!move || company.ceoId === null) continue;
+    const drop = 1 - move.to / move.from;
+    if (drop >= stocks.ownCrashSpin && activePlayers(state).some((p) => p.id === company.ceoId)) {
+      state.pendingSpins.push({
+        playerId: company.ceoId,
+        trigger: { kind: "stockCrash", stock: company.id, drop, own: true },
+      });
+    }
+  }
   state.nudges = {};
+}
 
+function rollBusinesses(state: State): void {
+  const record = currentRecord(state);
   for (const company of allCompanies(state)) {
     for (const business of [...company.businesses]) {
       const odds = state.balance.businesses[business.type];

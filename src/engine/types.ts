@@ -30,18 +30,43 @@ export type Tier = (typeof TIERS)[number];
 /** Team: the GM places companies. Individual: the GM places every player. */
 export type ActivityMode = "team" | "individual";
 
-export const TICKERS = ["BRNG", "LAKS", "OILY", "GPTX", "GOOS", "DOGK"] as const;
-export type Ticker = (typeof TICKERS)[number];
-export const ARCS = [
-  "steadyClimb",
-  "slowDecline",
-  "pumpAndDump",
-  "crashAndComeback",
-  "lateMoon",
-  "sideways",
-] as const;
-export type ArcId = (typeof ARCS)[number];
 export type Nudge = "boom" | "crash" | "flat";
+/** Long follows the price; short is an inverse position that moves against it. */
+export type Side = "long" | "short";
+
+/** What moved a stock's price this round. Each part is a share of the price (0.1 = +10%). */
+export const PRICE_PARTS = ["activity", "statuses", "events", "market", "gm"] as const;
+export type PricePart = (typeof PRICE_PARTS)[number];
+
+/** Things a company did or that happened to it, each with its own push on the price. */
+export const PRICE_EVENTS = [
+  "tower",
+  "office",
+  "bankrupt",
+  "coup",
+  "fired",
+  "scandal",
+  "parent",
+  "viral",
+  "lottery",
+] as const;
+export type PriceEvent = (typeof PRICE_EVENTS)[number];
+
+/** One line of why a price moved, so the newspaper can explain it with true numbers. */
+export type PriceReason =
+  | { part: "activity"; place: number; expected: number; entrants: number; amount: number }
+  | { part: "statuses"; status: StatusId; count: number; amount: number }
+  | { part: "events"; event: PriceEvent; playerId: string | null; amount: number }
+  | { part: "market"; amount: number }
+  | { part: "gm"; nudge: Nudge; amount: number };
+
+export interface StockMove {
+  from: number;
+  to: number;
+  /** The sum of each part, before the cap. */
+  parts: Record<PricePart, number>;
+  reasons: PriceReason[];
+}
 
 export const BUSINESS_TYPES = ["kebab", "airbnb", "dropshipping"] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
@@ -86,13 +111,14 @@ export type Trigger =
   | { kind: "fired"; by: string }
   | { kind: "ousted"; by: string }
   | { kind: "failedCoup"; ceo: string }
-  | { kind: "stockCrash"; ticker: Ticker; drop: number }
+  /** `stock` is the company whose stock moved; `own` when it is the spinner's own company. */
+  | { kind: "stockCrash"; stock: string; drop: number; own?: boolean }
   | { kind: "bankrupt"; business: BusinessType }
   | { kind: "broke"; companyId: string }
   // Success wheel
   | { kind: "firstPlace" }
   | { kind: "tookOver"; companyId: string }
-  | { kind: "stockBoom"; ticker: Ticker; rise: number }
+  | { kind: "stockBoom"; stock: string; rise: number }
   | { kind: "tierUp"; companyId: string; tier: Tier }
   // Either, from the force panel
   | { kind: "gm"; text: string | null; wheel: WheelId };
@@ -115,7 +141,7 @@ export interface CompanyConfig {
   members: string[];
   /** Picked by the company before round 1. Defaults to the first member. */
   ceoId?: string;
-  /** The company's own ticker, picked at the table: "RAT". Shown next to its name. */
+  /** The company's own ticker, picked at the table: "RAT". Defaults to one from its name. */
   ticker?: string;
 }
 
@@ -132,8 +158,6 @@ export interface GameConfig {
   rounds: RoundConfig[];
   /** Each company's starting cash, whatever its size. */
   startingCash: number;
-  /** Arc per stock. Missing stocks get a random arc from the seed. */
-  arcs?: Partial<Record<Ticker, ArcId>>;
 }
 
 /** Everything needed to rebuild a game: state is `actions` replayed from the start. */
@@ -182,10 +206,14 @@ export interface PlayerState {
 export interface CompanyState {
   id: string;
   name: string;
-  ticker: string | null;
+  /** The company's stock symbol. Every company is a stock. */
+  ticker: string;
   /** Negative cash is debt. */
   cash: number;
-  holdings: Partial<Record<Ticker, number>>;
+  /** Long positions: shares held per other company. */
+  holdings: Record<string, number>;
+  /** Short positions: current value in dollars per other company. */
+  shorts: Record<string, number>;
   businesses: Business[];
   office: Office;
   tier: Tier;
@@ -197,12 +225,6 @@ export interface CompanyState {
   bonusSplit: Record<string, number> | null;
   /** Revenue boost for the next recap (viral posts). */
   revenueBoost: number;
-}
-
-export interface Rumour {
-  ticker: Ticker;
-  direction: "up" | "down";
-  text: string;
 }
 
 export interface ActivityResult {
@@ -235,11 +257,10 @@ export interface RoundRecord {
   companyPlaces: Record<string, number>;
   /** Each company's activity score, 0 (last) to 1 (first). Drives revenue. */
   companyScores: Record<string, number>;
-  rumours: Rumour[];
-  /** Price before and after this round's market. Set on the market screen. */
-  moves: Partial<Record<Ticker, { from: number; to: number }>> | null;
-  /** Each holding company's gain or loss per stock this round. */
-  holderDeltas: Partial<Record<Ticker, Record<string, number>>>;
+  /** Each company's stock move and why. Set on the market screen. */
+  moves: Record<string, StockMove> | null;
+  /** Per stock, each position holder's gain or loss this round (long and short together). */
+  holderDeltas: Record<string, Record<string, number>>;
   businessOutcomes: BusinessOutcome[];
   /** Each company's value when the round started. */
   startValues: Record<string, number>;
@@ -371,14 +392,14 @@ export interface State {
   screen: Screen;
   roundTypes: RoundType[];
   activityModes: ActivityMode[];
-  arcs: Record<Ticker, ArcId>;
   playerOrder: string[];
   companyOrder: string[];
   players: Record<string, PlayerState>;
   companies: Record<string, CompanyState>;
-  /** Price history per stock: index 0 is the start, index r + 1 is after round r. */
-  prices: Record<Ticker, number[]>;
-  nudges: Partial<Record<Ticker, Nudge>>;
+  /** Price history per company's stock: index 0 is the start, index r + 1 is after round r. */
+  prices: Record<string, number[]>;
+  /** GM nudges per company's stock, used by the next market. */
+  nudges: Record<string, Nudge>;
   /** Business id → reason (null picks one). Consumed by the next market. */
   forcedBankruptcies: Record<string, string | null>;
   /** The result the next spin of a player lands on. */

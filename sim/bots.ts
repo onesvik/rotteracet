@@ -2,40 +2,40 @@ import type { Action } from "../src/engine/actions";
 import {
   bonusPool,
   businessPrice,
-  currentRecord,
   currentType,
   leaderboard,
   members,
+  price,
   treatmentCost,
 } from "../src/engine/queries";
 import type { Rng } from "../src/engine/rng";
 import { offerable } from "../src/engine/rules";
-import type { BusinessType, Office, State, Ticker } from "../src/engine/types";
-import { TICKERS } from "../src/engine/types";
+import type { BusinessType, Office, Side, State } from "../src/engine/types";
 import { CURABLE } from "../src/engine/wheel";
 
 export const STYLES = ["careful", "balanced", "gambler"] as const;
 export type Style = (typeof STYLES)[number];
 
 /**
- * How well a company plays the money game. Smart: follows the newspaper, buys only tipped
- * stocks and sells on bad rumours. Blind: buys and holds whatever it likes. Passive: sits on
- * its cash. Random bots (no play) do a bit of each, as before.
+ * How well a company plays the money game. Smart: bets on the announced activity, long the
+ * companies the market underrates at it and short the overrated, and closes a bet once the
+ * market agrees. Blind: buys and holds random positions. Passive: sits on its cash. Random
+ * bots (no play) do a bit of each.
  */
 export const PLAYS = ["smart", "blind", "passive"] as const;
 export type Play = (typeof PLAYS)[number];
 
-/** Share of spare cash a smart company puts on a tip. */
+/** Share of spare cash a smart company puts on a bet. */
 const SMART_INVEST = 0.6;
+/** How far the strength rank must beat the price rank (share of the field) to bet. */
+const EDGE = 0.3;
 
 const PROFILE: Record<
   Style,
   {
     invest: number;
-    stocks: readonly Ticker[];
     business: BusinessType;
     businessChance: number;
-    sellOnBadRumour: number;
     /** Office the company moves to once it has this much cash to spare. */
     office: [Office, number] | null;
     greed: number;
@@ -43,58 +43,93 @@ const PROFILE: Record<
 > = {
   careful: {
     invest: 0.15,
-    stocks: ["BRNG", "LAKS"],
     business: "kebab",
     businessChance: 0.15,
-    sellOnBadRumour: 0.8,
     office: null,
     greed: 0.2,
   },
   balanced: {
     invest: 0.3,
-    stocks: ["LAKS", "OILY", "GPTX"],
     business: "airbnb",
     businessChance: 0.25,
-    sellOnBadRumour: 0.6,
     office: ["office", 150_000],
     greed: 0.4,
   },
   gambler: {
     invest: 0.5,
-    stocks: ["GPTX", "GOOS", "DOGK"],
     business: "dropshipping",
     businessChance: 0.4,
-    sellOnBadRumour: 0.3,
     office: ["tower", 200_000],
     greed: 0.7,
   },
 };
 
-/** What a company's CEO tells the GM on the decisions screen. */
+/**
+ * Each other company's edge for this round's activity: how many places (as a share of the
+ * field) its strength rank beats its price rank. Positive is underrated, so long; negative
+ * is overrated, so short. Without known strengths a bot guesses.
+ */
+function edges(
+  state: State,
+  companyId: string,
+  r: Rng,
+  strengths: Record<string, number> | undefined,
+): Map<string, number> {
+  const ids = Object.keys(state.companies);
+  const strength = new Map(ids.map((id) => [id, strengths?.[id] ?? r.next()]));
+  const rank = (value: (id: string) => number) => {
+    const sorted = ids.map(value).sort((a, b) => b - a);
+    return (id: string) => sorted.indexOf(value(id)) + 1;
+  };
+  const byStrength = rank((id) => strength.get(id) ?? 0.5);
+  const byPrice = rank((id) => price(state, id));
+  const n = Math.max(1, ids.length - 1);
+  return new Map(
+    ids.filter((id) => id !== companyId).map((id) => [id, (byPrice(id) - byStrength(id)) / n]),
+  );
+}
+
+function closeAll(state: State, companyId: string): Extract<Action, { type: "sellStock" }>[] {
+  const company = state.companies[companyId];
+  if (!company) return [];
+  return [
+    ...Object.keys(company.holdings).map((stock) => ({
+      type: "sellStock" as const,
+      companyId,
+      stock,
+      side: "long" as const,
+      amount: "all" as const,
+    })),
+    ...Object.keys(company.shorts).map((stock) => ({
+      type: "sellStock" as const,
+      companyId,
+      stock,
+      side: "short" as const,
+      amount: "all" as const,
+    })),
+  ];
+}
+
+/**
+ * What a company's CEO tells the GM on the decisions screen. `strengths` is what the table
+ * knows about each company's strength in the activities (0 weak to 1 strong).
+ */
 export function companyDecisions(
   state: State,
   companyId: string,
   style: Style,
   r: Rng,
   play?: Play,
+  strengths?: Record<string, number>,
 ): Action[] {
   const company = state.companies[companyId];
   if (!company) return [];
   const profile = PROFILE[style];
   const actions: Action[] = [];
-  const rumours = currentRecord(state).rumours;
-  const rumour = (t: Ticker) => rumours.find((x) => x.ticker === t)?.direction;
   const rent = state.balance.offices[company.office].rent;
 
   // In debt: sell everything to cover it.
-  if (company.cash < 0) {
-    for (const t of TICKERS) {
-      if ((company.holdings[t] ?? 0) > 0) {
-        actions.push({ type: "sellStock", companyId, ticker: t, amount: "all" });
-      }
-    }
-    return actions;
-  }
+  if (company.cash < 0) return closeAll(state, companyId);
 
   let cash = company.cash;
   const pool = bonusPool(state, company);
@@ -121,16 +156,13 @@ export function companyDecisions(
     }
   }
 
-  for (const t of TICKERS) {
-    if (
-      (company.holdings[t] ?? 0) > 0 &&
-      play !== "blind" &&
-      // Smart: keep only what the paper tips up, and take the gains on the rest.
-      (play === "smart"
-        ? rumour(t) !== "up"
-        : rumour(t) === "down" && r.chance(profile.sellOnBadRumour))
-    ) {
-      actions.push({ type: "sellStock", companyId, ticker: t, amount: "all" });
+  // Smart: close every bet the market no longer misprices. Random: now and then.
+  const edge = edges(state, companyId, r, play === "smart" ? strengths : undefined);
+  const sideOf = (e: number): Side | null => (e >= EDGE ? "long" : e <= -EDGE ? "short" : null);
+  if (play !== "blind") {
+    for (const action of closeAll(state, companyId)) {
+      const keep = sideOf(edge.get(action.stock) ?? 0) === action.side;
+      if (play === "smart" ? !keep : r.chance(0.3)) actions.push(action);
     }
   }
 
@@ -158,20 +190,23 @@ export function companyDecisions(
     cash -= businessCost;
   }
 
-  // A smart company backs a tip with real money; the others invest their usual share.
+  // A smart company backs its best bet with real money; the others invest their usual share.
   const invest = play === "smart" ? Math.max(profile.invest, SMART_INVEST) : profile.invest;
   const budget = Math.floor(Math.max(0, cash - buffer) * invest);
   if (budget >= 1_000) {
-    const tipped = TICKERS.filter((t) => rumour(t) === "up");
-    const ticker =
+    const [best, bestEdge] = [...edge].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0] ?? [];
+    const others = [...edge.keys()];
+    const bet: [string, Side] | null =
       play === "smart"
-        ? tipped.length > 0
-          ? r.pick(tipped)
+        ? best !== undefined && sideOf(bestEdge ?? 0)
+          ? [best, sideOf(bestEdge ?? 0) as Side]
           : null
-        : play !== "blind" && tipped.length > 0 && r.chance(0.6)
-          ? r.pick(tipped)
-          : r.pick(profile.stocks);
-    if (ticker) actions.push({ type: "buyStock", companyId, ticker, amount: budget });
+        : others.length > 0
+          ? [r.pick(others), r.chance(0.7) ? "long" : "short"]
+          : null;
+    if (bet) {
+      actions.push({ type: "buyStock", companyId, stock: bet[0], side: bet[1], amount: budget });
+    }
   }
 
   splitBonus();

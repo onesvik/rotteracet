@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { businesses } from "../content/businesses";
 import { offices, roundTypes } from "../content/rounds";
-import { stocks } from "../content/stocks";
 import { statusInfo } from "../content/wheel";
 import {
   allCompanies,
@@ -16,11 +15,11 @@ import {
   members,
   OFFICES,
   offerable,
+  longValue,
   price,
   replayValid,
   SCREENS,
   severance,
-  TICKERS,
   treatmentCost,
   type CompanyState,
   type Game,
@@ -169,16 +168,20 @@ function Shared({ state }: { state: State }) {
       <section>
         <h3>📈 Stocks</h3>
         <p className="muted">
-          Any amount of company cash. Sell whenever the menu is open. Brokerage:{" "}
-          {percent(balance.stocks.fee)} of every buy and sell.
+          Every company is a stock. Go long on another company (you win when its price rises) or
+          short it (you win when it falls), never your own. Your own price counts in your value
+          through the founder stake. Moves are capped at ±{percent(balance.stocks.cap)} a round.
+          Brokerage: {percent(balance.stocks.fee)} of every buy and sell.
         </p>
         <ul>
-          {TICKERS.map((t) => (
-            <li key={t}>
+          {allCompanies(state).map((c) => (
+            <li key={c.id}>
               <span>
-                {stocks[t].emoji} <strong>{t}</strong> {stocks[t].name}
+                <strong>${c.ticker}</strong> {c.name}
               </span>
-              {showPrices && state.screen !== "end" && <span>{stockPrice(price(state, t))}</span>}
+              {showPrices && state.screen !== "end" && (
+                <span>{stockPrice(price(state, c.id))}</span>
+              )}
             </li>
           ))}
         </ul>
@@ -255,8 +258,11 @@ function CompanyMenu({ state, company: c }: { state: State; company: CompanyStat
   const coup = staff.some((p) => (available.players[p.id] ?? []).includes("stageCoup"));
   const rent = state.balance.offices[c.office].rent;
   const owned = [
-    ...TICKERS.filter((t) => (c.holdings[t] ?? 0) > 0).map(
-      (t) => `${stocks[t].emoji} ${t} ${money((c.holdings[t] ?? 0) * price(state, t))}`,
+    ...Object.keys(c.holdings).map(
+      (t) => `📈 $${state.companies[t]?.ticker ?? t} ${money(longValue(state, c, t))}`,
+    ),
+    ...Object.keys(c.shorts).map(
+      (t) => `📉 $${state.companies[t]?.ticker ?? t} short ${money(c.shorts[t] ?? 0)}`,
     ),
     ...c.businesses.map((b) => `${businesses[b.type].emoji} ${money(businessValue(state, b))}`),
   ];

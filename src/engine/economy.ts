@@ -88,8 +88,12 @@ export function resolveRecap(state: State): void {
         const amount = Math.round(
           balance.statuses.crypto * crypto.level * tierScale(state, company),
         );
-        addCash(state, company.id, "crypto", -amount, "DOGK", p.id);
-        company.holdings.DOGK = (company.holdings.DOGK ?? 0) + amount / price(state, "DOGK");
+        // All in on a hunch: another company's stock, picked by the seed.
+        const others = allCompanies(state).filter((c) => c.id !== company.id);
+        const stock = rng(state.seed, "crypto", state.round, p.id).pick(others);
+        addCash(state, company.id, "crypto", -amount, stock.ticker, p.id);
+        company.holdings[stock.id] =
+          (company.holdings[stock.id] ?? 0) + amount / price(state, stock.id);
       }
     }
 

@@ -1,12 +1,6 @@
 import { roundTypes } from "../../content/rounds";
-import { stocks } from "../../content/stocks";
-import {
-  currentRecord,
-  currentType,
-  previewMarket,
-  ROUND_TYPES,
-  type RoundType,
-} from "../../engine";
+import { currentType, ROUND_TYPES, type RoundType } from "../../engine";
+import { headlines } from "../../ui/news";
 import { useGame } from "../context";
 import { Card, PlayerName } from "../widgets";
 import { ActivityName } from "./Activity";
@@ -14,9 +8,8 @@ import { MarketPreview } from "./MarketPreview";
 
 export function RoundStart({ live }: { live: boolean }) {
   const { state, available, dispatch } = useGame();
-  const record = currentRecord(state);
   const type = currentType(state);
-  const preview = previewMarket(state);
+  const news = headlines(state, state.round - 1);
   const scandals = state.moments.filter((m) => m.kind === "scandal" && m.round === state.round);
   return (
     <>
@@ -56,19 +49,12 @@ export function RoundStart({ live }: { live: boolean }) {
           ) : null,
         )}
         <ul className="plain">
-          {record.rumours.map((r) => {
-            const up = preview[r.ticker].to >= preview[r.ticker].from;
-            const right = (r.direction === "up") === up;
-            return (
-              <li key={r.ticker}>
-                {stocks[r.ticker].emoji} {r.text}{" "}
-                <small className={right ? "good" : "bad"}>
-                  ({r.direction === "up" ? "↑" : "↓"} {right ? "true" : "false"} with the current
-                  moves)
-                </small>
-              </li>
-            );
-          })}
+          {news.map((h) => (
+            <li key={h.companyId} className={h.change >= 0 ? "good" : "bad"}>
+              {h.text}
+            </li>
+          ))}
+          {news.length === 0 && <li className="muted">No market news before the first round.</li>}
         </ul>
       </Card>
       {live && <MarketPreview />}

@@ -11,6 +11,18 @@ import { castVotes, companyDecisions, coupCall, STYLES, type Play, type Style } 
 
 /** Head start of a strong company in the activities: it beats a weak one about 75% of the time. */
 const STRONG = 0.3;
+/**
+ * How much each announced activity suits each company, ± half of this. Beer pong suits other
+ * people than a quiz, and the table knows who, so a strong company can be the underdog at
+ * one activity: that is what the smart companies bet on.
+ */
+const FIT = 0.6;
+
+/** A company's expected strength at this round's activity: what the table knows. */
+function strengthAt(state: State, skills: Map<string, Skill>, companyId: string): number {
+  const fit = (rng(state.seed, "fit", state.round, companyId).next() - 0.5) * FIT;
+  return (skills.get(companyId)?.strong ? STRONG : 0) + fit;
+}
 
 const ROUNDS: RoundType[] = [
   "standard",
@@ -105,7 +117,7 @@ function skilledPlacings(
   r: Rng,
 ): Action {
   const score = (companyId: string | null) =>
-    r.next() + (companyId !== null && skills.get(companyId)?.strong ? STRONG : 0);
+    r.next() + (companyId !== null ? strengthAt(state, skills, companyId) : 0);
   const ids = Object.keys(action.placings);
   const scores = new Map(
     ids.map((id) => [
@@ -190,6 +202,10 @@ export function simulateGame(
       state.pendingSpins.length === 0
     ) {
       decided = state.round;
+      const strengths =
+        skills.size > 0
+          ? Object.fromEntries([...skills.keys()].map((id) => [id, strengthAt(state, skills, id)]))
+          : undefined;
       for (const company of allCompanies(state)) {
         const call = coupCall(state, company.id, r);
         if (call && tryStep(state, call)) {
@@ -205,6 +221,7 @@ export function simulateGame(
           styles[company.id] ?? "balanced",
           r,
           skills.get(company.id)?.play,
+          strengths,
         ).forEach((a) => tryStep(state, a));
         spinAll(state);
       }
@@ -246,7 +263,7 @@ export function simulateGame(
   const withoutStocks = [...board].sort(
     (a, b) => b.value - gain(b.companyId) - (a.value - gain(a.companyId)),
   );
-  const start = config.startingCash;
+  const start = config.startingCash + balance.stocks.founderShares * balance.stocks.startPrice;
 
   // Revenue the placings added or cost, after corporate tax: the activities' money.
   const spread = state.balance.company.revenueSpread;

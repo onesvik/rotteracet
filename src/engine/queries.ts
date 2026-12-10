@@ -8,10 +8,9 @@ import type {
   RoundRecord,
   State,
   StatusId,
-  Ticker,
   Tier,
 } from "./types";
-import { TICKERS, TIERS } from "./types";
+import { TIERS } from "./types";
 
 export class RuleError extends Error {
   override name = "RuleError";
@@ -64,24 +63,53 @@ export function currentType(state: State) {
   return state.roundTypes[state.round] ?? "standard";
 }
 
-export function price(state: State, ticker: Ticker): number {
-  const history = state.prices[ticker];
+/** A company's stock price now. `stock` is the company's id. */
+export function price(state: State, stock: string): number {
+  const history = state.prices[stock] ?? [];
   return history[history.length - 1] ?? 0;
 }
 
-export function holdingsValue(state: State, holdings: Partial<Record<Ticker, number>>): number {
-  return Math.round(TICKERS.reduce((sum, t) => sum + (holdings[t] ?? 0) * price(state, t), 0));
+/** Every stock: one per company, in company order. */
+export function stockIds(state: State): string[] {
+  return state.companyOrder;
+}
+
+/** The value of a company's long position in one stock. */
+export function longValue(state: State, company: CompanyState, stock: string): number {
+  return Math.round((company.holdings[stock] ?? 0) * price(state, stock));
+}
+
+/** The value of a company's short position in one stock. */
+export function shortValue(company: CompanyState, stock: string): number {
+  return Math.round(company.shorts[stock] ?? 0);
+}
+
+/** Every long and short position a company holds in other companies, at today's prices. */
+export function positionsValue(state: State, company: CompanyState): number {
+  return stockIds(state).reduce(
+    (sum, s) => sum + longValue(state, company, s) + shortValue(company, s),
+    0,
+  );
+}
+
+/** The company's locked stake in itself at its own price. It can never be sold. */
+export function founderValue(state: State, company: CompanyState): number {
+  return Math.round(state.balance.stocks.founderShares * price(state, company.id));
 }
 
 export function businessValue(state: State, business: Business): number {
   return Math.round(business.price * state.balance.businessResale);
 }
 
-/** Cash + stocks + side businesses at resale value. Negative cash is debt. */
+/**
+ * Cash + positions in other companies + the founder stake at the company's own price +
+ * side businesses at resale value. Negative cash is debt.
+ */
 export function companyValue(state: State, company: CompanyState): number {
   return (
     company.cash +
-    holdingsValue(state, company.holdings) +
+    positionsValue(state, company) +
+    founderValue(state, company) +
     company.businesses.reduce((sum, b) => sum + businessValue(state, b), 0)
   );
 }

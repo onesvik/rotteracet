@@ -1,7 +1,7 @@
 import type { Balance } from "./balance";
 import { placeUnplaced } from "./drama";
 import { resolveRecap } from "./economy";
-import { resolveMarket, writeRumours } from "./market";
+import { resolveMarket } from "./market";
 import {
   activePlayers,
   addCash,
@@ -13,14 +13,16 @@ import {
   currentRecord,
   currentType,
   getPlayer,
-  holdingsValue,
+  longValue,
   members,
   RuleError,
+  shortValue,
+  stockIds,
   tierFor,
 } from "./queries";
 import { rng } from "./rng";
 import type { ActivityMode, GameConfig, PlayerState, RoundRecord, State, StatusId } from "./types";
-import { ARCS, SCREENS, STATUSES, TICKERS, TIERS } from "./types";
+import { SCREENS, STATUSES, TIERS } from "./types";
 
 export function createState(config: GameConfig, balance: Balance, seed: string): State {
   validateConfig(config);
@@ -32,16 +34,11 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     screen: "roundStart",
     roundTypes: config.rounds.map((r) => r.type),
     activityModes: config.rounds.map((r) => r.mode ?? "individual"),
-    arcs: Object.fromEntries(
-      TICKERS.map((t) => [t, config.arcs?.[t] ?? rng(seed, "arc", t).pick(ARCS)]),
-    ) as State["arcs"],
     playerOrder: config.players.map((p) => p.id),
     companyOrder: config.companies.map((c) => c.id),
     players: {},
     companies: {},
-    prices: Object.fromEntries(
-      TICKERS.map((t) => [t, [balance.stocks.price[t]]]),
-    ) as State["prices"],
+    prices: Object.fromEntries(config.companies.map((c) => [c.id, [balance.stocks.startPrice]])),
     nudges: {},
     forcedBankruptcies: {},
     forcedSlots: {},
@@ -71,13 +68,15 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       removed: false,
     };
   }
+  const tickers = new Set<string>();
   for (const c of config.companies) {
     state.companies[c.id] = {
       id: c.id,
       name: c.name,
-      ticker: c.ticker ?? null,
+      ticker: uniqueTicker(c.ticker?.trim().toUpperCase() || tickerFrom(c.name), tickers),
       cash: config.startingCash,
       holdings: {},
+      shorts: {},
       businesses: [],
       office: "garage",
       tier: "startup",
@@ -89,6 +88,19 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
   }
   enterRoundStart(state);
   return state;
+}
+
+/** A ticker from a company's name: "Rat Capital" → "RATC". */
+function tickerFrom(name: string): string {
+  const letters = name.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return letters.slice(0, 4) || "CO";
+}
+
+function uniqueTicker(ticker: string, taken: Set<string>): string {
+  let unique = ticker;
+  for (let i = 2; taken.has(unique); i++) unique = `${ticker}${i}`;
+  taken.add(unique);
+  return unique;
 }
 
 /**
@@ -142,7 +154,6 @@ function emptyRecord(state: State): RoundRecord {
     activity: null,
     companyPlaces: {},
     companyScores: {},
-    rumours: [],
     moves: null,
     holderDeltas: {},
     businessOutcomes: [],
@@ -202,8 +213,6 @@ function enterRoundStart(state: State): void {
       ceo.babyChance += state.balance.baby.step;
     }
   }
-
-  currentRecord(state).rumours = writeRumours(state);
 }
 
 /** A CEO's chance of a secret baby this round. A sugar baby makes it much likelier. */
@@ -312,10 +321,17 @@ export function resolveStandings(state: State): void {
   }
 }
 
-/** End of game: every company sells its stocks and side businesses. */
+/**
+ * End of game: every company sells its positions and side businesses. The founder stake
+ * stays, counted in the company's value at its final price.
+ */
 export function settle(state: State): void {
   for (const company of allCompanies(state)) {
-    addCash(state, company.id, "settlement", holdingsValue(state, company.holdings), "stocks");
+    const positions = stockIds(state).reduce(
+      (sum, s) => sum + longValue(state, company, s) + shortValue(company, s),
+      0,
+    );
+    addCash(state, company.id, "settlement", positions, "stocks");
     addCash(
       state,
       company.id,
@@ -324,6 +340,7 @@ export function settle(state: State): void {
       "businesses",
     );
     company.holdings = {};
+    company.shorts = {};
     company.businesses = [];
   }
   state.pendingSpins = [];

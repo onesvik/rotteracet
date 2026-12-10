@@ -8,6 +8,7 @@ import { act, apply, newGame, replay, undo } from "./game";
 import {
   careerPoints,
   companyValue,
+  founderValue,
   leaderboard,
   members,
   mvpRace,
@@ -89,8 +90,10 @@ describe("a full game", () => {
   it("settles everything into cash", () => {
     for (const c of Object.values(state.companies)) {
       expect(c.holdings).toEqual({});
+      expect(c.shorts).toEqual({});
       expect(c.businesses).toEqual([]);
-      expect(companyValue(state, c)).toBe(c.cash);
+      // Only the founder stake is left, at the company's final price.
+      expect(companyValue(state, c)).toBe(c.cash + founderValue(state, c));
     }
     expect(leaderboard(state)[0]?.rank).toBe(1);
   });
@@ -106,7 +109,8 @@ describe("a full game", () => {
 
   it("gives the CEO points every round and crowns an MVP", () => {
     const ceoPoints = state.points.filter((e) => e.source === "ceo");
-    expect(ceoPoints.length).toBeGreaterThanOrEqual(2 * 10);
+    // Two CEOs for ten rounds, less any round a CEO burned out (burnout earns no points).
+    expect(ceoPoints.length).toBeGreaterThanOrEqual(2 * 10 - 2);
     expect(mvpRace(state)[0]?.points).toBeGreaterThan(0);
   });
 
@@ -218,10 +222,11 @@ describe("decisions", () => {
     const bought = run(game, state, {
       type: "buyStock",
       companyId: "rats",
-      ticker: "GPTX",
+      stock: "moles",
+      side: "long",
       amount: 10_000,
     });
-    expect(bought.state.companies.rats?.holdings.GPTX).toBeGreaterThan(0);
+    expect(bought.state.companies.rats?.holdings.moles).toBeGreaterThan(0);
     expect(cash(bought.state, "rats")).toBe(cash(state, "rats") - 10_000);
     expect(undo(bought.game).state).toEqual(state);
   });
@@ -232,15 +237,17 @@ describe("decisions", () => {
     const bought = run(game, state, {
       type: "buyStock",
       companyId: "rats",
-      ticker: "BRNG",
+      stock: "moles",
+      side: "long",
       amount: 10_000,
     });
-    const shares = bought.state.companies.rats?.holdings.BRNG ?? 0;
-    expect(Math.round(shares * price(bought.state, "BRNG"))).toBe(10_000 * (1 - fee));
+    const shares = bought.state.companies.rats?.holdings.moles ?? 0;
+    expect(Math.round(shares * price(bought.state, "moles"))).toBe(10_000 * (1 - fee));
     const sold = run(bought.game, bought.state, {
       type: "sellStock",
       companyId: "rats",
-      ticker: "BRNG",
+      stock: "moles",
+      side: "long",
       amount: "all",
     });
     expect(cash(sold.state, "rats")).toBe(
@@ -256,8 +263,27 @@ describe("decisions", () => {
   it("rejects what the rules do not allow", () => {
     const { state } = start();
     expect(() =>
-      apply(state, { type: "buyStock", companyId: "rats", ticker: "GPTX", amount: 100 }),
+      apply(state, {
+        type: "buyStock",
+        companyId: "rats",
+        stock: "moles",
+        side: "long",
+        amount: 100,
+      }),
     ).toThrow(/cannot buyStock/);
+  });
+
+  it("never lets a company trade its own stock", () => {
+    const { state } = playUntil(start(), at(0, "decisions"));
+    expect(
+      check(state, {
+        type: "buyStock",
+        companyId: "rats",
+        stock: "rats",
+        side: "short",
+        amount: 100,
+      }),
+    ).toMatch(/own stock/);
   });
 
   it("charges office rent and a moving fee, and raises revenue", () => {
@@ -432,12 +458,81 @@ describe("coups", () => {
 });
 
 describe("market", () => {
-  it("moves a nudged stock by the nudge size", () => {
+  it("adds a GM boom on top of the other parts, and a flat nudge holds the price", () => {
     const { game, state } = playUntil(start(), at(0, "roundStart"));
-    const from = price(state, "BRNG");
-    const nudged = run(game, state, { type: "nudge", ticker: "BRNG", nudge: "boom" });
+    const from = price(state, "moles");
+    const nudged = run(
+      game,
+      state,
+      { type: "nudge", stock: "moles", nudge: "boom" },
+      { type: "nudge", stock: "rats", nudge: "flat" },
+    );
     const after = playUntil(nudged, at(0, "market"));
-    expect(price(after.state, "BRNG")).toBeCloseTo(from * 1.45, 2);
+    const move = after.state.rounds[0]?.moves?.moles;
+    expect(move?.parts.gm).toBe(defaultBalance.stocks.nudge);
+    const total = Object.values(move?.parts ?? {}).reduce((a, b) => a + b, 0);
+    const capped = Math.min(defaultBalance.stocks.cap, Math.max(-defaultBalance.stocks.cap, total));
+    expect(price(after.state, "moles")).toBeCloseTo(from * (1 + capped), 2);
+    expect(price(after.state, "rats")).toBe(price(state, "rats"));
+  });
+
+  it("counts the founder stake at the company's own price", () => {
+    const { state } = start();
+    const rats = state.companies.rats;
+    if (!rats) throw new Error("missing");
+    const { founderShares, startPrice } = defaultBalance.stocks;
+    expect(companyValue(state, rats)).toBe(rats.cash + founderShares * startPrice);
+  });
+
+  it("pays a short when the price falls, and never more than the cap", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const shorted = run(
+      game,
+      state,
+      { type: "buyStock", companyId: "rats", stock: "moles", side: "short", amount: 10_000 },
+      { type: "nudge", stock: "moles", nudge: "crash" },
+    );
+    const put = shorted.state.companies.rats?.shorts.moles ?? 0;
+    const after = playUntil(shorted, at(0, "market"));
+    const move = after.state.rounds[0]?.moves?.moles;
+    const change = (move?.to ?? 1) / (move?.from ?? 1) - 1;
+    expect(change).toBeLessThan(0);
+    expect(change).toBeGreaterThanOrEqual(-defaultBalance.stocks.cap - 0.001);
+    expect(after.state.companies.rats?.shorts.moles).toBeCloseTo(put * (1 - change), 4);
+  });
+
+  it("pushes the price down for statuses, divided by the company's size", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const drunk = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["per"],
+      status: "alcoholic",
+      trigger: null,
+    });
+    const after = quietUntil(drunk, at(0, "market"));
+    const size = members(after.state, "rats").length;
+    const weight = defaultBalance.stocks.statuses.alcoholic ?? 0;
+    expect(after.state.rounds[0]?.moves?.rats?.reasons).toContainEqual(
+      expect.objectContaining({ part: "statuses", status: "alcoholic", amount: weight / size }),
+    );
+  });
+
+  it("moves an underdog that wins more than a favourite that wins", () => {
+    const config = demoConfig();
+    const { game, state } = playUntil(start("test", config), at(0, "activity"));
+    // Rats are the favourite: a higher price before the activity.
+    state.prices.rats = [120];
+    const won = (winner: string, loser: string) =>
+      run(game, state, {
+        type: "recordActivity",
+        mode: "team",
+        placings: { [winner]: 1, [loser]: 2 },
+      }).state;
+    const favourite = playUntil({ game, state: won("rats", "moles") }, at(0, "market"));
+    const underdog = playUntil({ game, state: won("moles", "rats") }, at(0, "market"));
+    const part = (s: State, id: string) => s.rounds[0]?.moves?.[id]?.parts.activity ?? 0;
+    expect(part(underdog.state, "moles")).toBeGreaterThan(part(favourite.state, "rats"));
+    expect(part(favourite.state, "rats")).toBeGreaterThan(0);
   });
 
   it("spins one or two members of a company whose stock crashes", () => {
@@ -446,12 +541,14 @@ describe("market", () => {
       run(
         game,
         state,
-        { type: "buyStock", companyId: "rats", ticker: "GOOS", amount: 20_000 },
-        { type: "nudge", ticker: "GOOS", nudge: "crash" },
+        { type: "buyStock", companyId: "rats", stock: "moles", side: "long", amount: 20_000 },
+        { type: "nudge", stock: "moles", nudge: "crash" },
       ),
       at(0, "market"),
     );
-    const spins = crashed.state.pendingSpins.filter((s) => s.trigger.kind === "stockCrash");
+    const spins = crashed.state.pendingSpins.filter(
+      (s) => s.trigger.kind === "stockCrash" && !s.trigger.own,
+    );
     expect(spins.length).toBeGreaterThanOrEqual(1);
     expect(spins.length).toBeLessThanOrEqual(2);
     for (const s of spins) expect(crashed.state.players[s.playerId]?.companyId).toBe("rats");
@@ -576,7 +673,7 @@ describe("wheel and statuses", () => {
     const notes = recapSteps(first.state, 0).map((s) => s.note);
     expect(notes).toContain("doomscroller");
     expect(notes).toContain("alcoholic");
-    expect(first.state.companies.rats?.holdings.DOGK).toBeGreaterThan(0);
+    expect(first.state.companies.rats?.holdings.moles).toBeGreaterThan(0);
     expect(quietUntil(first, (s) => s.screen === "end").state.screen).toBe("end");
   });
 
@@ -586,7 +683,7 @@ describe("wheel and statuses", () => {
     expect(() => start("test", config)).toThrow(/unknown status vegan/);
   });
 
-  it("makes a crypto bro's company buy DOGK every round", () => {
+  it("makes a crypto bro's company buy another company's stock every round", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const bro = run(game, state, {
       type: "forceStatus",
@@ -595,7 +692,7 @@ describe("wheel and statuses", () => {
       trigger: null,
     });
     const recap = quietUntil(bro, at(1, "recap"));
-    expect(recap.state.companies.rats?.holdings.DOGK).toBeGreaterThan(0);
+    expect(recap.state.companies.rats?.holdings.moles).toBeGreaterThan(0);
   });
 
   it("follows a player to a new company", () => {
