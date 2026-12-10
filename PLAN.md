@@ -44,7 +44,7 @@ The GM configures each game:
   "Standard evening (10 rounds)" fill the planner in one click.
 - **Activities**: optionally the activity per round in the planner (free text, e.g.
   "Beer pong"), and whether it is a team or an individual activity. The GM can change both
-  during the round.
+  until the activity is played.
 - **Starting cash**: the same amount for every company, whatever its size.
 - **Stock arcs**: an arc per stock, picked by the GM or at random (see [Stocks](#stocks)).
 - **Party folder**: `party/` in the repo root (in `.gitignore`, see `party.example/`) holds
@@ -61,15 +61,17 @@ All money is in dollars ($), whole numbers only.
 One round is one month. Every round shows the same six screens on the TV; the round
 type adds rules on top. All input goes through the GM: players see their options on the
 TV, discuss inside their company, and the CEO tells the GM what the company does.
+The activity is announced on round start and played after the decisions, so companies
+trade knowing what comes next.
 
-| #   | Screen      | TV shows                                                                                 | GM does                                                                       |
-| --- | ----------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1   | Round start | Round number, round type banner, newspaper with headlines and stock rumours              | See upcoming stock moves, nudge a stock, next                                 |
-| 2   | Activity    | Activity name and type, then a podium with placings                                      | Pick team or individual, enter placings (ties allowed), award trophies, skip  |
-| 3   | Decisions   | Options board per company, prices, each company's cash and holdings                      | Enter company orders (see [Options board](#options-board)), run coups, offers |
-| 4   | Market      | Price charts with the companies that hold them, side business outcomes                   | Next, skip animation                                                          |
-| 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap)) | Next step, skip all                                                           |
-| 6   | Standings   | Career points this round, the MVP race, company tier changes                             | Next round                                                                    |
+| #   | Screen      | TV shows                                                                                          | GM does                                                                         |
+| --- | ----------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1   | Round start | Round number, round type banner, newspaper with headlines and stock rumours, the activity up next | See upcoming stock moves, nudge a stock, set the activity's name and type, next |
+| 2   | Decisions   | Options board per company, prices, each company's cash and holdings                               | Enter company orders (see [Options board](#options-board)), run coups, offers   |
+| 3   | Activity    | Activity name and type, then a podium with placings                                               | Pick team or individual, enter placings (ties allowed), award trophies, skip    |
+| 4   | Market      | Price charts with the companies that hold them, side business outcomes                            | Next, skip animation                                                            |
+| 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap))          | Next step, skip all                                                             |
+| 6   | Standings   | Career points this round, the MVP race, company tier changes                                      | Next round                                                                      |
 
 After the final round comes the end-of-game screen (see [End of game](#end-of-game)).
 

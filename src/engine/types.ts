@@ -3,8 +3,8 @@ import type { Balance } from "./balance";
 
 export const SCREENS = [
   "roundStart",
-  "activity",
   "decisions",
+  "activity",
   "market",
   "recap",
   "standings",

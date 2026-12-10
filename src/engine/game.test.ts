@@ -116,6 +116,24 @@ describe("a full game", () => {
 });
 
 describe("activities", () => {
+  it("is announced on round start and played after the decisions", () => {
+    const { game, state } = start();
+    expect(state.screen).toBe("roundStart");
+    const named = run(
+      game,
+      state,
+      { type: "setActivityName", name: "Beer pong" },
+      { type: "setActivityMode", mode: "team" },
+      { type: "advance" },
+    );
+    expect(named.state.screen).toBe("decisions");
+    expect(named.state.rounds[0]?.activityName).toBe("Beer pong");
+    expect(named.state.rounds[0]?.activityMode).toBe("team");
+    const played = playUntil(named, at(0, "market"));
+    expect(played.state.rounds[0]?.activity).not.toBeNull();
+    expect(check(played.state, { type: "setActivityName", name: "Quiz" })).toMatch(/before/);
+  });
+
   it("blocks the activity screen until placings are entered", () => {
     const { game, state } = playUntil(start(), at(0, "activity"));
     expect(check(state, { type: "advance" })).toMatch(/placings/);
@@ -424,12 +442,14 @@ describe("market", () => {
 
   it("spins one or two members of a company whose stock crashes", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
-    const crashed = run(
-      game,
-      state,
-      { type: "buyStock", companyId: "rats", ticker: "GOOS", amount: 20_000 },
-      { type: "nudge", ticker: "GOOS", nudge: "crash" },
-      { type: "advance" },
+    const crashed = playUntil(
+      run(
+        game,
+        state,
+        { type: "buyStock", companyId: "rats", ticker: "GOOS", amount: 20_000 },
+        { type: "nudge", ticker: "GOOS", nudge: "crash" },
+      ),
+      at(0, "market"),
     );
     const spins = crashed.state.pendingSpins.filter((s) => s.trigger.kind === "stockCrash");
     expect(spins.length).toBeGreaterThanOrEqual(1);
@@ -445,11 +465,13 @@ describe("market", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const bought = run(game, state, { type: "buyBusiness", companyId: "rats", business: "kebab" });
     const id = bought.state.companies.rats?.businesses[0]?.id ?? "";
-    const forced = run(
-      bought.game,
-      bought.state,
-      { type: "forceBankrupt", businessId: id, reason: "Too much garlic." },
-      { type: "advance" },
+    const forced = playUntil(
+      run(bought.game, bought.state, {
+        type: "forceBankrupt",
+        businessId: id,
+        reason: "Too much garlic.",
+      }),
+      at(0, "market"),
     );
     expect(forced.state.companies.rats?.businesses).toEqual([]);
     expect(forced.state.moments).toContainEqual(

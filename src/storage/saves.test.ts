@@ -92,7 +92,7 @@ describe("saves", () => {
     if (!saved) throw new Error("missing");
     await saves.saveActions(session.id, {
       ...saved.game,
-      actions: [...saved.game.actions, { type: "spin" }],
+      actions: [...saved.game.actions, { type: "closeVote" }],
     });
     const loaded = await saves.loadGame(session.id);
     expect(loaded?.skipped).toBe(1);

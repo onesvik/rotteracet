@@ -213,7 +213,13 @@ function checkOrThrow(state: State, action: Action): string | null {
 
     case "setActivityName":
     case "setActivityMode":
-      if (state.screen !== "activity") return "Not on the activity screen";
+      if (
+        state.screen !== "roundStart" &&
+        state.screen !== "decisions" &&
+        state.screen !== "activity"
+      ) {
+        return "The activity can only change before it is played";
+      }
       return currentRecord(state).activity === null ? null : "The activity is already recorded";
     case "recordActivity": {
       if (state.screen !== "activity") return "Not on the activity screen";
