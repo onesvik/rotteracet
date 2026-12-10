@@ -126,7 +126,7 @@ export function TvApp() {
   }, []);
 
   return (
-    <main className="tv-root" onClick={unlockSound}>
+    <main className="tv-root backdrop" onClick={unlockSound}>
       {!feed ? (
         <Waiting />
       ) : feed.paused ? (
