@@ -161,9 +161,6 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
         onBuy={(stock, side, amount) =>
           dispatch({ type: "buyStock", companyId: c.id, stock, side, amount })
         }
-        onSell={(stock, side, amount) =>
-          dispatch({ type: "sellStock", companyId: c.id, stock, side, amount })
-        }
       />
       <div className="order-groups">
         <Group title="🥙 Side businesses">
@@ -286,17 +283,16 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const SHARES = [0.1, 0.25, 0.5, 1];
 
 /**
- * A long and a short row per other company's stock. A tap on a share buys or sells at
- * once; with an exact amount typed in, the buttons use that instead.
+ * A long and a short row per other company's stock. A tap on a share buys at once; with
+ * an exact amount typed in, the button uses that instead. Every position is sold after
+ * the market, so there is nothing to sell here.
  */
 function StockTable({
   company,
   onBuy,
-  onSell,
 }: {
   company: CompanyState;
   onBuy: (stock: string, side: Side, amount: number) => boolean;
-  onSell: (stock: string, side: Side, amount: number | "all") => boolean;
 }) {
   const { state } = useGame();
   const cash = company.cash;
@@ -325,8 +321,7 @@ function StockTable({
             </label>
           </th>
           <th>Buy ({Math.round(state.balance.stocks.fee * 100)}% brokerage)</th>
-          <th>Owns</th>
-          <th>Sell</th>
+          <th>This round</th>
         </tr>
       </thead>
       <tbody>
@@ -375,41 +370,6 @@ function StockTable({
                 )}
               </td>
               <td className="num">{owns ? money(value) : ""}</td>
-              <td>
-                {owns && (
-                  <div className="segmented">
-                    {exact > 0 ? (
-                      <button
-                        type="button"
-                        disabled={exact > value}
-                        onClick={() => {
-                          run(onSell(t, side, exact));
-                        }}
-                      >
-                        Sell {money(exact)}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={value < 2}
-                        onClick={() => {
-                          run(onSell(t, side, Math.floor(value / 2)));
-                        }}
-                      >
-                        Half
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        run(onSell(t, side, "all"));
-                      }}
-                    >
-                      All
-                    </button>
-                  </div>
-                )}
-              </td>
             </tr>
           );
         })}

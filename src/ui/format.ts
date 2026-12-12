@@ -17,6 +17,14 @@ export function signedPercent(fraction: number): string {
   return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)}%`;
 }
 
+/** The game's first round is Q1 of this year. */
+export const START_YEAR = 2027;
+
+/** A round as a fiscal quarter: round 0 is Q1 2027, round 4 is Q1 2028. */
+export function quarter(round: number): string {
+  return `Q${(round % 4) + 1} ${START_YEAR + Math.floor(round / 4)}`;
+}
+
 /** Stock price with cents: $12.50. */
 export function stockPrice(value: number): string {
   return `$${value.toFixed(2)}`;

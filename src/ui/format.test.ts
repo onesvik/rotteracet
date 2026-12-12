@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, signedMoney, signedPercent } from "./format";
+import { money, quarter, signedMoney, signedPercent } from "./format";
 
 describe("format", () => {
   it("writes dollars with a real minus for debt", () => {
@@ -7,6 +7,12 @@ describe("format", () => {
     expect(money(-1200)).toBe("−$1,200");
     expect(signedMoney(500)).toBe("+$500");
     expect(signedMoney(0)).toBe("$0");
+  });
+
+  it("names rounds as quarters from Q1 2027", () => {
+    expect(quarter(0)).toBe("Q1 2027");
+    expect(quarter(3)).toBe("Q4 2027");
+    expect(quarter(4)).toBe("Q1 2028");
   });
 
   it("writes percent changes", () => {

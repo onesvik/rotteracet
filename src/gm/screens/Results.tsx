@@ -51,6 +51,25 @@ export function Market() {
           </tbody>
         </table>
       </Card>
+      {Object.keys(record.payouts).length > 0 && (
+        <Card title="💼 Positions sold">
+          <ul className="plain">
+            {Object.entries(record.payouts).map(([id, payout]) => {
+              const delta = Object.values(record.holderDeltas).reduce(
+                (sum, d) => sum + (d[id] ?? 0),
+                0,
+              );
+              return (
+                <li key={id}>
+                  <CompanyName state={state} id={id} />{" "}
+                  <span className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</span>,{" "}
+                  {money(payout)} back in cash
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
       {record.businessOutcomes.length > 0 && (
         <Card title="🥙 Side businesses">
           <ul className="plain">

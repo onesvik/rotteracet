@@ -156,15 +156,9 @@ export function companyDecisions(
     }
   }
 
-  // Smart: close every bet the market no longer misprices. Random: now and then.
+  // Positions close after every market, so each round is a fresh bet.
   const edge = edges(state, companyId, r, play === "smart" ? strengths : undefined);
   const sideOf = (e: number): Side | null => (e >= EDGE ? "long" : e <= -EDGE ? "short" : null);
-  if (play !== "blind") {
-    for (const action of closeAll(state, companyId)) {
-      const keep = sideOf(edge.get(action.stock) ?? 0) === action.side;
-      if (play === "smart" ? !keep : r.chance(0.3)) actions.push(action);
-    }
-  }
 
   const roundsLeft = state.roundTypes.length - state.round;
   const wanted = profile.office;

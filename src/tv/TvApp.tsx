@@ -1,3 +1,4 @@
+import { quarter } from "../ui/format";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { roundTypes, screens } from "../content/rounds";
 import { replayValid, type Game, type State } from "../engine";
@@ -199,8 +200,8 @@ function TvHeader({ state }: { state: State }) {
     <header className="tv-header">
       <span>🐀 Rotteracet</span>
       <span>
-        Round {state.round + 1} of {state.roundTypes.length} · {roundTypes[type].emoji}{" "}
-        {roundTypes[type].label}
+        {quarter(state.round)} · round {state.round + 1} of {state.roundTypes.length} ·{" "}
+        {roundTypes[type].emoji} {roundTypes[type].label}
       </span>
       <span>
         {screens[state.screen].emoji} {screens[state.screen].label}

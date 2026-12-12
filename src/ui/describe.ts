@@ -2,7 +2,7 @@ import { businesses } from "../content/businesses";
 import { activityModes, offices, roundTypes } from "../content/rounds";
 import { slots, statusInfo, triggerText } from "../content/wheel";
 import type { Action, State, Trigger } from "../engine";
-import { money } from "./format";
+import { money, quarter } from "./format";
 
 /** One line per logged action, for the undo button and the history list. */
 export function describeAction(action: Action, state: State): string {
@@ -68,7 +68,7 @@ export function describeAction(action: Action, state: State): string {
     case "forceBankrupt":
       return "Force a bankruptcy";
     case "setRoundType":
-      return `Round ${action.round + 1} becomes ${roundTypes[action.roundType].label.toLowerCase()}`;
+      return `${quarter(action.round)} becomes ${roundTypes[action.roundType].label.toLowerCase()}`;
     case "cure":
       return `Cure ${name(action.playerId)}'s ${statusInfo[action.status].label.toLowerCase()}`;
     case "adjustCash":

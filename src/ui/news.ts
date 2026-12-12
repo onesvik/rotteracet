@@ -77,7 +77,7 @@ export function headlines(state: State, round: number): Headline[] {
       const why =
         parts.length > 0
           ? parts.map((r) => phrase(state, round, companyId, r)).join(" and ")
-          : "a quiet month";
+          : "a quiet quarter";
       const text = `${company.ticker} ${signedPercent(change)}: ${why}`;
       return [{ companyId, ticker: company.ticker, change, why, text }];
     })

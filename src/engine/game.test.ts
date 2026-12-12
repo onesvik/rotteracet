@@ -484,7 +484,7 @@ describe("market", () => {
     expect(companyValue(state, rats)).toBe(rats.cash + founderShares * startPrice);
   });
 
-  it("pays a short when the price falls, and never more than the cap", () => {
+  it("pays a short when the price falls, and closes it after the market", () => {
     const { game, state } = playUntil(start(), at(0, "decisions"));
     const shorted = run(
       game,
@@ -498,7 +498,11 @@ describe("market", () => {
     const change = (move?.to ?? 1) / (move?.from ?? 1) - 1;
     expect(change).toBeLessThan(0);
     expect(change).toBeGreaterThanOrEqual(-defaultBalance.stocks.cap - 0.001);
-    expect(after.state.companies.rats?.shorts.moles).toBeCloseTo(put * (1 - change), 4);
+    expect(after.state.companies.rats?.shorts).toEqual({});
+    expect(after.state.rounds[0]?.payouts.rats).toBe(Math.round(put * (1 - change)));
+    expect(after.state.companies.rats?.cash).toBe(
+      (shorted.state.companies.rats?.cash ?? 0) + Math.round(put * (1 - change)),
+    );
   });
 
   it("pushes the price down for statuses, divided by the company's size", () => {

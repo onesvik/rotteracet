@@ -1,3 +1,4 @@
+import { quarter } from "../ui/format";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { roundTypes, screens } from "../content/rounds";
 import {
@@ -126,7 +127,7 @@ export function Game({
             <small className="muted">
               {over
                 ? "Game over"
-                : `Round ${state.round + 1}/${state.roundTypes.length} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
+                : `${quarter(state.round)} · ${state.round + 1}/${state.roundTypes.length} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
               {activity ? ` · ${activity}` : ""}
             </small>
           </div>

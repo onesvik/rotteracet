@@ -261,6 +261,8 @@ export interface RoundRecord {
   moves: Record<string, StockMove> | null;
   /** Per stock, each position holder's gain or loss this round (long and short together). */
   holderDeltas: Record<string, Record<string, number>>;
+  /** Cash each company got back when its positions closed after the market. */
+  payouts: Record<string, number>;
   businessOutcomes: BusinessOutcome[];
   /** Each company's value when the round started. */
   startValues: Record<string, number>;

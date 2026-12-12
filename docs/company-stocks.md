@@ -96,8 +96,9 @@ part is stored on the round record, so the newspaper and the market screen can s
 - **Short**: an inverse position. Each round it moves by the opposite of the price move
   (−10% price → +10% short). With the ±30% cap it can never reach zero, so a short can
   never cost more than was put in, and no company goes into debt from a short.
-- **Brokerage** stays at 3% of every buy and sell.
-- Every position is sold at the end of the final round.
+- **Brokerage** stays at 3% of every buy.
+- Every position is sold right after the market it was bought for (added after the first
+  build, so each round is a fresh bet the table sees pay off).
 - Positions belong to the company. A player who moves company does not take them along.
 
 ## Round flow
@@ -198,3 +199,6 @@ The sim moved several first guesses. The numbers live in `src/engine/balance.ts`
 - The fictional stocks were a big source of random swings that helped trailing companies
   catch up. Without them the leader holds on a little more often; the surprise part is
   what pulls it back.
+- **Positions close after every market** (later change). Result (4 companies, 300 games):
+  strong/smart 53%, weak/smart 31%, strong alone 12%, neither 4%; leader after round 5
+  wins 57% with 3 companies and 55% with 4.

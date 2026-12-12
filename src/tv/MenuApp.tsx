@@ -27,7 +27,7 @@ import {
   type StatusId,
 } from "../engine";
 import { openChannel } from "../sync/channel";
-import { money, stockPrice } from "../ui/format";
+import { money, quarter, stockPrice } from "../ui/format";
 import { statusEffect, TREATMENT } from "../ui/statusEffect";
 import { Fit } from "./Fit";
 import { playTimes } from "./queue";
@@ -65,8 +65,8 @@ function Menu({ state }: { state: State }) {
         <span>📋 What you can do</span>
         {state.screen !== "end" && (
           <span>
-            Round {state.round + 1} of {state.roundTypes.length} · {roundTypes[type].emoji}{" "}
-            {roundTypes[type].label}
+            {quarter(state.round)} · round {state.round + 1} of {state.roundTypes.length} ·{" "}
+            {roundTypes[type].emoji} {roundTypes[type].label}
           </span>
         )}
         <span className={open ? "good" : ""}>
@@ -171,7 +171,8 @@ function Shared({ state }: { state: State }) {
           Every company is a stock. Go long on another company (you win when its price rises) or
           short it (you win when it falls), never your own. Your own price counts in your value
           through the founder stake. Moves are capped at ±{percent(balance.stocks.cap)} a round.
-          Brokerage: {percent(balance.stocks.fee)} of every buy and sell.
+          Every position is sold after the market, so each round is a fresh bet. Brokerage:{" "}
+          {percent(balance.stocks.fee)} of every buy.
         </p>
         <ul>
           {allCompanies(state).map((c) => (
