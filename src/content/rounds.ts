@@ -9,7 +9,7 @@ import type {
 } from "../engine/types";
 
 export const roundTypes: Record<RoundType, { emoji: string; label: string; about: string }> = {
-  standard: { emoji: "📅", label: "Standard", about: "A normal month at the office." },
+  standard: { emoji: "📅", label: "Standard", about: "A normal quarter at the office." },
   boardMeeting: {
     emoji: "🗳️",
     label: "Board meeting",

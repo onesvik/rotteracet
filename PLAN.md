@@ -57,7 +57,7 @@ All money is in dollars ($), whole numbers only.
 
 ## Round flow
 
-One round is one month. Every round shows the same six screens on the TV; the round
+One round is one quarter, named Q1 2027, Q2 2027 and on (round 5 is Q1 2028). Every round shows the same six screens on the TV; the round
 type adds rules on top. All input goes through the GM: players see their options on the
 TV, discuss inside their company, and the CEO tells the GM what the company does.
 The activity is announced on round start and played after the decisions, so companies
@@ -139,7 +139,8 @@ GM buttons and validation.
 
 **Company actions**, every round:
 
-- Buy or sell stock.
+- Buy stock, long or short. Positions are sold after the market, so there is nothing to
+  sell here.
 - Buy or sell a side business.
 - Move office (see [Office](#office)).
 - Pay treatment for a member's status.
@@ -163,10 +164,10 @@ choose, for a second screen or to switch to on the TV. The game runs the same wi
   wheel results wait until the reel has stopped.
 
 ```
-ROUND 6 — BOARD MEETING                      Decisions
+Q2 2028 — BOARD MEETING                      Decisions
 Everyone:  $RATC $102 · $MOLE $64 · $PIGE $91       🥙 $8k · 🏠 $25k · 📦 $6k
 🐀 Ratco  $84,200   CEO 🐶 Ida
-  Sell    LAKS $38k · 🥙 $4k          Office  🚗 now · 🏢 $12k move
+  Sell    🥙 $4k                      Office  🚗 now · 🏢 $12k move
   🍾 Ola  −$3k a round, rehab $9k     🎰 Kari  2% of cash in slots, rehab $11k
   Bonus pool: 6 points to split       Coup: any member may challenge Ida
 ```
@@ -334,10 +335,14 @@ that were weighed and the problems it fixes are in
 - A short is an inverse position: each round it moves by the opposite of the price move
   (−10% price → +10% short). With the cap on moves it can never reach zero, so a short
   never costs more than was put in.
-- **Brokerage**: 3% of every buy and every sell goes to the broker, shown in the recap.
+- **One market per position**: every long and short is sold right after the market, at
+  the new price, and the cash goes back to the company. Each round is a fresh bet, and the
+  market screen shows each company what its bets made. A crypto bro's buy in the recap
+  rides the next market.
+- **Brokerage**: 3% of every buy goes to the broker, shown in the recap. The sale after the
+  market is free.
 - Positions belong to the company; a player who moves company does not take them along.
-  Every position is sold at the end of the game; the founder stake counts at its final
-  price.
+  The founder stake is never sold; it counts at its final price.
 
 **How prices move**
 
@@ -538,6 +543,8 @@ players see the disaster and the spin together.
   companies, each with this round's outcome (💰 income with amount, 😐 quiet, 💥 bankrupt
   with the upfront price lost). Bankruptcies get their own explosion moment with the
   reason in big text.
+- Last, a **Portfolios** panel: every company that held positions, with what the move
+  made it and the cash it got back when they were sold.
 
 ## Recap
 
@@ -598,7 +605,8 @@ Screen 6 of the round. It ends the round on people, not money.
 
 After the final round:
 
-1. All positions and side businesses are sold at current value. The founder stake stays
+1. Side businesses, and any position still open (a crypto bro's last buy), are sold at
+   current value. The founder stake stays
    in each company's value at its final price.
 2. Debt is subtracted. The company with the highest value wins.
 3. The player with the most career points is MVP. The screen also shows the most

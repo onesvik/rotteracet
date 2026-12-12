@@ -1,3 +1,4 @@
+import { quarter } from "../ui/format";
 import { useState, type ReactNode } from "react";
 import { businesses } from "../content/businesses";
 import { avatars, roundTypes } from "../content/rounds";
@@ -451,7 +452,7 @@ function RoundTypeForm() {
           const t = state.roundTypes[r] ?? "standard";
           return (
             <option key={r} value={r}>
-              Round {r + 1} ({roundTypes[t].label})
+              {quarter(r)} ({roundTypes[t].label})
             </option>
           );
         })}

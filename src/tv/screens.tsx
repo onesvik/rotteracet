@@ -24,7 +24,7 @@ import {
 } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { describeAction } from "../ui/describe";
-import { money, signedMoney, signedPercent, stockPrice } from "../ui/format";
+import { money, quarter, signedMoney, signedPercent, stockPrice } from "../ui/format";
 import { headlines } from "../ui/news";
 import { orderedBy, ordersIn } from "../ui/orders";
 import { Chart } from "./Chart";
@@ -34,7 +34,10 @@ import { CompanyName } from "../ui/CompanyName";
 
 /** How many reveal steps a screen has; the TV shows them one by one. */
 export function revealSteps(state: State, recap: RecapModel | null): number {
-  if (state.screen === "market") return stockIds(state).length + marketBusinessTypes(state).length;
+  if (state.screen === "market") {
+    const portfolios = portfolioResults(state).length > 0 ? 1 : 0;
+    return stockIds(state).length + marketBusinessTypes(state).length + portfolios;
+  }
   if (state.screen === "recap" && recap) return recap.beats.length + 1;
   return 0;
 }
@@ -46,6 +49,18 @@ function marketBusinessTypes(state: State): BusinessType[] {
 
 const companyName = (state: State, id: string) => state.companies[id]?.name ?? id;
 
+/** Each company that held positions this round: what the move made and the cash back. */
+function portfolioResults(state: State): { companyId: string; delta: number; payout: number }[] {
+  const record = currentRecord(state);
+  return Object.entries(record.payouts)
+    .map(([companyId, payout]) => ({
+      companyId,
+      payout,
+      delta: Object.values(record.holderDeltas).reduce((sum, d) => sum + (d[companyId] ?? 0), 0),
+    }))
+    .sort((a, b) => b.delta - a.delta);
+}
+
 // ---------------------------------------------------------------------------
 
 export function RoundStartTv({ state }: { state: State }) {
@@ -55,7 +70,7 @@ export function RoundStartTv({ state }: { state: State }) {
     <div className="tv-split">
       <div className="banner">
         <div className="big-emoji">{roundTypes[type].emoji}</div>
-        <h1>Round {state.round + 1}</h1>
+        <h1>{quarter(state.round)}</h1>
         <h2>{roundTypes[type].label}</h2>
         <p>{roundTypes[type].about}</p>
         <UpNext state={state} />
@@ -63,7 +78,7 @@ export function RoundStartTv({ state }: { state: State }) {
       <article className="paper">
         <header>
           <span>The Daily Rat</span>
-          <small>Month {state.round + 1}</small>
+          <small>{quarter(state.round)}</small>
         </header>
         {scandals.map((m, i) =>
           m.kind === "scandal" ? (
@@ -392,6 +407,8 @@ function CoupTv({ state }: { state: State }) {
 export function MarketTv({ state, revealed }: { state: State; revealed: number }) {
   const record = currentRecord(state);
   const types = marketBusinessTypes(state);
+  const portfolios = portfolioResults(state);
+  const portfoliosShown = stockIds(state).length + types.length < revealed;
   return (
     <div className="market">
       <div className="panels">
@@ -468,6 +485,25 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
             </div>
           );
         })}
+        {portfolios.length > 0 && (
+          <div className={`panel ${portfoliosShown ? "shown" : "hidden"}`}>
+            <header>
+              <span>
+                💼 <strong>Portfolios</strong> <small>sold after the market</small>
+              </span>
+            </header>
+            <div className="result outcomes">
+              {portfolios.map((p) => (
+                <div key={p.companyId}>
+                  {companyName(state, p.companyId)}{" "}
+                  <span className={p.delta >= 0 ? "good" : "bad"}>{signedMoney(p.delta)}</span>{" "}
+                  <small className="muted">→ {money(p.payout)} back</small>
+                </div>
+              ))}
+            </div>
+            {!portfoliosShown && <div className="face-down">?</div>}
+          </div>
+        )}
       </div>
     </div>
   );

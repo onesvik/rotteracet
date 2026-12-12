@@ -5,10 +5,13 @@ import {
   allCompanies,
   businessValue,
   companyOf,
+  longValue,
   currentRecord,
   currentType,
   members,
   price,
+  shortValue,
+  stockIds,
 } from "./queries";
 import { rng } from "./rng";
 import type { PricePart, PriceReason, RoundRecord, State, StockMove } from "./types";
@@ -147,10 +150,32 @@ export function previewMarket(state: State): Record<string, StockMove> {
   return planMoves(state);
 }
 
-/** Market screen: roll every side business, then move every price. */
+/**
+ * Market screen: roll every side business, move every price, then sell every long and
+ * short at the new prices. A position lives for one market.
+ */
 export function resolveMarket(state: State): void {
   rollBusinesses(state);
   movePrices(state);
+  closePositions(state);
+}
+
+function closePositions(state: State): void {
+  const record = currentRecord(state);
+  for (const company of allCompanies(state)) {
+    let total = 0;
+    for (const stock of stockIds(state)) {
+      const ticker = state.companies[stock]?.ticker ?? stock;
+      const long = longValue(state, company, stock);
+      const short = shortValue(company, stock);
+      if (long > 0) addCash(state, company.id, "stockTrade", long, `${ticker} closed`);
+      if (short > 0) addCash(state, company.id, "stockTrade", short, `${ticker} short closed`);
+      total += long + short;
+    }
+    if (total > 0) record.payouts[company.id] = total;
+    company.holdings = {};
+    company.shorts = {};
+  }
 }
 
 function movePrices(state: State): void {

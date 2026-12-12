@@ -1,3 +1,4 @@
+import { quarter } from "../ui/format";
 import { useState } from "react";
 import { screens } from "../content/rounds";
 import { demoConfig, partyConfig, SCREENS, type Screen } from "../engine";
@@ -20,7 +21,7 @@ export function DevApp() {
     try {
       const seed = `demo-${Date.now().toString(36)}`;
       const game = playDemo(seed, round, screen, party ? partyConfig() : demoConfig());
-      const label = screen === "end" ? "end" : `round ${round + 1}, ${screens[screen].label}`;
+      const label = screen === "end" ? "end" : `${quarter(round)}, ${screens[screen].label}`;
       const saved = await saves.createGame(`Demo (${label})`, game.config, seed);
       await saves.saveActions(saved.id, game);
       const channel = openChannel(() => undefined);
@@ -54,7 +55,7 @@ export function DevApp() {
         >
           {Array.from({ length: ROUNDS }, (_, i) => (
             <option key={i} value={i}>
-              Round {i + 1}
+              {quarter(i)}
             </option>
           ))}
         </select>

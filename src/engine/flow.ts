@@ -156,6 +156,7 @@ function emptyRecord(state: State): RoundRecord {
     companyScores: {},
     moves: null,
     holderDeltas: {},
+    payouts: {},
     businessOutcomes: [],
     startValues: Object.fromEntries(allCompanies(state).map((c) => [c.id, companyValue(state, c)])),
     revenue: {},
