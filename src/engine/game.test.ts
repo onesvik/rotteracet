@@ -18,7 +18,7 @@ import {
 } from "./queries";
 import { recapSteps } from "./recap";
 import { slotWeights } from "./wheel";
-import { availableActions, check } from "./rules";
+import { availableActions, check, draftTurn } from "./rules";
 import type { Game, GameConfig, RoundType, Screen, State, StatusId } from "./types";
 import { STATUSES } from "./types";
 
@@ -193,7 +193,7 @@ describe("activities", () => {
     const recap = playUntil(placed, at(0, "recap"));
     const revenue = recap.state.rounds[0]?.revenue ?? {};
     const base = defaultBalance.company.baseRevenue.startup;
-    const spread = defaultBalance.company.revenueSpread;
+    const spread = defaultBalance.roundTypes.standard.spread;
     expect(revenue.moles).toBe(Math.round(base * (1 + spread)));
     expect(revenue.rats).toBe(Math.round(base * (1 - spread)));
   });
@@ -290,7 +290,7 @@ describe("decisions", () => {
     const rent = recap.state.ledger.find((e) => e.companyId === "rats" && e.kind === "rent");
     expect(rent?.amount).toBe(-offices.tower.rent);
     const score = recap.state.rounds[0]?.companyScores.rats ?? 0.5;
-    const spread = company.revenueSpread;
+    const spread = defaultBalance.roundTypes.standard.spread;
     expect(recap.state.rounds[0]?.revenue.rats).toBe(
       Math.round(
         company.baseRevenue.startup * (1 - spread + 2 * spread * score) * offices.tower.revenue,
@@ -327,8 +327,14 @@ describe("players moving", () => {
       playerId: "ola",
       trigger: { kind: "fired", by: "kari" },
     });
+    // Severance grows with what the company is worth.
     const severance = fired.state.ledger.find((e) => e.kind === "severance");
-    expect(severance).toMatchObject({ companyId: "rats", amount: -10_000, playerId: "ola" });
+    const value = companyValue(state, company(state, "rats"));
+    expect(severance).toMatchObject({
+      companyId: "rats",
+      amount: -Math.round(value * defaultBalance.company.severance),
+      playerId: "ola",
+    });
   });
 
   it("does not let a company fire when sizes would drift too far apart", () => {
@@ -341,49 +347,64 @@ describe("players moving", () => {
     );
   });
 
-  it("places every player fired in a recession after decisions", () => {
-    const { state, game } = playUntil(start("recession", partyConfig()), at(5, "decisions"));
-    expect(state.roundTypes[5]).toBe("recession");
+  it("drafts every player fired in a recession, the company worth least first", () => {
+    const { state, game } = playUntil(start("recession", partyConfig()), at(3, "decisions"));
+    expect(state.roundTypes[3]).toBe("recession");
     expect(check(state, { type: "advance" })).toMatch(/must fire/);
     const sizes = (s: State) =>
       Object.keys(s.companies)
         .map((id) => members(s, id).length)
         .sort();
     const before = sizes(state);
-    const done = playUntil({ game, state }, at(5, "market"));
+    // Every company fires; nobody is placed yet.
+    let current = { game, state };
+    for (const id of Object.keys(state.companies)) {
+      const target = members(current.state, id).find(
+        (p) => p.id !== current.state.companies[id]?.ceoId,
+      );
+      current = run(current.game, current.state, {
+        type: "fire",
+        companyId: id,
+        playerId: target?.id ?? "",
+      });
+    }
+    expect(current.state.unplaced).toHaveLength(3);
+    current = playUntil(current, (s) => s.pendingSpins.length === 0);
+    const order = leaderboard(current.state)
+      .map((s) => s.companyId)
+      .reverse();
+    expect(draftTurn(current.state)).toBe(order[0]);
+    expect(check(current.state, { type: "advance" })).toMatch(/picks in the draft/);
+    // Nobody takes back their own, and the turn moves on.
+    const own = current.state.unplaced.find((u) => u.from === order[0]);
+    expect(
+      check(current.state, {
+        type: "draftPick",
+        companyId: order[0] ?? "",
+        playerId: own?.playerId ?? "",
+      }),
+    ).toMatch(/cannot take/);
+    expect(
+      check(current.state, {
+        type: "draftPick",
+        companyId: order[1] ?? "",
+        playerId: current.state.unplaced[0]?.playerId ?? "",
+      }),
+    ).toMatch(/not .* turn/);
+    const done = playUntil(current, at(3, "market"));
     expect(done.state.unplaced).toEqual([]);
     expect(sizes(done.state)).toEqual(before);
-    const fired = done.state.moments.filter((m) => m.kind === "fired" && m.round === 5);
-    expect(fired).toHaveLength(3);
-  });
-
-  it("moves a player on an accepted offer, and pays the selling company", () => {
-    const { game, state } = playUntil(start("offer", partyConfig()), at(4, "decisions"));
-    expect(state.roundTypes[4]).toBe("transferWindow");
-    const from = state.players.ida?.companyId ?? "";
-    const to = Object.keys(state.companies).find((id) => id !== from) ?? "";
-    const moved = run(game, state, {
-      type: "offer",
-      companyId: to,
-      playerId: "ida",
-      amount: 20_000,
-      accepted: true,
-    });
-    expect(moved.state.players.ida?.companyId).toBe(to);
-    expect(cash(moved.state, to)).toBe(cash(state, to) - 20_000);
-    expect(cash(moved.state, from)).toBe(cash(state, from) + 20_000);
+    expect(done.state.rounds[3]?.drafted).toEqual(order);
+    const joined = done.state.moments.filter((m) => m.kind === "joined" && m.round === 3);
+    expect(
+      joined.every((m) => m.kind === "joined" && m.reason === "draft" && m.from !== m.companyId),
+    ).toBe(true);
   });
 
   it("makes a company pick a new CEO when its CEO leaves", () => {
     const { game, state } = playUntil(start("ceo", partyConfig()), at(4, "decisions"));
     const ceo = state.companies.rats?.ceoId ?? "";
-    const moved = run(game, state, {
-      type: "offer",
-      companyId: "moles",
-      playerId: ceo,
-      amount: 0,
-      accepted: true,
-    });
+    const moved = run(game, state, { type: "movePlayer", playerId: ceo, companyId: "moles" });
     expect(moved.state.companies.rats?.ceoId).toBeNull();
     expect(check(moved.state, { type: "advance" })).toMatch(/new CEO/);
     const picked = run(moved.game, moved.state, {

@@ -1,7 +1,7 @@
 import type { Action } from "./actions";
 import { activePlayers, allCompanies, currentRecord, currentType, members } from "./queries";
 import { rng } from "./rng";
-import { advanceBlockers, firable } from "./rules";
+import { advanceBlockers, draftable, draftTurn, firable } from "./rules";
 import type { State } from "./types";
 
 /**
@@ -50,6 +50,16 @@ export function nextAutoAction(state: State): Action | null {
         (a, b) => Object.keys(b.statuses).length - Object.keys(a.statuses).length,
       )[0];
       if (target) return { type: "fire", companyId: company.id, playerId: target.id };
+    }
+    // The draft: take the fired player with the fewest statuses.
+    const turn = draftTurn(state);
+    if (turn) {
+      const pick = draftable(state, turn).sort(
+        (a, b) =>
+          Object.keys(state.players[a]?.statuses ?? {}).length -
+          Object.keys(state.players[b]?.statuses ?? {}).length,
+      )[0];
+      if (pick) return { type: "draftPick", companyId: turn, playerId: pick };
     }
   }
 

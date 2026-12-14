@@ -27,10 +27,11 @@ export function revenueFor(state: State, company: CompanyState): number {
   const { balance } = state;
   const record = currentRecord(state);
   const score = record.companyScores[company.id] ?? 0.5;
-  const spread = balance.company.revenueSpread;
+  const type = balance.roundTypes[currentType(state)];
+  const spread = type.spread;
   let factor =
     (1 - spread + 2 * spread * score) *
-    balance.roundTypes[currentType(state)].revenue *
+    type.revenue *
     balance.offices[company.office].revenue *
     (1 + company.revenueBoost);
   const ceo = company.ceoId === null ? null : state.players[company.ceoId];

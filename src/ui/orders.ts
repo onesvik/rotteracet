@@ -9,7 +9,7 @@ const ORDERS = [
   "moveOffice",
   "treat",
   "fire",
-  "offer",
+  "draftPick",
   "stageCoup",
 ] as const;
 export type Order = Extract<Action, { type: (typeof ORDERS)[number] }>;

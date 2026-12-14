@@ -156,8 +156,8 @@ export function reduce(state: State, action: Action): void {
     case "fire":
       drama.fire(state, action.companyId, action.playerId);
       return;
-    case "offer":
-      drama.offer(state, action.companyId, action.playerId, action.amount, action.accepted);
+    case "draftPick":
+      drama.draftPick(state, action.companyId, action.playerId);
       return;
 
     case "stageCoup":

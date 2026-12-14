@@ -140,6 +140,8 @@ export function planMoves(state: State): Record<string, StockMove> {
   const record = currentRecord(state);
   const { stocks, roundTypes } = state.balance;
   const activity = activityReasons(state, record);
+  const { swing } = roundTypes[currentType(state)];
+  const cap = stocks.cap * (swing > 1 ? 1.5 : 1);
   const moves: Record<string, StockMove> = {};
   for (const company of allCompanies(state)) {
     const from = price(state, company.id);
@@ -149,19 +151,24 @@ export function planMoves(state: State): Record<string, StockMove> {
       ...(activity.has(company.id) ? [activity.get(company.id) as PriceReason] : []),
       ...statusReasons(state, company.id),
       ...eventReasons(state, company.id),
-      { part: "market", amount: roundTypes[currentType(state)].market + noise },
+      { part: "market", amount: noise },
     ];
+    // A bull market blows up what the company did: the activity and events, not the noise.
+    for (const reason of reasons) {
+      if (reason.part === "activity" || reason.part === "events") reason.amount *= swing;
+    }
     const parts = Object.fromEntries(PRICE_PARTS.map((p) => [p, 0])) as Record<PricePart, number>;
     for (const reason of reasons) parts[reason.part] += reason.amount;
     const nudge = state.nudges[company.id];
     if (nudge) {
       const sum = PRICE_PARTS.reduce((s, p) => s + parts[p], 0);
-      const amount = nudge === "boom" ? stocks.nudge : nudge === "crash" ? -stocks.nudge : -sum;
+      const push = stocks.nudge * swing;
+      const amount = nudge === "boom" ? push : nudge === "crash" ? -push : -sum;
       reasons.push({ part: "gm", nudge, amount });
       parts.gm += amount;
     }
     const total = PRICE_PARTS.reduce((s, p) => s + parts[p], 0);
-    const capped = Math.max(-stocks.cap, Math.min(stocks.cap, total));
+    const capped = Math.max(-cap, Math.min(cap, total));
     moves[company.id] = { from, to: cents(from * (1 + capped)), parts, reasons };
   }
   return moves;

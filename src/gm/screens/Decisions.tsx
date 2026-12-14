@@ -15,7 +15,8 @@ import {
   firable,
   members,
   OFFICES,
-  offerable,
+  draftable,
+  draftTurn,
   longValue,
   price,
   severance,
@@ -30,7 +31,7 @@ import { ordersIn } from "../../ui/orders";
 import { statusEffect, TREATMENT } from "../../ui/statusEffect";
 import { useGame } from "../context";
 import { Statuses } from "../Leaderboard";
-import { Card, ConfirmButton, NumberInput, PlayerName, PlayerSelect } from "../widgets";
+import { Card, ConfirmButton, NumberInput, PlayerName } from "../widgets";
 import { MarketPreview } from "./MarketPreview";
 
 /**
@@ -49,6 +50,7 @@ export function Decisions({ live }: { live: boolean }) {
           {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
         </p>
       )}
+      {live && <Draft />}
       {live && <WhoOrders selected={selected} onSelect={setSelected} />}
       {live && company && <OrderPanel key={company.id} company={company} />}
       <Orders />
@@ -101,6 +103,39 @@ function WhoOrders({
             </button>
           );
         })}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Recession draft, once every firing is in: the company worth least takes a fired player
+ * first. A company never takes back its own.
+ */
+function Draft() {
+  const { state, dispatch } = useGame();
+  const turn = draftTurn(state);
+  if (!turn) return null;
+  const ids = draftable(state, turn);
+  return (
+    <Card title={`📋 Draft: ${state.companies[turn]?.name ?? turn} picks`}>
+      <p className="small muted">The company worth least picks first. Tap who they take.</p>
+      <div className="chips">
+        {state.unplaced.map((u) => (
+          <button
+            key={u.playerId}
+            type="button"
+            className="chip big-chip"
+            disabled={!ids.includes(u.playerId)}
+            onClick={() => dispatch({ type: "draftPick", companyId: turn, playerId: u.playerId })}
+          >
+            <span>
+              <PlayerName state={state} id={u.playerId} />{" "}
+              <Statuses state={state} id={u.playerId} />
+            </span>
+            <small className="muted">from {state.companies[u.from]?.name ?? u.from}</small>
+          </button>
+        ))}
       </div>
     </Card>
   );
@@ -249,11 +284,6 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
             ))}
           </Group>
         )}
-        {can.includes("offer") && (
-          <Group title="💼 Make an offer">
-            <OfferForm company={c} />
-          </Group>
-        )}
         {challengers.length > 0 && (
           <Group title="🗡️ Coup">
             {challengers.map((p) => (
@@ -376,56 +406,5 @@ function StockTable({
         })}
       </tbody>
     </table>
-  );
-}
-
-/** An offer for another company's player. The player answers on the spot. */
-function OfferForm({ company: c }: { company: CompanyState }) {
-  const { state, dispatch } = useGame();
-  const [target, setTarget] = useState("");
-  const [amount, setAmount] = useState(0);
-  const send = (accepted: boolean) => {
-    if (dispatch({ type: "offer", companyId: c.id, playerId: target, amount, accepted })) {
-      setTarget("");
-      setAmount(0);
-    }
-  };
-  const from = target ? state.players[target]?.companyId : null;
-  return (
-    <div className="form">
-      <PlayerSelect
-        state={state}
-        value={target}
-        onChange={setTarget}
-        ids={offerable(state, c).map((p) => p.id)}
-      />
-      <label>
-        Cash to their company
-        <NumberInput value={amount} onChange={setAmount} min={0} step={1_000} />
-      </label>
-      <small className="muted">
-        From {c.name}'s cash ({money(c.cash)})
-        {from ? ` to ${state.companies[from]?.name ?? "?"}` : ""}
-      </small>
-      <button
-        type="button"
-        className="primary"
-        disabled={!target}
-        onClick={() => {
-          send(true);
-        }}
-      >
-        👍 They said yes
-      </button>
-      <button
-        type="button"
-        disabled={!target}
-        onClick={() => {
-          send(false);
-        }}
-      >
-        👎 They said no
-      </button>
-    </div>
   );
 }

@@ -26,7 +26,6 @@ function isOverlay(m: Moment): boolean {
     case "bankrupt":
     case "fired":
     case "joined":
-    case "offerDeclined":
     case "coup":
     case "doomscroll":
     case "tierChange":

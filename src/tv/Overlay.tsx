@@ -251,20 +251,12 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
         emoji: "🤝",
         title: `${name(m.playerId)} joins ${company(m.companyId)}`,
         text:
-          m.reason === "offer"
-            ? `${company(m.companyId)} paid ${m.from ? company(m.from) : "the old company"} ${money(m.amount)}.`
+          m.reason === "draft"
+            ? `${company(m.companyId)} picked ${name(m.playerId)} in the draft.`
             : m.reason === "fired"
               ? `${company(m.companyId)} is the smallest company, so ${name(m.playerId)} lands there.`
               : undefined,
         tone: "good",
-        playerId: m.playerId,
-      };
-    case "offerDeclined":
-      return {
-        emoji: "🙅",
-        title: `${name(m.playerId)} said no to ${company(m.companyId)}`,
-        text: `Turned down an offer of ${money(m.amount)}.`,
-        tone: "bad",
         playerId: m.playerId,
       };
     case "coup":

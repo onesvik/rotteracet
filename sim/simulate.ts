@@ -36,11 +36,11 @@ const ROUNDS: RoundType[] = [
   "standard",
   "standard",
   "standard",
-  "bullMarket",
-  "transferWindow",
   "recession",
   "standard",
-  "transferWindow",
+  "standard",
+  "standard",
+  "bullMarket",
   "standard",
   "final",
 ];
@@ -303,11 +303,11 @@ export function simulateGame(
   const start = config.startingCash + balance.stocks.founderShares * balance.stocks.startPrice;
 
   // Revenue the placings added or cost, after corporate tax: the activities' money.
-  const spread = state.balance.company.revenueSpread;
   const keep = 1 - state.balance.taxes.corporate;
   const fromActivities = new Map<string, number>();
   const placingScore = new Map<string, number>();
   for (const record of state.rounds) {
+    const spread = state.balance.roundTypes[record.type].spread;
     for (const [id, revenue] of Object.entries(record.revenue)) {
       const score = record.companyScores[id] ?? 0.5;
       const factor = 1 - spread + 2 * spread * score;
@@ -345,7 +345,7 @@ export function simulateGame(
     coups: moments.filter((m) => m.kind === "coup").length,
     coupsPassed: moments.filter((m) => m.kind === "coup" && m.passed).length,
     fired: moments.filter((m) => m.kind === "fired").length,
-    transfers: moments.filter((m) => m.kind === "joined" && m.reason === "offer").length,
+    transfers: moments.filter((m) => m.kind === "joined" && m.reason === "draft").length,
     bankruptcies: moments.filter((m) => m.kind === "bankrupt").length,
     businessesBought: state.ledger.filter((e) => e.kind === "businessTrade" && e.amount < 0).length,
     officeMoves: movers.size,

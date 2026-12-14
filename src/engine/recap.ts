@@ -46,7 +46,7 @@ const TAIL_STEPS: LedgerStep[] = [
   ["treatment", ["treatment"]],
   ["ceoPay", ["ceoPay"]],
   ["brokerage", ["brokerage"]],
-  ["jobs", ["severance", "transfer"]],
+  ["jobs", ["severance"]],
   ["slots", ["slots"]],
   ["wealthTax", ["tax"], "wealth"],
   ["interest", ["interest"]],

@@ -137,7 +137,7 @@ export function leaderboard(state: State): Standing[] {
   }));
 }
 
-/** Status costs, treatment and severance grow with the company's tier. */
+/** Status costs and treatment grow with the company's tier. */
 export function tierScale(state: State, company: CompanyState | null): number {
   return state.balance.company.tierScale[company?.tier ?? "startup"];
 }
@@ -164,8 +164,9 @@ export function businessPrice(state: State, type: BusinessType): number {
   return state.balance.businesses[type].price;
 }
 
+/** Severance grows with what the company is worth. */
 export function severance(state: State, company: CompanyState): number {
-  return Math.round(state.balance.company.severance * tierScale(state, company));
+  return Math.round(Math.max(0, companyValue(state, company)) * state.balance.company.severance);
 }
 
 /** The average price of every stock: the market the CEOs are measured against. */

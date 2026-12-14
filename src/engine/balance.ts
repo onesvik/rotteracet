@@ -17,16 +17,16 @@ export interface Balance {
   roundTypes: Record<
     RoundType,
     {
-      /** Push on every stock this round (0.06 = +6%). */
-      market: number;
       revenue: number;
+      /** Revenue factor runs from 1 − spread (last in the activity) to 1 + spread (first). */
+      spread: number;
+      /** The activity, events and GM nudges move prices this many times as much. */
+      swing: number;
     }
   >;
   company: {
     /** Revenue per round by tier, before the placing factor. */
     baseRevenue: Record<Tier, number>;
-    /** Revenue factor runs from 1 − spread (last) to 1 + spread (first). */
-    revenueSpread: number;
     /** Minimum company value per tier. */
     tierValue: Record<Tier, number>;
     /** Status costs, treatment and severance grow with the tier. */
@@ -34,6 +34,7 @@ export interface Balance {
     /** Company sizes may differ by at most this many players after a firing or offer. */
     maxSizeGap: number;
     minSize: number;
+    /** Firing someone costs this share of the company's value. */
     severance: number;
     debtInterest: number;
   };
@@ -49,7 +50,7 @@ export interface Balance {
     founderShares: number;
     /** Brokerage: share of every buy and sell that goes to the broker. */
     fee: number;
-    /** The largest move in one round, either way (0.3 = ±30%). */
+    /** The largest move in one round, either way (0.3 = ±30%). × 1.5 when the swing is up. */
     cap: number;
     /** Activity: winner gets +place, last place −place, the rest in between. */
     place: number;
@@ -137,20 +138,18 @@ export interface Balance {
 
 export const defaultBalance: Balance = {
   roundTypes: {
-    standard: { market: 0, revenue: 1 },
-    transferWindow: { market: 0, revenue: 1 },
-    recession: { market: -0.06, revenue: 0.8 },
-    bullMarket: { market: 0.06, revenue: 1.1 },
-    final: { market: 0, revenue: 2 },
+    standard: { revenue: 1, spread: 0.15, swing: 1 },
+    recession: { revenue: 0.8, spread: 0.15, swing: 1 },
+    bullMarket: { revenue: 1.1, spread: 0.4, swing: 2 },
+    final: { revenue: 2, spread: 0.15, swing: 1 },
   },
   company: {
     baseRevenue: { startup: 70_000, scaleup: 85_000, corporation: 100_000, unicorn: 115_000 },
-    revenueSpread: 0.15,
     tierValue: { startup: 0, scaleup: 400_000, corporation: 650_000, unicorn: 1_050_000 },
     tierScale: { startup: 1, scaleup: 1.5, corporation: 2, unicorn: 3 },
     maxSizeGap: 2,
     minSize: 2,
-    severance: 10_000,
+    severance: 0.04,
     debtInterest: 0.1,
   },
   offices: {

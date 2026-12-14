@@ -12,13 +12,7 @@ export const SCREENS = [
 export type RoundScreen = (typeof SCREENS)[number];
 export type Screen = RoundScreen | "end";
 
-export const ROUND_TYPES = [
-  "standard",
-  "transferWindow",
-  "recession",
-  "bullMarket",
-  "final",
-] as const;
+export const ROUND_TYPES = ["standard", "recession", "bullMarket", "final"] as const;
 export type RoundType = (typeof ROUND_TYPES)[number];
 
 export const OFFICES = ["garage", "office", "tower"] as const;
@@ -285,6 +279,8 @@ export interface RoundRecord {
   fired: string[];
   /** Companies that had a coup this round. */
   coups: string[];
+  /** Recession draft: companies that have picked a fired player, in order. */
+  drafted: string[];
 }
 
 export interface PendingSpin {
@@ -325,7 +321,6 @@ export type LedgerKind =
   | "interest"
   | "wheel"
   | "severance"
-  | "transfer"
   | "hush"
   | "correction"
   | "ceoPay"
@@ -366,9 +361,8 @@ type MomentBody =
       playerId: string;
       from: string | null;
       amount: number;
-      reason: "fired" | "offer" | "gm";
+      reason: "fired" | "draft" | "gm";
     }
-  | { kind: "offerDeclined"; companyId: string; playerId: string; amount: number }
   | {
       kind: "coup";
       companyId: string;

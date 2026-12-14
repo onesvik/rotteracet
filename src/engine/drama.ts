@@ -39,7 +39,7 @@ function join(
   state: State,
   playerId: string,
   companyId: string,
-  reason: "fired" | "offer" | "gm",
+  reason: "fired" | "draft" | "gm",
   amount = 0,
 ): void {
   const from = leave(state, playerId);
@@ -58,7 +58,7 @@ function join(
 
 /**
  * The CEO fires a member. The company pays severance; the player spins and joins the
- * smallest other company. In a recession they wait until every firing is in.
+ * smallest other company. In a recession they go to the draft once every firing is in.
  */
 export function fire(state: State, companyId: string, playerId: string): void {
   const company = getCompany(state, companyId);
@@ -83,9 +83,16 @@ export function fire(state: State, companyId: string, playerId: string): void {
   if (to) join(state, playerId, to.id, "fired");
 }
 
+/** Recession draft: the company whose turn it is takes a fired player. */
+export function draftPick(state: State, companyId: string, playerId: string): void {
+  state.unplaced = state.unplaced.filter((u) => u.playerId !== playerId);
+  currentRecord(state).drafted.push(companyId);
+  join(state, playerId, companyId, "draft");
+}
+
 /**
- * Recession: every fired player goes to a company other than their own, so that sizes end
- * up as even as possible. Ties go to the companies with the lowest value. There are few
+ * Fallback for fired players nobody drafted (the game ended early): every one goes to a
+ * company other than their own, so that sizes end up as even as possible. Ties go to the companies with the lowest value. There are few
  * companies and at most one firing each, so trying every placement is cheap.
  */
 export function placeUnplaced(state: State): void {
@@ -119,30 +126,6 @@ export function placeUnplaced(state: State): void {
     const to = placement[i];
     if (to) join(state, playerId, to, "fired");
   });
-}
-
-export function offer(
-  state: State,
-  companyId: string,
-  playerId: string,
-  amount: number,
-  accepted: boolean,
-): void {
-  if (!accepted) {
-    state.moments.push({
-      kind: "offerDeclined",
-      companyId,
-      playerId,
-      amount,
-      round: state.round,
-      screen: state.screen,
-    });
-    return;
-  }
-  const seller = companyOf(state, playerId);
-  addCash(state, companyId, "transfer", -amount, null, playerId);
-  if (seller) addCash(state, seller.id, "transfer", amount, null, playerId);
-  join(state, playerId, companyId, "offer", amount);
 }
 
 /** GM power: moves a player as the table agreed. No money changes hands. */

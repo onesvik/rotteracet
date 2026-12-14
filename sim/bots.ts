@@ -2,14 +2,12 @@ import type { Action } from "../src/engine/actions";
 import {
   businessPrice,
   ceoCrisis,
-  currentType,
   leaderboard,
   members,
   price,
   treatmentCost,
 } from "../src/engine/queries";
 import type { Rng } from "../src/engine/rng";
-import { offerable } from "../src/engine/rules";
 import type { BusinessType, Office, Side, State } from "../src/engine/types";
 import { CURABLE } from "../src/engine/wheel";
 
@@ -189,19 +187,6 @@ export function companyDecisions(
     }
   }
 
-  if (currentType(state) === "transferWindow" && r.chance(0.3)) {
-    const target = r.shuffle(offerable(state, company))[0];
-    const amount = Math.floor(cash * 0.1);
-    if (target && amount > 0) {
-      actions.push({
-        type: "offer",
-        companyId,
-        playerId: target.id,
-        amount,
-        accepted: r.chance(0.5),
-      });
-    }
-  }
   return actions;
 }
 

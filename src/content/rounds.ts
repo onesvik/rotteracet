@@ -2,20 +2,16 @@ import type { ActivityMode, Office, RoundConfig, RoundType, Screen, Tier } from 
 
 export const roundTypes: Record<RoundType, { emoji: string; label: string; about: string }> = {
   standard: { emoji: "📅", label: "Standard", about: "A normal quarter at the office." },
-  transferWindow: {
-    emoji: "🔁",
-    label: "Transfer window",
-    about: "Companies can make offers for other companies' players.",
-  },
   recession: {
     emoji: "📉",
     label: "Recession",
-    about: "Market and revenue are down, and every company must fire someone.",
+    about:
+      "Revenue is down. Every company must fire someone, and the fired go to a draft: the company worth least picks first.",
   },
   bullMarket: {
     emoji: "🐂",
     label: "Bull market",
-    about: "Market and revenue are up.",
+    about: "Hype: the activity decides much more revenue, and stocks swing twice as hard.",
   },
   final: {
     emoji: "🏁",
@@ -56,11 +52,11 @@ const STANDARD_EVENING: RoundType[] = [
   "standard",
   "standard",
   "standard",
-  "bullMarket",
-  "transferWindow",
   "recession",
   "standard",
-  "transferWindow",
+  "standard",
+  "standard",
+  "bullMarket",
   "standard",
   "final",
 ];
@@ -68,8 +64,8 @@ const STANDARD_EVENING: RoundType[] = [
 const SHORT_EVENING: RoundType[] = [
   "standard",
   "standard",
-  "transferWindow",
   "recession",
+  "standard",
   "bullMarket",
   "final",
 ];

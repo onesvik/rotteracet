@@ -4,6 +4,7 @@ import {
   allCompanies,
   businessPrice,
   companyOf,
+  companyValue,
   currentRecord,
   currentType,
   getCompany,
@@ -34,7 +35,6 @@ export const COMPANY_ACTIONS = [
   "moveOffice",
   "treat",
   "fire",
-  "offer",
 ] as const;
 export type CompanyActionKind = (typeof COMPANY_ACTIONS)[number];
 
@@ -54,14 +54,59 @@ export function firable(state: State, company: CompanyState): PlayerState[] {
   return to && sizesOk(state, sizesAfter(state, company.id, to.id)) ? staff : [];
 }
 
-/** Players in other companies the company may make an offer for (transfer window). */
-export function offerable(state: State, company: CompanyState): PlayerState[] {
-  if (!deciding(state) || currentType(state) !== "transferWindow") return [];
-  return activePlayers(state).filter(
-    (p) =>
-      p.companyId !== null &&
-      p.companyId !== company.id &&
-      sizesOk(state, sizesAfter(state, p.companyId, company.id)),
+/** Recession: a company that still has to fire someone. */
+function mustFire(state: State, c: CompanyState): boolean {
+  return !currentRecord(state).fired.includes(c.id) && firable(state, c).length > 0;
+}
+
+/**
+ * Recession draft: once every firing is in, the companies that fired take turns picking a
+ * fired player, the lowest value first. Returns whose turn it is, or null.
+ */
+export function draftTurn(state: State): string | null {
+  if (state.screen !== "decisions" || currentType(state) !== "recession") return null;
+  if (state.unplaced.length === 0) return null;
+  if (allCompanies(state).some((c) => mustFire(state, c))) return null;
+  const record = currentRecord(state);
+  const waiting = allCompanies(state).filter(
+    (c) => record.fired.includes(c.id) && !record.drafted.includes(c.id),
+  );
+  waiting.sort((a, b) => companyValue(state, a) - companyValue(state, b));
+  return waiting[0]?.id ?? null;
+}
+
+/**
+ * The fired players a company may take in the draft: never its own, and never one that
+ * would leave a later company with only its own fired player to take.
+ */
+export function draftable(state: State, companyId: string): string[] {
+  const record = currentRecord(state);
+  const later = allCompanies(state)
+    .filter((c) => record.fired.includes(c.id) && !record.drafted.includes(c.id))
+    .map((c) => c.id)
+    .filter((id) => id !== companyId);
+  return state.unplaced
+    .filter((u) => u.from !== companyId)
+    .filter((u) =>
+      canPlace(
+        state.unplaced.filter((x) => x.playerId !== u.playerId),
+        later,
+      ),
+    )
+    .map((u) => u.playerId);
+}
+
+/** Every fired player can still go to a different later picker than the one that fired them. */
+function canPlace(players: { from: string }[], pickers: string[]): boolean {
+  const [first, ...rest] = players;
+  if (!first) return true;
+  return pickers.some(
+    (p, i) =>
+      p !== first.from &&
+      canPlace(
+        rest,
+        pickers.filter((_, j) => j !== i),
+      ),
   );
 }
 
@@ -83,7 +128,6 @@ const companyCan: Record<CompanyActionKind, (state: State, c: CompanyState) => b
       }),
     ),
   fire: (state, c) => firable(state, c).length > 0,
-  offer: (state, c) => c.cash >= 0 && offerable(state, c).length > 0,
 };
 
 const playerCan: Record<PlayerActionKind, (state: State, p: PlayerState) => boolean> = {
@@ -116,10 +160,10 @@ export function advanceBlockers(state: State): string[] {
   }
   if (state.screen === "decisions" && currentType(state) === "recession") {
     for (const c of allCompanies(state)) {
-      if (!record.fired.includes(c.id) && firable(state, c).length > 0) {
-        blockers.push(`${c.name} must fire someone (recession)`);
-      }
+      if (mustFire(state, c)) blockers.push(`${c.name} must fire someone (recession)`);
     }
+    const turn = draftTurn(state);
+    if (turn) blockers.push(`${state.companies[turn]?.name ?? turn} picks in the draft`);
   }
   return blockers;
 }
@@ -309,16 +353,11 @@ function checkOrThrow(state: State, action: Action): string | null {
       if (c.ceoId === p.id) return "The CEO cannot fire themselves";
       return firable(state, c).some((x) => x.id === p.id) ? null : `${c.name} cannot fire now`;
     }
-    case "offer": {
-      const c = needCompany(state, action.companyId, "offer");
+    case "draftPick": {
+      const c = getCompany(state, action.companyId);
       const p = getPlayer(state, action.playerId);
-      if (!offerable(state, c).some((x) => x.id === p.id)) {
-        return `${c.name} cannot make an offer for ${p.name}`;
-      }
-      if (!Number.isInteger(action.amount) || action.amount < 0) {
-        return "The offer must be whole dollars";
-      }
-      return action.amount > c.cash ? `${c.name} does not have that much cash` : null;
+      if (draftTurn(state) !== c.id) return `It is not ${c.name}'s turn in the draft`;
+      return draftable(state, c.id).includes(p.id) ? null : `${c.name} cannot take ${p.name}`;
     }
 
     case "stageCoup": {

@@ -166,6 +166,7 @@ function emptyRecord(state: State): RoundRecord {
     growth: {},
     fired: [],
     coups: [],
+    drafted: [],
   };
 }
 

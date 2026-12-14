@@ -13,7 +13,6 @@ import {
   firable,
   members,
   OFFICES,
-  offerable,
   longValue,
   price,
   replayValid,
@@ -256,9 +255,6 @@ function Shared({ state }: { state: State }) {
             CEO takes {percent(balance.ceo.forbesPay)} of the cash, then{" "}
             {percent(2 * balance.ceo.forbesPay)}, and more every round until thrown out.
           </li>
-          <li>
-            <strong>Transfer window:</strong> buy a player from another company.
-          </li>
         </ul>
       </section>
     </div>
@@ -282,7 +278,6 @@ function CompanyMenu({ state, company: c }: { state: State; company: CompanyStat
   ];
   const moves = can.includes("moveOffice") ? OFFICES.filter((o) => o !== c.office) : [];
   const fire = can.includes("fire") ? firable(state, c) : [];
-  const poach = can.includes("offer") ? offerable(state, c) : [];
   return (
     <div className="tv-company menu-company">
       <header>
@@ -340,7 +335,6 @@ function CompanyMenu({ state, company: c }: { state: State; company: CompanyStat
         {fire.length > 0 && (
           <span className="chip">🔥 Fire someone ({money(severance(state, c))} severance)</span>
         )}
-        {poach.length > 0 && <span className="chip">💼 Buy a player from another company</span>}
         {coup && <span className="chip">🗡️ Coup</span>}
       </div>
     </div>
