@@ -624,6 +624,13 @@ After the final round:
 2. Debt is subtracted. The company with the highest value wins.
    There is no MVP. Each player's profile gets the game, and a win if their company won.
 
+The TV shows the winning company and its members, the other companies' values, every
+stock's price over the whole game in one chart, and the evening's highlights: the best and
+worst quarter for a stock, the best and worst trade, the player with most trophies, the
+most expensive habits (statuses, treatment and slots), the failure wheel regular, and how
+many CEOs were ousted or made the cover of Forbes. A highlight that never happened is left
+out.
+
 ## Fairness
 
 - Revenue does not grow with headcount, and company sizes differ by at most two.

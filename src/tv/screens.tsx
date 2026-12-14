@@ -31,6 +31,7 @@ import { money, quarter, signedMoney, signedPercent, stockPrice } from "../ui/fo
 import { headlines } from "../ui/news";
 import { orderedBy, ordersIn } from "../ui/orders";
 import { Chart } from "./Chart";
+import { endHighlights } from "./endStats";
 import { CompanyCard } from "./PlayerCard";
 import type { RecapModel } from "./recapBeats";
 import { CompanyName } from "../ui/CompanyName";
@@ -680,6 +681,7 @@ export function LeaderboardTv({ state }: { state: State }) {
 export function EndTv({ state }: { state: State }) {
   const board = leaderboard(state);
   const winner = board[0] ? state.companies[board[0].companyId] : undefined;
+  const highlights = endHighlights(state);
   return (
     <div className="end">
       {winner && (
@@ -703,14 +705,82 @@ export function EndTv({ state }: { state: State }) {
       )}
       <ol className="final">
         {board.slice(1).map((s) => (
-          <li key={s.companyId} value={s.rank}>
-            {companyName(state, s.companyId)} <span className="muted">{money(s.value)}</span>
+          <li key={s.companyId}>
+            {s.rank}. {companyName(state, s.companyId)}{" "}
+            <span className="muted">{money(s.value)}</span>
           </li>
         ))}
       </ol>
+      <div className="evening">
+        <div className="panel shown">
+          <header>
+            <strong>📈 The stocks</strong>
+            <small className="muted">
+              {quarter(0)} → {quarter(state.roundTypes.length - 1)}
+            </small>
+          </header>
+          <EndChart state={state} />
+        </div>
+        {highlights.length > 0 && (
+          <ul className="panel shown highlights">
+            {highlights.map((h) => (
+              <li key={h.title}>
+                <span className="emoji">{h.emoji}</span>
+                <span>
+                  <small className="muted">{h.title}</small>
+                  <br />
+                  {h.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <p className="muted small">
         Everything was sold at the end. Debt counts against the company.
       </p>
+    </div>
+  );
+}
+
+/** Line colours for the end chart, one per company in table order. */
+const LINE_COLORS = ["#e8b923", "#5e98d9", "#e04fbf", "#6cc070", "#e0483e", "#8c4fe0"];
+
+/** Every stock over the whole game in one chart, the ticker at the end of each line. */
+function EndChart({ state }: { state: State }) {
+  const ids = stockIds(state);
+  const series = ids.map((id) => state.prices[id] ?? []);
+  const all = series.flat();
+  const length = Math.max(...series.map((s) => s.length));
+  if (all.length === 0 || length < 2) return null;
+  const width = 100;
+  const height = 50;
+  const min = Math.min(...all);
+  const span = Math.max(...all) - min || 1;
+  const y = (p: number) => height - 3 - ((p - min) / span) * (height - 6);
+  const x = (i: number) => (i / (length - 1)) * width;
+  return (
+    <div className="end-chart">
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+        {series.map((prices, i) => (
+          <polyline
+            key={ids[i]}
+            points={prices.map((p, j) => `${x(j).toFixed(1)},${y(p).toFixed(1)}`).join(" ")}
+            fill="none"
+            stroke={LINE_COLORS[i % LINE_COLORS.length]}
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      <div className="legend">
+        {ids.map((id, i) => (
+          <span key={id} style={{ color: LINE_COLORS[i % LINE_COLORS.length] }}>
+            ${state.companies[id]?.ticker} {stockPrice(price(state, id))}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
