@@ -107,7 +107,6 @@ describe("saves", () => {
     const profiles = await saves.listProfiles();
     expect(profiles.every((p) => p.gamesPlayed === 1)).toBe(true);
     expect(profiles.reduce((sum, p) => sum + p.wins, 0)).toBeGreaterThanOrEqual(1);
-    expect(profiles.reduce((sum, p) => sum + p.mvps, 0)).toBeGreaterThanOrEqual(1);
     expect(await saves.latestUnfinished()).toBeNull();
   });
 

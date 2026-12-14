@@ -9,7 +9,6 @@ const ORDERS = [
   "moveOffice",
   "treat",
   "fire",
-  "splitBonus",
   "offer",
   "stageCoup",
 ] as const;

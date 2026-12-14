@@ -47,7 +47,6 @@ export function Home({
   }, [version]);
 
   const unfinished = games?.find((g) => g.finishedAt === null && !isOldRules(g.game));
-  const nameOf = (id: string) => profiles.find((p) => p.id === id)?.name ?? "?";
 
   return (
     <main className="home-gm">
@@ -149,7 +148,7 @@ export function Home({
                   {isOldRules(g.game)
                     ? "made with the old rules, can only be exported"
                     : g.finishedAt
-                      ? winnerLine(g.result, nameOf)
+                      ? winnerLine(g.result)
                       : `${g.game.actions.length} actions, not finished`}
                 </small>
               </span>
@@ -230,8 +229,7 @@ function ProfileRow({ profile: p, onChange }: { profile: Profile; onChange: () =
       <span className="grow">
         <strong>{p.name}</strong>{" "}
         <small className="muted">
-          {p.gamesPlayed} games · {p.wins} wins · {p.mvps} MVP
-          {p.bestPoints !== null && ` · best ${p.bestPoints} points`}
+          {p.gamesPlayed} games · {p.wins} wins
         </small>
       </span>
       <button
@@ -254,8 +252,8 @@ function ProfileRow({ profile: p, onChange }: { profile: Profile; onChange: () =
   );
 }
 
-/** "won by Rat Capital ($812,000), MVP Kari". Saves from before the company pivot say less. */
-function winnerLine(result: FinalResult | null, nameOf: (id: string) => string): string {
+/** "won by Rat Capital ($812,000)". Saves from before the company pivot say less. */
+function winnerLine(result: FinalResult | null): string {
   if (!result || typeof result.winnerName !== "string") return "finished";
-  return `won by ${result.winnerName} (${money(result.value)}), MVP ${nameOf(result.mvpId)}`;
+  return `won by ${result.winnerName} (${money(result.value)})`;
 }

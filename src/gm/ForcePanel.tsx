@@ -34,9 +34,6 @@ export function ForcePanel() {
       <Power title="⚖️ Money">
         <AdjustCash />
       </Power>
-      <Power title="⚖️ Career points">
-        <AdjustPoints />
-      </Power>
       <Power title="🔀 Move a player or change CEO">
         <MovePlayer />
       </Power>
@@ -242,43 +239,6 @@ function AdjustCash() {
         disabled={ids.length === 0 || !reason.trim() || amount === 0}
         onClick={() => {
           if (dispatch({ type: "adjustCash", companyIds: ids, amount, reason: reason.trim() })) {
-            setIds([]);
-            setAmount(0);
-            setReason("");
-          }
-        }}
-      >
-        Adjust
-      </button>
-    </>
-  );
-}
-
-function AdjustPoints() {
-  const { state, dispatch } = useGame();
-  const [ids, setIds] = useState<string[]>([]);
-  const [amount, setAmount] = useState(0);
-  const [reason, setReason] = useState("");
-  return (
-    <>
-      <p className="small muted">A correction to the MVP race. For prizes, use a trophy.</p>
-      <PlayerChips state={state} selected={ids} onChange={setIds} />
-      <label>
-        Points (negative takes)
-        <NumberInput value={amount} onChange={setAmount} step={1} />
-      </label>
-      <input
-        placeholder="Reason"
-        value={reason}
-        onChange={(e) => {
-          setReason(e.target.value);
-        }}
-      />
-      <button
-        type="button"
-        disabled={ids.length === 0 || !reason.trim() || amount === 0}
-        onClick={() => {
-          if (dispatch({ type: "adjustPoints", playerIds: ids, amount, reason: reason.trim() })) {
             setIds([]);
             setAmount(0);
             setReason("");
@@ -561,7 +521,7 @@ function EndGame() {
   return (
     <>
       <p className="small muted">
-        Every company sells its stocks and side businesses, and the winner and MVP show.
+        Every company sells its stocks and side businesses, and the winner shows.
       </p>
       <ConfirmButton
         className="danger"

@@ -28,10 +28,6 @@ describe("balance", () => {
     expect(four.leaderAfter5Wins).toBeLessThan(0.6);
   });
 
-  it("does not always crown the winning CEO as MVP", () => {
-    expect(mixed.mvpIsWinningCeo).toBeLessThan(0.7);
-  });
-
   it("needs both the activities and the money game to win", () => {
     const stats = play(300, { size: { companies: 4, players: [12, 16] }, skills: true });
     const bothGood = winRate(stats, "strong/smart");

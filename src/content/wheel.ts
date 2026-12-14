@@ -155,6 +155,18 @@ export const slots: Record<SlotId, SlotInfo> = {
     phrase: "won the lottery",
     habits: ["bought a jet ski", "paid for everyone's kebab", "framed the ticket"],
   },
+  forbes: {
+    emoji: "📰",
+    label: "Cover of Forbes",
+    kind: "good",
+    tier: "gold",
+    phrase: "made the cover of Forbes",
+    habits: [
+      "now wants a private chef in the office",
+      "asked the board for a company jet",
+      "has started calling the staff family",
+    ],
+  },
 };
 
 export const statusInfo: Record<StatusId, { emoji: string; label: string }> = {

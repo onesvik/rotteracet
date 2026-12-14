@@ -11,8 +11,6 @@ export interface Profile {
   gamesPlayed: number;
   /** Games the player's company won. */
   wins: number;
-  mvps: number;
-  bestPoints: number | null;
 }
 
 /** How a finished game ended. */
@@ -20,8 +18,6 @@ export interface FinalResult {
   winnerId: string;
   winnerName: string;
   value: number;
-  mvpId: string;
-  mvpPoints: number;
 }
 
 export interface SavedGame {

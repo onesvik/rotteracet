@@ -7,13 +7,15 @@ import {
   currentType,
   getCompany,
   getPlayer,
+  marketLevel,
   members,
+  price,
   severance,
   sizesAfter,
   smallestCompany,
 } from "./queries";
 import { giveStatus } from "./wheel";
-import type { State } from "./types";
+import type { CompanyState, State } from "./types";
 
 /**
  * Takes a player out of their company. A CEO who leaves makes the company pick a new one.
@@ -23,7 +25,6 @@ function leave(state: State, playerId: string): string | null {
   const from = p.companyId;
   if (from === null) return null;
   const company = getCompany(state, from);
-  if (company.bonusSplit) delete company.bonusSplit[playerId];
   p.companyId = null;
   if (company.ceoId === playerId) {
     company.ceoId = null;
@@ -150,14 +151,27 @@ export function movePlayer(state: State, playerId: string, companyId: string): v
 }
 
 export function pickCeo(state: State, companyId: string, playerId: string): void {
-  const company = getCompany(state, companyId);
-  company.ceoId = playerId;
   state.pendingCeos = state.pendingCeos.filter((id) => id !== companyId);
+  seatCeo(state, getCompany(state, companyId), playerId, "pick");
+}
+
+/**
+ * A new CEO takes the seat: the crisis yardstick restarts at today's price and a Forbes
+ * cover's pay ends. The moment says whether the company was in crisis, for a fresh start.
+ */
+function seatCeo(state: State, company: CompanyState, playerId: string, by: "coup" | "pick") {
+  const crisis = company.crisis;
+  company.ceoId = playerId;
+  company.ceoBase = price(state, company.id);
+  company.ceoMarket = marketLevel(state);
+  company.crisis = false;
+  company.forbes = null;
   state.moments.push({
     kind: "newCeo",
-    companyId,
+    companyId: company.id,
     playerId,
-    by: "pick",
+    by,
+    crisis,
     round: state.round,
     screen: state.screen,
   });
@@ -201,15 +215,7 @@ export function closeVote(state: State): void {
     });
     return;
   }
-  company.ceoId = coup.challengerId;
-  state.moments.push({
-    kind: "newCeo",
-    companyId: company.id,
-    playerId: coup.challengerId,
-    by: "coup",
-    round: state.round,
-    screen: state.screen,
-  });
+  seatCeo(state, company, coup.challengerId, "coup");
   if (ceoId) {
     state.pendingSpins.push({
       playerId: ceoId,

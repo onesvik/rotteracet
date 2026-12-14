@@ -125,7 +125,7 @@ function Placings() {
       <p className="muted">
         Tap in finishing order, or set a place by hand. Ties share a place.
         {team
-          ? ` Every company fields ${smallest} players; tap who sits out (no points, no spin).`
+          ? ` Every company fields ${smallest} players; tap who sits out (no place, no spin).`
           : " Each company is placed by its players' average place."}
       </p>
       <ul className="plain placings">
@@ -272,10 +272,7 @@ function Trophies() {
             <li key={i}>
               <strong>{m.name}</strong>:{" "}
               {m.winners.map((id) => state.players[id]?.name ?? id).join(", ")}{" "}
-              <small className="muted">
-                {m.cash > 0 && `${money(m.cash)} to the company · `}
-                {m.points} points
-              </small>
+              {m.cash > 0 && <small className="muted">{money(m.cash)} to the company</small>}
             </li>
           ) : null,
         )}
@@ -289,7 +286,6 @@ function AwardTrophy() {
   const [name, setName] = useState("");
   const [winners, setWinners] = useState<string[]>([]);
   const [cash, setCash] = useState(0);
-  const [points, setPoints] = useState(1);
   return (
     <Card title="Award a trophy">
       <div className="form">
@@ -305,10 +301,6 @@ function AwardTrophy() {
         </label>
         <PlayerChips state={state} selected={winners} onChange={setWinners} />
         <label>
-          Career points
-          <NumberInput value={points} onChange={setPoints} min={0} step={1} />
-        </label>
-        <label>
           Cash to the company
           <NumberInput value={cash} onChange={setCash} min={0} step={1_000} />
         </label>
@@ -316,7 +308,7 @@ function AwardTrophy() {
           type="button"
           disabled={!name.trim() || winners.length === 0}
           onClick={() => {
-            if (dispatch({ type: "awardTrophy", name: name.trim(), winners, cash, points })) {
+            if (dispatch({ type: "awardTrophy", name: name.trim(), winners, cash })) {
               setName("");
               setWinners([]);
             }

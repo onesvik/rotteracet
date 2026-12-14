@@ -28,7 +28,6 @@ const trophy: Moment = {
   name: "1st place",
   winners: ["a"],
   cash: 1,
-  points: 1,
   round: 0,
   screen: "activity",
 };
@@ -85,6 +84,7 @@ describe("TV queue", () => {
       companyId: "c",
       playerId: "a",
       by,
+      crisis: false,
       round: 0,
       screen: "decisions",
     });

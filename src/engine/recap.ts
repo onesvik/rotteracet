@@ -9,6 +9,7 @@ export type RecapStepKind =
   | "rent"
   | "status"
   | "treatment"
+  | "ceoPay"
   | "brokerage"
   | "jobs"
   | "slots"
@@ -43,6 +44,7 @@ const LEDGER_STEPS: LedgerStep[] = [
 
 const TAIL_STEPS: LedgerStep[] = [
   ["treatment", ["treatment"]],
+  ["ceoPay", ["ceoPay"]],
   ["brokerage", ["brokerage"]],
   ["jobs", ["severance", "transfer"]],
   ["slots", ["slots"]],

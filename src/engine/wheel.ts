@@ -1,6 +1,6 @@
 import { slots } from "../content/wheel";
 import type { Balance } from "./balance";
-import { addCash, addPoints, companyOf, getPlayer, isUnderdog, members } from "./queries";
+import { addCash, companyOf, getPlayer, isUnderdog, members } from "./queries";
 import { rng } from "./rng";
 import type { PendingSpin, SlotId, State, StatusId, Trigger, WheelId } from "./types";
 import { WHEELS } from "./types";
@@ -54,13 +54,13 @@ export function severity(trigger: Trigger): 0 | 1 | 2 {
       return 0;
     case "fired":
     case "ousted":
-    case "tookOver":
       return 2;
     case "stockCrash":
       return trigger.drop >= 0.5 ? 2 : 1;
     case "stockBoom":
       return trigger.rise >= 1 ? 2 : 1;
     case "failedCoup":
+    case "tookOver":
     case "bankrupt":
     case "broke":
     case "tierUp":
@@ -90,6 +90,8 @@ export function slotWeights(
       if (tower) weight *= state.balance.towerWheel;
     }
     if (kind === "good" && underdog) weight *= wheel.underdog;
+    // Only a CEO makes the cover of Forbes.
+    if (slot === "forbes" && company?.ceoId !== playerId) weight = 0;
     return { value: slot, weight };
   });
 }
@@ -176,7 +178,6 @@ export function applySlot(state: State, playerId: string, slot: SlotId, roll: nu
       return 0;
     }
     case "viral": {
-      addPoints(state, playerId, "viral", state.balance.points.viral);
       const company = companyOf(state, playerId);
       if (company) company.revenueBoost += wheel.viralRevenue;
       return 0;
@@ -195,6 +196,12 @@ export function applySlot(state: State, playerId: string, slot: SlotId, roll: nu
     case "gym":
       giveStatus(state, playerId, "gym", wheel.gymRounds);
       return 0;
+    case "forbes": {
+      // A GM-forced cover for a non-CEO does nothing; the stock still gets the news.
+      const company = companyOf(state, playerId);
+      if (company?.ceoId === playerId && company.forbes === null) company.forbes = 0;
+      return 0;
+    }
     case "alcoholic":
     case "gambler":
     case "sugarBaby":

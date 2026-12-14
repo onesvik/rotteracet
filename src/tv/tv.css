@@ -846,7 +846,7 @@
 }
 
 .growth-row .rank,
-.mvp-race .rank {
+.ceo-board .rank {
   min-width: 1.2em;
   color: var(--muted);
   font-size: 1.4em;
@@ -862,17 +862,17 @@
   font-size: 1.3em;
 }
 
-.mvp-race h3 {
+.ceo-board h3 {
   margin: 0 0 0.4em;
 }
 
-.mvp-race ol {
+.ceo-board ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.mvp-race li {
+.ceo-board li {
   display: flex;
   align-items: center;
   gap: 0.4em;
@@ -880,9 +880,14 @@
   border-bottom: 1px solid var(--line);
 }
 
-.mvp-race .num {
+.ceo-board .num {
   margin-left: auto;
   font-weight: 700;
+}
+
+.ceo-board .flag {
+  color: var(--bad);
+  font-size: 0.85em;
 }
 
 /* End and pause */
@@ -909,23 +914,6 @@
   align-items: center;
   gap: 0.2em;
   font-weight: 700;
-}
-
-.mvp {
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 1em;
-  margin: 0.6em auto 0;
-  padding: 0.6em 1.4em;
-  border: 2px solid var(--accent);
-  border-radius: 0.8em;
-  text-align: left;
-}
-
-.mvp h2,
-.mvp p {
-  margin: 0;
 }
 
 .final {

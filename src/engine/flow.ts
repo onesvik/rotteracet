@@ -5,7 +5,6 @@ import { resolveMarket } from "./market";
 import {
   activePlayers,
   addCash,
-  addPoints,
   allCompanies,
   businessValue,
   companyOf,
@@ -22,7 +21,7 @@ import {
 } from "./queries";
 import { rng } from "./rng";
 import type { ActivityMode, GameConfig, PlayerState, RoundRecord, State, StatusId } from "./types";
-import { SCREENS, STATUSES, TIERS } from "./types";
+import { ROUND_TYPES, SCREENS, STATUSES, TIERS } from "./types";
 
 export function createState(config: GameConfig, balance: Balance, seed: string): State {
   validateConfig(config);
@@ -32,7 +31,8 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     seed,
     round: 0,
     screen: "roundStart",
-    roundTypes: config.rounds.map((r) => r.type),
+    // Board meetings were dropped with the career points; old saves play them as standard.
+    roundTypes: config.rounds.map((r) => (ROUND_TYPES.includes(r.type) ? r.type : "standard")),
     activityModes: config.rounds.map((r) => r.mode ?? "individual"),
     playerOrder: config.players.map((p) => p.id),
     companyOrder: config.companies.map((c) => c.id),
@@ -44,7 +44,6 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     forcedSlots: {},
     rounds: [],
     ledger: [],
-    points: [],
     moments: [],
     pendingSpins: [],
     pendingBabies: [],
@@ -82,7 +81,10 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       tier: "startup",
       ceoId: c.ceoId ?? c.members[0] ?? null,
       scandalCeoId: null,
-      bonusSplit: null,
+      ceoBase: balance.stocks.startPrice,
+      ceoMarket: balance.stocks.startPrice,
+      crisis: false,
+      forbes: null,
       revenueBoost: 0,
     };
   }
@@ -156,6 +158,7 @@ function emptyRecord(state: State): RoundRecord {
     companyScores: {},
     moves: null,
     holderDeltas: {},
+    marketMark: null,
     payouts: {},
     businessOutcomes: [],
     startValues: Object.fromEntries(allCompanies(state).map((c) => [c.id, companyValue(state, c)])),
@@ -258,40 +261,20 @@ export function advance(state: State): void {
   if (next === "standings") resolveStandings(state);
 }
 
-/**
- * Standings screen: career points for the company result, the CEO seat and the bonus
- * pool; tier changes; timed statuses run down.
- */
+/** Places 1 to this get a trophy in an activity. */
+const TROPHY_PLACES = 3;
+
+/** Standings screen: each company's growth, tier changes; timed statuses run down. */
 export function resolveStandings(state: State): void {
-  const { balance } = state;
   const record = currentRecord(state);
 
-  const growth = allCompanies(state).map((c) => {
+  for (const c of allCompanies(state)) {
     const start = record.startValues[c.id] ?? 0;
     const value = companyValue(state, c);
-    const change = start > 0 ? (value - start) / start : value > start ? 1 : 0;
-    record.growth[c.id] = change;
-    return { company: c, change };
-  });
-  growth.sort((a, b) => b.change - a.change);
-  growth.forEach(({ company, change }) => {
-    const place = growth.findIndex((g) => g.change === change);
-    const points = balance.points.company[place] ?? 0;
-    if (points <= 0) return;
-    for (const p of members(state, company.id)) {
-      addPoints(state, p.id, "company", points, ordinal(place + 1));
-    }
-  });
+    record.growth[c.id] = start > 0 ? (value - start) / start : value > start ? 1 : 0;
+  }
 
   for (const company of allCompanies(state)) {
-    if (company.ceoId !== null) addPoints(state, company.ceoId, "ceo", balance.points.ceo);
-    if (company.bonusSplit) {
-      for (const [id, amount] of Object.entries(company.bonusSplit)) {
-        if (state.players[id]?.companyId === company.id) addPoints(state, id, "bonus", amount);
-      }
-      company.bonusSplit = null;
-    }
-
     const tier = tierFor(state, companyValue(state, company));
     if (tier !== company.tier) {
       const up = TIERS.indexOf(tier) > TIERS.indexOf(company.tier);
@@ -360,9 +343,9 @@ function placesBy(values: Map<string, number>): Map<string, number> {
 }
 
 /**
- * Activity placings. Team: the GM places companies, and everyone who played gets the
- * company's points. Individual: the GM places players; a gym arc climbs a place; companies
- * are placed by their players' average place.
+ * Activity placings. Team: the GM places companies, and everyone who played shares the
+ * company's place. Individual: the GM places players; a gym arc climbs a place; companies
+ * are placed by their players' average place. The top three get a trophy.
  */
 export function recordActivity(
   state: State,
@@ -370,7 +353,6 @@ export function recordActivity(
   placings: Record<string, number>,
   sittingOut: string[],
 ): void {
-  const { balance } = state;
   const record = currentRecord(state);
   const n = Object.keys(placings).length;
   const activity = record.activityName ? `: ${record.activityName}` : "";
@@ -410,15 +392,14 @@ export function recordActivity(
   }
   record.activity = { name: record.activityName, mode, placings, sittingOut };
 
-  const table = mode === "team" ? balance.points.team : balance.points.individual;
   for (const [id, place] of players) {
-    const points = table[place - 1] ?? 0;
-    if (points <= 0) continue;
-    const name = `${ordinal(place)} place${activity}`;
-    addPoints(state, id, mode === "team" ? "team" : "activity", points, name);
-    getPlayer(state, id).trophies.push({ round: state.round, name });
+    if (place > TROPHY_PLACES) continue;
+    getPlayer(state, id).trophies.push({
+      round: state.round,
+      name: `${ordinal(place)} place${activity}`,
+    });
   }
-  for (let place = 1; place <= table.length; place++) {
+  for (let place = 1; place <= TROPHY_PLACES; place++) {
     const winners = [...players].filter(([, pl]) => pl === place).map(([id]) => id);
     if (winners.length === 0) continue;
     state.moments.push({
@@ -426,7 +407,6 @@ export function recordActivity(
       name: `${ordinal(place)} place`,
       winners,
       cash: 0,
-      points: Math.round((table[place - 1] ?? 0) * balance.roundTypes[currentType(state)].points),
       round: state.round,
       screen: state.screen,
     });

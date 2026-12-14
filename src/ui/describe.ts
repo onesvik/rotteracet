@@ -45,8 +45,6 @@ export function describeAction(action: Action, state: State): string {
       return `${name(action.playerId)} gets ${statusInfo[action.status].label.toLowerCase()} treated`;
     case "fire":
       return `${company(action.companyId)} fires ${name(action.playerId)}`;
-    case "splitBonus":
-      return `${company(action.companyId)} splits the bonus`;
     case "offer":
       return `${company(action.companyId)} offers ${name(action.playerId)} ${money(action.amount)} (${action.accepted ? "yes" : "no"})`;
     case "stageCoup":
@@ -73,8 +71,6 @@ export function describeAction(action: Action, state: State): string {
       return `Cure ${name(action.playerId)}'s ${statusInfo[action.status].label.toLowerCase()}`;
     case "adjustCash":
       return `Adjust ${action.companyIds.map(company).join(", ")}: ${action.reason}`;
-    case "adjustPoints":
-      return `Adjust ${names(action.playerIds)}'s points: ${action.reason}`;
     case "movePlayer":
       return `Move ${name(action.playerId)} to ${company(action.companyId)}`;
     case "editPlayer":

@@ -19,8 +19,6 @@ const profile = (id: string): Profile => ({
   createdAt: 0,
   gamesPlayed: 0,
   wins: 0,
-  mvps: 0,
-  bestPoints: null,
 });
 const profiles = ["a", "b", "c", "d", "e"].map(profile);
 

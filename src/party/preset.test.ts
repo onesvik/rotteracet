@@ -60,7 +60,7 @@ describe("party.json", () => {
       "Ann is in more than one company",
       "Company 2: the CEO Cy is not a member",
       "Cy is in no company",
-      "Round 1: type must be one of standard, boardMeeting, transferWindow, recession, bullMarket, final",
+      "Round 1: type must be one of standard, transferWindow, recession, bullMarket, final",
     ]);
   });
 });

@@ -3,7 +3,6 @@ import * as drama from "./drama";
 import { advance, recordActivity, settle, startBaby } from "./flow";
 import {
   addCash,
-  addPoints,
   businessPrice,
   companyOf,
   currentRecord,
@@ -53,7 +52,6 @@ export function reduce(state: State, action: Action): void {
         if (p.companyId !== null) {
           addCash(state, p.companyId, "trophy", action.cash, action.name, id);
         }
-        if (action.points > 0) addPoints(state, id, "trophy", action.points, action.name);
         p.trophies.push({ round: state.round, name: action.name });
       }
       state.moments.push({
@@ -61,7 +59,6 @@ export function reduce(state: State, action: Action): void {
         name: action.name,
         winners: action.winners,
         cash: action.cash,
-        points: action.points,
         round: state.round,
         screen: state.screen,
       });
@@ -159,9 +156,6 @@ export function reduce(state: State, action: Action): void {
     case "fire":
       drama.fire(state, action.companyId, action.playerId);
       return;
-    case "splitBonus":
-      getCompany(state, action.companyId).bonusSplit = { ...action.split };
-      return;
     case "offer":
       drama.offer(state, action.companyId, action.playerId, action.amount, action.accepted);
       return;
@@ -212,11 +206,6 @@ export function reduce(state: State, action: Action): void {
     case "adjustCash":
       for (const id of action.companyIds) {
         addCash(state, id, "correction", action.amount, action.reason);
-      }
-      return;
-    case "adjustPoints":
-      for (const id of action.playerIds) {
-        addPoints(state, id, "correction", action.amount, action.reason);
       }
       return;
     case "movePlayer":

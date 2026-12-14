@@ -5,7 +5,6 @@ import { statusInfo } from "../content/wheel";
 import {
   allCompanies,
   availableActions,
-  bonusPool,
   BUSINESS_TYPES,
   businessPrice,
   businessValue,
@@ -243,7 +242,21 @@ function Shared({ state }: { state: State }) {
             makes them CEO; if it fails, they spin the failure wheel.
           </li>
           <li>
-            <strong>Board meeting:</strong> the CEO splits a bonus of career points.{" "}
+            <strong>CEO crisis:</strong> when the stock falls {percent(balance.ceo.crisisDrop)}{" "}
+            below where the CEO took over, investors lose faith:{" "}
+            {percent(balance.ceo.crisisRevenue)} less revenue and the stock slips every round until
+            the CEO is replaced. A new CEO gets a fresh start; throwing out a CEO who is doing fine
+            spooks the market.
+          </li>
+          <li>
+            <strong>The CEO counts double:</strong> a CEO's statuses hit the stock twice as hard.
+          </li>
+          <li>
+            <strong>📰 Cover of Forbes</strong> (success wheel, CEO only): the stock jumps, then the
+            CEO takes {percent(balance.ceo.forbesPay)} of the cash, then{" "}
+            {percent(2 * balance.ceo.forbesPay)}, and more every round until thrown out.
+          </li>
+          <li>
             <strong>Transfer window:</strong> buy a player from another company.
           </li>
         </ul>
@@ -324,9 +337,6 @@ function CompanyMenu({ state, company: c }: { state: State; company: CompanyStat
         })}
       </ul>
       <div className="chips small">
-        {can.includes("splitBonus") && (
-          <span className="chip">🎁 Split {bonusPool(state, c)} bonus points</span>
-        )}
         {fire.length > 0 && (
           <span className="chip">🔥 Fire someone ({money(severance(state, c))} severance)</span>
         )}

@@ -14,7 +14,6 @@ export type Screen = RoundScreen | "end";
 
 export const ROUND_TYPES = [
   "standard",
-  "boardMeeting",
   "transferWindow",
   "recession",
   "bullMarket",
@@ -49,6 +48,9 @@ export const PRICE_EVENTS = [
   "parent",
   "viral",
   "lottery",
+  "crisis",
+  "freshStart",
+  "forbes",
 ] as const;
 export type PriceEvent = (typeof PRICE_EVENTS)[number];
 
@@ -97,6 +99,7 @@ export const SLOTS = [
   "gym",
   "viral",
   "lottery",
+  "forbes",
 ] as const;
 export type SlotId = (typeof SLOTS)[number];
 export type SlotKind = "bad" | "neutral" | "good";
@@ -221,8 +224,14 @@ export interface CompanyState {
   ceoId: string | null;
   /** The CEO whose hush money was exposed. Revenue is cut while they are CEO. */
   scandalCeoId: string | null;
-  /** Career points the CEO gives from this round's bonus pool, paid on standings. */
-  bonusSplit: Record<string, number> | null;
+  /** The stock price when the current CEO took over. */
+  ceoBase: number;
+  /** The average price of every stock then: a crisis is falling well behind the market. */
+  ceoMarket: number;
+  /** Investors have lost faith in the CEO. Lasts until the CEO is replaced. */
+  crisis: boolean;
+  /** Recaps the Forbes cover CEO has been paid so far; null when the CEO has no cover. */
+  forbes: number | null;
   /** Revenue boost for the next recap (viral posts). */
   revenueBoost: number;
 }
@@ -261,6 +270,8 @@ export interface RoundRecord {
   moves: Record<string, StockMove> | null;
   /** Per stock, each position holder's gain or loss this round (long and short together). */
   holderDeltas: Record<string, Record<string, number>>;
+  /** How many moments there were right after the market; the next move reads from here. */
+  marketMark: number | null;
   /** Cash each company got back when its positions closed after the market. */
   payouts: Record<string, number>;
   businessOutcomes: BusinessOutcome[];
@@ -317,18 +328,8 @@ export type LedgerKind =
   | "transfer"
   | "hush"
   | "correction"
+  | "ceoPay"
   | "settlement";
-
-export type PointsSource =
-  "activity" | "team" | "trophy" | "company" | "ceo" | "bonus" | "viral" | "correction";
-
-export interface PointsEntry {
-  round: number;
-  playerId: string;
-  source: PointsSource;
-  amount: number;
-  note: string | null;
-}
 
 type MomentBody =
   | { kind: "roundStart"; roundType: RoundType }
@@ -337,7 +338,7 @@ type MomentBody =
   | { kind: "scandal"; playerId: string; companyId: string | null }
   | { kind: "secretBaby"; playerId: string }
   | { kind: "parent"; playerId: string }
-  | { kind: "trophy"; name: string; winners: string[]; cash: number; points: number }
+  | { kind: "trophy"; name: string; winners: string[]; cash: number }
   | {
       kind: "spin";
       playerId: string;
@@ -377,7 +378,8 @@ type MomentBody =
       no: number;
       passed: boolean;
     }
-  | { kind: "newCeo"; companyId: string; playerId: string; by: "coup" | "pick" }
+  /** `crisis`: the company was in a CEO crisis when the seat changed hands. */
+  | { kind: "newCeo"; companyId: string; playerId: string; by: "coup" | "pick"; crisis: boolean }
   | { kind: "tierChange"; companyId: string; from: Tier; to: Tier }
   | { kind: "officeMove"; companyId: string; from: Office; to: Office }
   | { kind: "gameOver" };
@@ -408,7 +410,6 @@ export interface State {
   forcedSlots: Record<string, SlotId>;
   rounds: RoundRecord[];
   ledger: LedgerEntry[];
-  points: PointsEntry[];
   moments: Moment[];
   pendingSpins: PendingSpin[];
   pendingBabies: string[];

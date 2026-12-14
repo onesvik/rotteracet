@@ -26,7 +26,8 @@ export interface Summary {
   officeWinRate: number;
   /** What the office win rate would be if moving made no difference. */
   officeFairShare: number;
-  mvpIsWinningCeo: number;
+  /** Of the companies that were ever in a CEO crisis, how many won. */
+  crisisWinRate: number;
 }
 
 export function summarize(stats: GameStats[]): Summary {
@@ -46,7 +47,12 @@ export function summarize(stats: GameStats[]): Summary {
     officeWinRate: movers > 0 ? moverWins / movers : 0,
     officeFairShare:
       movers > 0 ? stats.reduce((sum, g) => sum + g.officeMoves / g.companies, 0) / movers : 0,
-    mvpIsWinningCeo: stats.filter((s) => s.mvpIsWinningCeo).length / stats.length,
+    crisisWinRate:
+      stats.reduce((sum, s) => sum + (s.crisisWon ? 1 : 0), 0) /
+      Math.max(
+        1,
+        stats.reduce((sum, s) => sum + s.crisisCompanies, 0),
+      ),
   };
 }
 
@@ -87,8 +93,7 @@ export function report(stats: GameStats[]): string {
     `  Games with a company in debt after round 3: ${pct(s.gamesWithDebtAfter3)}   (target: ~0%)`,
     `  Leader after round 5 wins: ${pct(s.leaderAfter5Wins)}, with 3+ companies ${pct(s.leaderAfter5WinsBig)}   (target: under 60% with 3)`,
     `  A company that moved office wins: ${pct(s.officeWinRate)}   (chance: ${pct(s.officeFairShare)})`,
-    `  MVP is the winning company's CEO: ${pct(s.mvpIsWinningCeo)}   (target: not always)`,
-    `  MVP is in the winning company: ${pct(stats.filter((g) => g.mvpInWinner).length / n)} · MVP points ${per((g) => g.mvpPoints)}`,
+    `  A company that hit a CEO crisis wins: ${pct(s.crisisWinRate)}`,
     "",
     "Company value (median game)",
     `  winner ${k(s.winnerValue)} · median ${k(s.medianValue)} · last ${k(s.lastValue)}`,
@@ -107,14 +112,13 @@ export function report(stats: GameStats[]): string {
       .map(([kind, count]) => `${kind} ${(count / n).toFixed(1)}`)
       .join(" · ")}`,
     `  businesses bought ${per((g) => g.businessesBought)} · bankrupt ${pct(bought ? bankrupt / bought : 0)} of them · office moves ${per((g) => g.officeMoves)}`,
+    `  CEOs: crisis ${per((g) => g.crisisRounds)} company-rounds · fresh starts ${per((g) => g.freshStarts)} · Forbes covers ${per((g) => g.forbesCovers)}, paid ${k(stats.reduce((sum, g) => sum + g.forbesPaid, 0) / n)}`,
     `  tax: ${pct(s.taxShare)} of revenue (corporate + wealth)`,
     stockLine,
     ...(cellNames.length > 0 ? [`  wins by skill (activities/money game): ${cellLine}`] : []),
     `  activities: ${pct(total((g) => g.activitySpread) / total((g) => g.activitySpread + g.otherSpread))} of the gap between companies · best at activities wins ${pct(
       stats.filter((g) => g.bestAtActivitiesWon).length / n,
-    )} · decide the winner in ${pct(stats.filter((g) => g.activitiesDecide).length / n)} of games · ${pct(
-      total((g) => g.activityPoints) / total((g) => g.allPoints),
-    )} of career points`,
+    )} · decide the winner in ${pct(stats.filter((g) => g.activitiesDecide).length / n)} of games`,
     `  winner style: ${styleWins.join(" · ")}`,
   ].join("\n");
 }

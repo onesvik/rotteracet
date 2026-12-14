@@ -3,12 +3,12 @@ import type { GameConfig, RoundConfig, RoundType } from "./types";
 const ROUNDS: RoundType[] = [
   "standard",
   "standard",
-  "boardMeeting",
+  "standard",
   "bullMarket",
   "transferWindow",
   "recession",
   "standard",
-  "boardMeeting",
+  "transferWindow",
   "standard",
   "final",
 ];
