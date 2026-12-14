@@ -4,13 +4,13 @@ import { tiers } from "../../content/rounds";
 import {
   allCompanies,
   ceoCrisis,
+  ceoVsMarket,
   currentRecord,
   forbesPay,
   leaderboard,
   recapSteps,
   stockIds,
   type State,
-  underCeo,
 } from "../../engine";
 import { money, signedMoney, signedPercent, stockPrice } from "../../ui/format";
 import { useGame } from "../context";
@@ -26,6 +26,14 @@ export function Market() {
     <>
       <Card title="📈 Stocks">
         <table className="table">
+          <thead>
+            <tr>
+              <th>Stock</th>
+              <th className="num">Price</th>
+              <th className="num">Move</th>
+              <th>Positions in it</th>
+            </tr>
+          </thead>
           <tbody>
             {stockIds(state).map((t) => {
               const move = moves[t];
@@ -160,16 +168,18 @@ export function Standings() {
             ))}
         </ul>
       </Card>
-      <Card title="👑 CEOs">
+      <Card
+        title={`👑 CEOs: crisis at ${signedPercent(-state.balance.ceo.crisisDrop)} vs the market`}
+      >
         <ul className="plain">
           {allCompanies(state).map((c) => (
             <li key={c.id}>
               <CompanyName state={state} id={c.id} />:{" "}
               {c.ceoId ? <PlayerName state={state} id={c.ceoId} /> : "no CEO"}{" "}
-              <span className={underCeo(state, c) >= 0 ? "good" : "bad"}>
-                {signedPercent(underCeo(state, c))}
+              <span className={ceoVsMarket(state, c) >= 0 ? "good" : "bad"}>
+                {signedPercent(ceoVsMarket(state, c))}
               </span>{" "}
-              since taking over
+              vs the market since taking over
               {ceoCrisis(c) && <span className="bad"> · 🚨 crisis</span>}
               {c.forbes !== null && (
                 <span className="bad"> · 📰 Forbes pay {money(forbesPay(state, c))} next</span>

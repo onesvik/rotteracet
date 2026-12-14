@@ -12,6 +12,7 @@ export {
   businessPrice,
   businessValue,
   ceoBehind,
+  ceoVsMarket,
   ceoCrisis,
   companyOf,
   companyValue,
@@ -34,7 +35,6 @@ export {
   statusCost,
   tierScale,
   treatmentCost,
-  underCeo,
   type Standing,
 } from "./queries";
 export { recapSteps, type RecapEntry, type RecapStep, type RecapStepKind } from "./recap";

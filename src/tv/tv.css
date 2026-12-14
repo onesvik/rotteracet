@@ -131,7 +131,26 @@
   gap: 0.35em;
 }
 
+/* What one company may do this round. Not a button: nobody taps the TV. */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1em;
+  margin: 0.3em 0;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.tag.must {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 /* Recession draft */
+
+.draft .taken-back {
+  opacity: 0.45;
+}
 
 .draft {
   display: flex;
@@ -887,11 +906,34 @@
 }
 
 .ceo-board li {
+  padding: 0.35em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.ceo-row {
   display: flex;
   align-items: center;
   gap: 0.4em;
-  padding: 0.25em 0;
-  border-bottom: 1px solid var(--line);
+}
+
+/* Fills toward the crisis line; full is a crisis. */
+.ceo-board .meter {
+  height: 0.35em;
+  margin-top: 0.3em;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ffffff1a;
+}
+
+.ceo-board .meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--bad));
+}
+
+.ceo-board li.crisis .meter span {
+  background: var(--bad);
 }
 
 .ceo-board .num {

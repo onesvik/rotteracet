@@ -7,6 +7,7 @@ import {
   BUSINESS_TYPES,
   businessPrice,
   ceoCrisis,
+  ceoVsMarket,
   companyValue,
   currentRecord,
   currentType,
@@ -18,11 +19,11 @@ import {
   price,
   PRICE_PARTS,
   stockIds,
+  type BusinessOutcome,
   type BusinessType,
   type CompanyActionKind,
   type Game,
   type State,
-  underCeo,
 } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { describeAction } from "../ui/describe";
@@ -268,6 +269,7 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const latest = orders[orders.length - 1];
   const by = latest ? orderedBy(latest, state) : null;
   const news = headlines(state, state.round - 1);
+  const fired = currentRecord(state).fired;
   const shared = SHARED_ACTIONS.filter((k) =>
     Object.values(available.companies).some((kinds) => kinds.includes(k)),
   );
@@ -308,12 +310,9 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
       </div>
       {shared.length > 0 && (
         <div className="shared">
-          <strong>Every company:</strong>
-          {shared.map((k) => (
-            <span key={k} className="chip">
-              {COMPANY_ICONS[k]}
-            </span>
-          ))}
+          <span>
+            <strong>Every company can</strong> {shared.map((k) => COMPANY_ICONS[k]).join(" · ")}
+          </span>
           <span className="muted">
             {BUSINESS_TYPES.map(
               (b) =>
@@ -334,6 +333,7 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
           const coup = members(state, c.id).some((p) =>
             (available.players[p.id] ?? []).includes("stageCoup"),
           );
+          const mustFire = type === "recession" && !fired.includes(c.id);
           return (
             // A new key per order restarts the glow, so the company sees it was entered.
             <CompanyCard
@@ -346,13 +346,19 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
                 <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>{" "}
                 <small className="muted">cash · worth {money(companyValue(state, c))}</small>
               </div>
-              <div className="chips small">
-                {kinds.map((k) => (
-                  <span key={k} className="chip">
-                    {COMPANY_ICONS[k]}
-                  </span>
-                ))}
-                {coup && <span className="chip">🗡️ Coup</span>}
+              <div className="tags">
+                {kinds.map((k) =>
+                  k === "fire" && mustFire ? (
+                    <span key={k} className="tag must">
+                      🔥 Must fire someone
+                    </span>
+                  ) : (
+                    <span key={k} className="tag">
+                      {COMPANY_ICONS[k]}
+                    </span>
+                  ),
+                )}
+                {coup && <span className="tag">🗡️ Coup</span>}
               </div>
             </CompanyCard>
           );
@@ -371,10 +377,13 @@ function DraftTv({ state }: { state: State }) {
       <strong>📋 Draft: {companyName(state, turn)} picks</strong>
       {state.unplaced.map((u) => {
         const p = state.players[u.playerId];
+        const own = u.from === turn;
         return (
-          <span key={u.playerId} className="tv-member">
+          <span key={u.playerId} className={`tv-member ${own ? "taken-back" : ""}`}>
             <Avatar avatar={p?.avatar ?? "?"} size="1.5em" /> {p?.name}{" "}
-            <small className="muted">from {companyName(state, u.from)}</small>
+            <small className="muted">
+              {own ? "can't go back" : `from ${companyName(state, u.from)}`}
+            </small>
           </span>
         );
       })}
@@ -423,6 +432,20 @@ function CoupTv({ state }: { state: State }) {
 
 // ---------------------------------------------------------------------------
 
+/** One line per company and outcome: two quiet kebab shops are one line, ×2. */
+function groupOutcomes(outcomes: BusinessOutcome[]): (BusinessOutcome & { count: number })[] {
+  const lines = new Map<string, BusinessOutcome & { count: number }>();
+  for (const o of outcomes) {
+    const key = `${o.companyId}:${o.outcome}`;
+    const line = lines.get(key);
+    if (line) {
+      line.count += 1;
+      line.amount += o.amount;
+    } else lines.set(key, { ...o, count: 1 });
+  }
+  return [...lines.values()];
+}
+
 export function MarketTv({ state, revealed }: { state: State; revealed: number }) {
   const record = currentRecord(state);
   const types = marketBusinessTypes(state);
@@ -466,6 +489,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
                   {stockPrice(move.from)} → {stockPrice(move.to)}
                 </div>
                 <div className="holders">
+                  {holders.length > 0 && <small className="muted">💼 Positions</small>}
                   {holders.map(([id, delta]) => (
                     <span key={id}>
                       {companyName(state, id)}{" "}
@@ -480,7 +504,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
         })}
         {types.map((type, i) => {
           const shown = stockIds(state).length + i < revealed;
-          const outcomes = record.businessOutcomes.filter((o) => o.type === type);
+          const outcomes = groupOutcomes(record.businessOutcomes.filter((o) => o.type === type));
           return (
             <div key={type} className={`panel ${shown ? "shown" : "hidden"}`}>
               <header>
@@ -490,8 +514,9 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
               </header>
               <div className="result outcomes">
                 {outcomes.map((o) => (
-                  <div key={o.businessId}>
-                    {companyName(state, o.companyId)}{" "}
+                  <div key={`${o.companyId}:${o.outcome}`}>
+                    {companyName(state, o.companyId)}
+                    {o.count > 1 && <small className="muted"> ×{o.count}</small>}{" "}
                     {o.outcome === "income" && (
                       <span className="good">💰 {signedMoney(o.amount)}</span>
                     )}
@@ -584,30 +609,42 @@ export function StandingsTv({ state }: { state: State }) {
   );
 }
 
-/** Every CEO with the stock's change since they took over: who is in trouble. */
+/**
+ * Every CEO with the stock against the market since they took over, on a meter that fills
+ * toward the crisis line: who is in trouble, and how close.
+ */
 function CeoBoard({ state }: { state: State }) {
+  const line = state.balance.ceo.crisisDrop;
   return (
     <div className="ceo-board">
-      <h3>👑 CEOs</h3>
+      <h3>👑 CEOs vs the market</h3>
       <ol>
         {allCompanies(state).map((c) => {
           const ceo = c.ceoId ? state.players[c.ceoId] : undefined;
-          const change = underCeo(state, c);
+          const vs = ceoVsMarket(state, c);
+          const crisis = ceoCrisis(c);
+          const fill = crisis ? 1 : Math.min(1, Math.max(0, -vs / line));
           return (
-            <li key={c.id}>
-              <Avatar avatar={ceo?.avatar ?? "?"} size="1.4em" />
-              <span>
-                {ceo?.name ?? "No CEO"} <small className="muted">${c.ticker}</small>
-                {ceoCrisis(c) && <div className="flag">🚨 Investors have lost faith</div>}
-                {c.forbes !== null && (
-                  <div className="flag">📰 Forbes pay {money(forbesPay(state, c))} next</div>
-                )}
-              </span>
-              <span className={`num ${change >= 0 ? "good" : "bad"}`}>{signedPercent(change)}</span>
+            <li key={c.id} className={crisis ? "crisis" : ""}>
+              <div className="ceo-row">
+                <Avatar avatar={ceo?.avatar ?? "?"} size="1.4em" />
+                <span>
+                  {ceo?.name ?? "No CEO"} <small className="muted">${c.ticker}</small>
+                </span>
+                <span className={`num ${vs >= 0 ? "good" : "bad"}`}>{signedPercent(vs)}</span>
+              </div>
+              <div className="meter" title={`Crisis at ${signedPercent(-line)}`}>
+                <span style={{ width: `${fill * 100}%` }} />
+              </div>
+              {crisis && <div className="flag">🚨 Investors have lost faith</div>}
+              {c.forbes !== null && (
+                <div className="flag">📰 Forbes pay {money(forbesPay(state, c))} next</div>
+              )}
             </li>
           );
         })}
       </ol>
+      <p className="muted small">The bar full: {signedPercent(-line)}, a CEO crisis.</p>
     </div>
   );
 }

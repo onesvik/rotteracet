@@ -168,7 +168,7 @@ choose, for a second screen or to switch to on the TV. The game runs the same wi
 ```
 Q4 2027 — RECESSION                          Decisions
 Everyone:  $RATC $102 · $MOLE $64 · $PIGE $91       🥙 $8k · 🏠 $25k · 📦 $6k
-🐀 Ratco  $84,200   CEO 🐶 Ida (−34% under Ida, 🚨 crisis)
+🐀 Ratco  $84,200   CEO 🐶 Ida (−34% vs market, 🚨 crisis)
   Sell    🥙 $4k                      Office  🚗 now · 🏢 $12k move
   🍾 Ola  −$3k a round, rehab $9k     🎰 Kari  2% of cash in slots, rehab $11k
   Must fire one player ($14k)         Coup: any member may challenge Ida
@@ -610,8 +610,9 @@ Screen 6 of the round.
 
 - Each company's value growth this round, with its members.
 - Company tier changes, with a success wheel spin for each company that moved up.
-- Every CEO's record: the stock's change since they took over, a 🚨 crisis, and a Forbes
-  CEO's next pay. It is where the table sees whose CEO is in trouble.
+- Every CEO's record: the stock against the market since they took over, on a meter that
+  fills up toward the crisis line, a 🚨 crisis, and a Forbes CEO's next pay. It is where the
+  table sees whose CEO is in trouble, and how close.
 
 ## End of game
 
