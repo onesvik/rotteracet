@@ -2,8 +2,9 @@
 
 A party game about running a company. Friends play in companies, compete in real-life
 activities between rounds, and decide together what their company does with its money.
-Each company has a CEO with the final say. The company with the highest value at the end
-wins; the player with the most career points is crowned MVP.
+Each company has a CEO with the final say, and the company can throw the CEO out. The
+company with the highest value at the end wins. There is no personal score: everyone
+plays for their company.
 
 One PC runs the game. The game master (GM) enters everything on the laptop; a second
 window on the TV shows the players what is happening and what they can do.
@@ -14,19 +15,18 @@ Numbers in this document are first guesses. They get tuned in the balancing step
 **The company pivot.** The first version had personal money, levels and roles for every
 player. With 15 players that was too much to follow and too much for the GM to enter.
 Now the company is the one that owns money and makes decisions; players keep their name,
-avatar, statuses and career points. Most of the game moves into discussions inside each
+avatar and statuses. Most of the game moves into discussions inside each
 company, and the GM enters a few orders per company instead of one per player.
 
 ## Core concepts
 
-| Concept       | What it is                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Profile       | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps history (games played, wins, MVPs).    |
-| Player        | A profile inside one game: company, career points, statuses. No money of their own.                                             |
-| Company       | A team of players with cash, stocks, side businesses, an office and a CEO. Makes every money decision.                          |
-| CEO           | One player per company with the final say. Picked by the company at the start, and only changed by a coup or by leaving.        |
-| Company value | Cash + stocks + side businesses at resale value − debt. Decides the winner. Computed, never stored.                             |
-| Career points | Each player's personal score: activity placings, trophies, the company's results, time as CEO. Decides the MVP, not the winner. |
+| Concept       | What it is                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Profile       | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps history (games played, wins).   |
+| Player        | A profile inside one game: company and statuses. No money of their own.                                                  |
+| Company       | A team of players with cash, stocks, side businesses, an office and a CEO. Makes every money decision.                   |
+| CEO           | One player per company with the final say. Picked by the company at the start, and only changed by a coup or by leaving. |
+| Company value | Cash + stocks + side businesses at resale value − debt. Decides the winner. Computed, never stored.                      |
 
 ## Game setup
 
@@ -70,32 +70,32 @@ trade knowing what comes next.
 | 3   | Activity    | Activity name and type, then a podium with placings                                                  | Pick team or individual, enter placings (ties allowed), award trophies, skip    |
 | 4   | Market      | Price charts with the companies that hold them, side business outcomes                               | Next, skip animation                                                            |
 | 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap))             | Next step, skip all                                                             |
-| 6   | Standings   | Career points this round, the MVP race, company tier changes                                         | Next round                                                                      |
+| 6   | Standings   | Value growth this round, company tier changes, every CEO's record                                    | Next round                                                                      |
 
 After the final round comes the end-of-game screen (see [End of game](#end-of-game)).
 
-Behind the screens, the engine computes revenue, costs and career points when the GM
-moves on. Players see the money in the recap and the points in standings.
+Behind the screens, the engine computes revenue and costs when the GM moves on. Players
+see the money in the recap.
 
 ## Round types
 
 | Type            | Adds                                                         |
 | --------------- | ------------------------------------------------------------ |
 | Standard        | Nothing extra.                                               |
-| Board meeting   | The CEO splits a bonus pool of career points.                |
 | Transfer window | Companies can make offers for other companies' players.      |
 | Recession       | Market and revenue down; every company must fire one player. |
 | Bull market     | Market and revenue up.                                       |
 | Final round     | Double stakes, then the end-of-game settlement.              |
 
 The GM chooses the type per round in the round planner. Drama comes from placing
-board meetings, transfer windows and recessions where they hurt most.
+transfer windows and recessions where they hurt most. (Board meetings, which split a
+bonus of career points, went with the career points; old saves play them as standard.)
 
 ## Activities
 
 Each activity is either a **team** or an **individual** activity, so both kinds of real-life
 games fit. The activity's placings decide each company's revenue this round (see
-[Money](#money)) and give career points.
+[Money](#money)) and move its stock (see [Stocks](#stocks)).
 
 **Team activity** (relays such as flip cup):
 
@@ -103,14 +103,13 @@ games fit. The activity's placings decide each company's revenue this round (see
   out. If the group prefers, a player on a smaller team runs twice instead; the GM picks
   per activity.
 - The GM places the companies (ties allowed).
-- Everyone who played gets the company's career points for the placing; a player who sat
-  out gets none. The GM marks who sat out (default: nobody).
+- The GM marks who sat out (default: nobody); they get no trophy and do not spin.
 
 **Individual activity** (quizzes, arm wrestling):
 
 - The GM places every player (ties allowed).
 - Each company is placed by its players' average placing; the best average places first.
-- Each player gets career points for their own placing.
+- Places 1 to 3 get a trophy with the place in its name.
 
 **Wheel spins from activities**:
 
@@ -119,7 +118,7 @@ games fit. The activity's placings decide each company's revenue this round (see
   company's CEO spins the success wheel (see [Who spins](#who-spins)).
 
 **Trophies**: the GM can award custom trophies on the activity screen: a free-text name,
-one or more winners, career points and/or cash to the winners' company. Trophies are for
+one or more winners, and optional cash to the winners' company. Trophies are for
 real-life moments the placings do not capture, like "Best trash talk" or "Survived the
 shot round". The end-of-game screen shows who collected the most.
 
@@ -149,7 +148,6 @@ GM buttons and validation.
 
 **By round type**:
 
-- Board meeting: the CEO splits the bonus pool.
 - Transfer window: make an offer for another company's player.
 - Recession: the company must fire one player before the screen can end.
 
@@ -164,12 +162,12 @@ choose, for a second screen or to switch to on the TV. The game runs the same wi
   wheel results wait until the reel has stopped.
 
 ```
-Q2 2028 — BOARD MEETING                      Decisions
+Q2 2028 — TRANSFER WINDOW                    Decisions
 Everyone:  $RATC $102 · $MOLE $64 · $PIGE $91       🥙 $8k · 🏠 $25k · 📦 $6k
-🐀 Ratco  $84,200   CEO 🐶 Ida
+🐀 Ratco  $84,200   CEO 🐶 Ida (−34% under Ida, 🚨 crisis)
   Sell    🥙 $4k                      Office  🚗 now · 🏢 $12k move
   🍾 Ola  −$3k a round, rehab $9k     🎰 Kari  2% of cash in slots, rehab $11k
-  Bonus pool: 6 points to split       Coup: any member may challenge Ida
+  Offers: any other company's player Coup: any member may challenge Ida
 ```
 
 ## Leadership
@@ -178,16 +176,47 @@ Everyone:  $RATC $102 · $MOLE $64 · $PIGE $91       🥙 $8k · 🏠 $25k · �
 
 - Each company picks its CEO before round 1. The CEO has the final say in every company
   decision: when the company cannot agree, the CEO decides.
-- Being CEO is worth having: +1 career point per round, and the CEO splits the bonus pool
-  at board meetings (and may keep it all).
-- Being CEO is risky: the secret baby only hits a CEO, and a CEO who is ousted spins the
-  failure wheel.
+- Being CEO is power, not points: the CEO decides, and spins the success wheel on taking
+  over and when the company wins a team activity.
+- Being CEO is risky: the secret baby only hits a CEO, a CEO's statuses hit the stock
+  twice as hard, and a CEO who is ousted spins the failure wheel.
+
+### CEO crisis
+
+The newspaper tracks every CEO: the stock's change since the CEO took over, against the
+market (the average of every stock) over the same time.
+
+- When the stock falls **30% behind the market** since the CEO took over, investors lose
+  faith. The paper says so ("investors have lost faith in Ida"), and from then on, every
+  round: revenue −15% and the stock −3% (an event).
+- The crisis does not end by itself. Only a new CEO ends it.
+- A new CEO who replaces one in crisis gets a **fresh start**: the stock +5% at the next
+  market. Replacing a CEO who was not in crisis is turmoil: −5%.
+- The yardstick restarts with every new CEO.
+
+Why against the market: most statuses push prices down, so every stock tends to drift
+down; a crisis has to mean doing worse than the others. Why it sticks: the activities'
+surprise part pulls a low price back up, so a crisis that ended by itself left no reason
+to act. In the simulation, a company in crisis that replaces the CEO wins about 30% of
+games; the same company keeping the CEO wins about 13%.
+
+### Cover of Forbes
+
+A slot on the success wheel that only a CEO can land on (for anyone else it has no
+weight). It tempts a winning company to throw out a CEO who is doing well.
+
+- While the CEO is on the cover: the stock +8% every round (an event).
+- The CEO's pay package: 3% of the company's cash at the first recap, 6% at the next, 9%,
+  and so on, shown in the recap as 📰 Forbes CEO pay.
+- It lasts until the CEO is replaced. The question is when: the lift is worth more than
+  the pay at first, then the pay wins. Never throwing the CEO out wins about a third as
+  often as dealing with it.
 
 ### Coup
 
-Reasons to throw out a CEO are built into the game: a greedy bonus split, a scandal that
-cuts revenue until the CEO is gone, decisions the CEO forced through that went wrong, and
-the career points the seat gives.
+Reasons to throw out a CEO are built into the game: a CEO crisis, a Forbes cover CEO's
+growing pay, a scandal that cuts revenue until the CEO is gone, a CEO with bad statuses,
+and decisions the CEO forced through that went wrong.
 
 - In any round, on the decisions screen. Any member can challenge the CEO; one coup per
   company per round.
@@ -205,7 +234,7 @@ spot and the GM enters it.
 ### Players moving
 
 Money, stocks and side businesses belong to the company and always stay with it. A player
-who moves takes only their name, career points and **statuses**: an alcoholic costs the
+who moves takes only their name and **statuses**: an alcoholic costs the
 new company money from the next recap.
 
 - **Fired**: the CEO fires a member (never themselves). The company pays severance from
@@ -222,25 +251,6 @@ new company money from the next recap.
   An offer is only legal if sizes still differ by at most two afterwards.
 
 There are no free agents: every player is always in a company.
-
-## Career points
-
-Each player's personal score, used only to crown the MVP at the end. They change nothing
-else in the game: not money, not votes, not who can be CEO. They still give players a
-reason to want the CEO seat or a better company, and keep everyone in the game when
-their company is out of the race.
-
-| Source                          | Points (first guess)                                                               |
-| ------------------------------- | ---------------------------------------------------------------------------------- |
-| Individual activity, 1st to 5th | 5 / 4 / 3 / 2 / 1                                                                  |
-| Team activity, company placing  | 4 / 3 / 2 / 1 to every member who played                                           |
-| Trophy                          | Set by the GM (default 1)                                                          |
-| Company result this round       | Every member of the company with the biggest value growth (%) gets 2, the second 1 |
-| CEO                             | +1 per round                                                                       |
-| Bonus pool (board meeting)      | Whatever the CEO gives (pool of 1 point per member)                                |
-| Statuses                        | 📈 viral post +3; 🔥 burnout earns nothing while it lasts                          |
-
-The final round doubles every source.
 
 ## Money
 
@@ -487,12 +497,13 @@ marker line in the middle, slows down and stops on the result, in about 5–6 se
 | Failure | Neutral | Blue       | 😐 Touched grass       | Nothing happens. The biggest slice.                                                                                                                                                                              |
 | Failure | Good    | Red        | 🧘 Therapy             | Cures one status, or immunity to the next spin.                                                                                                                                                                  |
 | Failure | Good    | Purple     | 💪 Gym arc             | +1 placing in the next 2 individual activities.                                                                                                                                                                  |
-| Failure | Good    | Pink       | 📈 Viral LinkedIn post | +3 career points, and the company's revenue +10% next round.                                                                                                                                                     |
+| Failure | Good    | Pink       | 📈 Viral LinkedIn post | The company's revenue +10% next round, and the stock +6%.                                                                                                                                                        |
 | Failure | Good    | Gold       | 🎟️ Lottery             | Rare. Big cash for the company.                                                                                                                                                                                  |
 | Success | Neutral | Blue       | 😇 Stays humble        | Nothing happens. The biggest slice.                                                                                                                                                                              |
 | Success | Bad     | Grey       | 💅 Sugar baby          | Shops on the company card: a fixed cost every round. Breaking up costs 12 rounds of it at once, so the sugar baby can get back on their feet.                                                                    |
 | Success | Bad     | Light blue | 🪙 Crypto bro          | The company must put a fixed amount into another company's stock every round.                                                                                                                                    |
-| Success | Bad     | Light blue | 🔥 Burnout             | No career points for 2–3 rounds, then it ends by itself.                                                                                                                                                         |
+| Success | Bad     | Light blue | 🔥 Burnout             | Drags the stock down for 2–3 rounds, then it ends by itself.                                                                                                                                                     |
+| Success | Good    | Gold       | 📰 Cover of Forbes     | CEO only. The stock +8% every round, and a pay package that grows every recap until the CEO is replaced (see [Cover of Forbes](#cover-of-forbes)).                                                               |
 
 **Rules**
 
@@ -594,12 +605,12 @@ biggest win, biggest loss, and one funny stat (most spent on Smirnoff Ice, and b
 
 ## Standings
 
-Screen 6 of the round. It ends the round on people, not money.
+Screen 6 of the round.
 
-- Each player's career points this round, with where they came from (activity, company
-  result, CEO, bonus pool, trophies).
-- The MVP race: everyone ranked by career points, grouped by company, with rank arrows.
+- Each company's value growth this round, with its members.
 - Company tier changes, with a success wheel spin for each company that moved up.
+- Every CEO's record: the stock's change since they took over, a 🚨 crisis, and a Forbes
+  CEO's next pay. It is where the table sees whose CEO is in trouble.
 
 ## End of game
 
@@ -609,10 +620,7 @@ After the final round:
    current value. The founder stake stays
    in each company's value at its final price.
 2. Debt is subtracted. The company with the highest value wins.
-3. The player with the most career points is MVP. The screen also shows the most
-   trophies and the most statuses collected.
-
-Each player's profile gets the game: a win if their company won, and MVP if they were.
+   There is no MVP. Each player's profile gets the game, and a win if their company won.
 
 ## Fairness
 
@@ -630,19 +638,18 @@ The GM can make things happen on purpose from a force panel that is always avail
 Every forced event is an action in the log, so undo and replay work. On the TV a forced
 event looks exactly like a natural one; nobody can tell the GM did it.
 
-| Force                                                                | Targets                   | Notes                                                                                                                                                                                              |
-| -------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Give a status (🍾 alcoholic, 🎰 gambling addict, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                                              |
-| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                                                |
-| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                               |
-| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                                           |
-| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                                 |
-| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                                        |
-| Round type                                                           | This round or a later one | Turn a round into a recession, bull market, board meeting or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
-| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                                                 |
-| Money                                                                | One or more companies     | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                                           |
-| Career points                                                        | One or more players       | A correction, shown in standings as ⚖️ GM.                                                                                                                                                         |
-| Move a player or change CEO                                          | One player                | For when the table agrees on something the rules do not cover.                                                                                                                                     |
+| Force                                                                | Targets                   | Notes                                                                                                                                                                               |
+| -------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Give a status (🍾 alcoholic, 🎰 gambling addict, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                               |
+| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                                 |
+| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                |
+| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                            |
+| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                  |
+| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                         |
+| Round type                                                           | This round or a later one | Turn a round into a recession, bull market or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
+| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                                  |
+| Money                                                                | One or more companies     | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                            |
+| Move a player or change CEO                                          | One player                | For when the table agrees on something the rules do not cover.                                                                                                                      |
 
 ## Screens
 
@@ -658,8 +665,7 @@ event looks exactly like a natural one; nobody can tell the GM did it.
   - Back to an earlier screen of the round, to look only.
   - Pause the TV: it shows the logo and the company leaderboard while the GM sorts things
     out.
-  - Manual adjustment: give or take money (company) or career points (player) with a
-    reason.
+  - Manual adjustment: give or take money (company) with a reason.
   - Edit a player (name, avatar), or remove one who leaves.
   - End the game early.
   - Force panel (see [GM powers](#gm-powers)). Waiting spins can also be rigged right in
@@ -700,7 +706,7 @@ event looks exactly like a natural one; nobody can tell the GM did it.
   unfinished game is offered for recovery. A save whose rules have changed since loads
   up to the first action that no longer fits; saves from before the company pivot do not
   load. When a game ends, the result is added to each player's profile (games played,
-  wins, MVPs). Clearing browser data or switching browser loses saves, so a game can be
+  wins). Clearing browser data or switching browser loses saves, so a game can be
   exported and imported as JSON.
 - **Tests**: Vitest on the engine. UI is checked with Playwright screenshots and by playing.
 
@@ -717,7 +723,7 @@ event looks exactly like a natural one; nobody can tell the GM did it.
 - **One source for the rules**: `availableActions(state)` lists what is legal now. It
   drives the TV options board, the GM buttons and validation.
 - **Ledger**: every money change is an entry (round, company, player who caused it if any,
-  kind, amount, details). Career points have a ledger of their own. The recap plays the
+  kind, amount, details). The recap plays the
   ledger grouped by kind, highlights are queries on it, and value is always computed,
   never stored.
 - **Moments**: the engine emits moments (coup, bankruptcy with reason, wheel result,
@@ -743,8 +749,8 @@ In:
 - Full round flow with team and individual real-life activities.
 - Companies with a CEO, coups, firing and offers.
 - Company money: revenue, office, stocks, side businesses, debt, taxes.
-- Wheel with statuses, the animated recap, and career points.
-- End-of-game settlement with the winning company and the MVP.
+- Wheel with statuses and the animated recap.
+- End-of-game settlement with the winning company.
 - GM window, TV window, menu window, autosave and undo.
 
 Later:
@@ -771,12 +777,13 @@ in the engine:
   cap on moves.
 - Side business prices, income and failure odds per type.
 - Secret baby odds, hush money size, revenue cuts.
-- Severance, career points per source, bonus pool size.
+- Severance; the CEO crisis threshold and cuts; Forbes lift and pay.
 - Corporate tax rate, wealth tax threshold and rate.
 
 Targets: no company in debt by round 3; the leader after round 5 wins well under 100% of
-simulated games (with 3 or 4 companies, under 60%); the MVP is not always the winning
-company's CEO; activities give most of the career points.
+simulated games (with 3 or 4 companies, under 60%); a company in a CEO crisis does
+clearly better replacing the CEO than keeping one (measured with the same seed, the
+company either staging coups or never).
 
 **Both halves matter.** A company has to do well in the activities and in the money game
 to win. In the skills runs every company is strong or weak at the activities (a strong one
@@ -792,8 +799,9 @@ sometimes, and neither alone is enough most of the time.
 **Simulation** (`pnpm sim [games] [companies players] [skills]`, code in `sim/`): bot
 companies with three styles (careful, balanced, gambler) play random games of 6–15 players
 in 2–4 companies, or a fixed size such as `4 12-16`, with the round plan of a standard
-evening. `skills` adds the skills runs above. Bot CEOs fire and split bonuses by simple rules;
-bot members stage a coup when the company falls behind. The report shows the targets,
+evening. `skills` adds the skills runs above. Bot CEOs fire by simple rules;
+bot members stage a coup in a CEO crisis, more and more likely against a Forbes CEO, and now
+and then in last place. The report shows the targets,
 value by round, spins by trigger, coups, transfers, taxes, win rates, how much of the
 growth came from stocks and from the activities, and wins by skill.
 `sim/balance.test.ts` fails the build if a change breaks a target. The numbers live in

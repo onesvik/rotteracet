@@ -4,7 +4,8 @@ import { offices, roundTypes, tiers } from "../../content/rounds";
 import { statusInfo } from "../../content/wheel";
 import {
   allCompanies,
-  bonusPool,
+  ceoCrisis,
+  forbesPay,
   BUSINESS_TYPES,
   businessPrice,
   businessValue,
@@ -21,9 +22,10 @@ import {
   treatmentCost,
   type CompanyState,
   type Side,
+  underCeo,
 } from "../../engine";
 import { describeAction } from "../../ui/describe";
-import { money, stockPrice } from "../../ui/format";
+import { money, signedPercent, stockPrice } from "../../ui/format";
 import { ordersIn } from "../../ui/orders";
 import { statusEffect, TREATMENT } from "../../ui/statusEffect";
 import { useGame } from "../context";
@@ -138,7 +140,12 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
           {tiers[c.tier].emoji} {c.name}{" "}
           <small className="muted">
             {offices[c.office].emoji} {offices[c.office].label} · CEO{" "}
-            {c.ceoId ? (state.players[c.ceoId]?.name ?? "?") : "none"}
+            {c.ceoId ? (state.players[c.ceoId]?.name ?? "?") : "none"} (
+            {signedPercent(underCeo(state, c))} since)
+            {ceoCrisis(c) && <span className="bad"> · 🚨 crisis</span>}
+            {c.forbes !== null && (
+              <span className="bad"> · 📰 Forbes pay {money(forbesPay(state, c))} next recap</span>
+            )}
           </small>
         </>
       }
@@ -242,12 +249,6 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
             ))}
           </Group>
         )}
-        {can.includes("splitBonus") && (
-          <Group title="🎁 Bonus points">
-            <BonusForm company={c} />
-          </Group>
-        )}
-        {c.bonusSplit && <p className="small">🎁 Bonus split set; points on the standings.</p>}
         {can.includes("offer") && (
           <Group title="💼 Make an offer">
             <OfferForm company={c} />
@@ -375,53 +376,6 @@ function StockTable({
         })}
       </tbody>
     </table>
-  );
-}
-
-/** The CEO hands out the board meeting's career points; keeping them all is allowed. */
-function BonusForm({ company: c }: { company: CompanyState }) {
-  const { state, dispatch } = useGame();
-  const pool = bonusPool(state, c);
-  const staff = members(state, c.id);
-  const [split, setSplit] = useState<Record<string, number>>({});
-  const total = Object.values(split).reduce((sum, x) => sum + x, 0);
-  const submit = (next: Record<string, number>) =>
-    dispatch({ type: "splitBonus", companyId: c.id, split: next });
-  return (
-    <>
-      <p className="small">
-        {pool} points to give · {total} given
-        {total > pool && <span className="bad"> (too many)</span>}
-      </p>
-      {staff.map((p) => (
-        <label key={p.id} className="row">
-          <PlayerName state={state} id={p.id} />
-          <NumberInput
-            value={split[p.id] ?? 0}
-            onChange={(value) => {
-              setSplit({ ...split, [p.id]: value });
-            }}
-            min={0}
-            step={1}
-          />
-        </label>
-      ))}
-      <div className="row">
-        <button
-          type="button"
-          className="primary"
-          disabled={total > pool}
-          onClick={() => submit(split)}
-        >
-          Set the split
-        </button>
-        {c.ceoId && (
-          <button type="button" onClick={() => submit({ [c.ceoId ?? ""]: pool })}>
-            👑 CEO keeps it all
-          </button>
-        )}
-      </div>
-    </>
   );
 }
 

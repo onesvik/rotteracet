@@ -6,19 +6,20 @@ import { demoConfig, partyConfig } from "./demo";
 import { babyChance } from "./flow";
 import { act, apply, newGame, replay, undo } from "./game";
 import {
-  careerPoints,
+  ceoCrisis,
   companyValue,
   founderValue,
+  forbesPay,
   leaderboard,
   members,
-  mvpRace,
   price,
   statusCost,
   treatmentCost,
 } from "./queries";
 import { recapSteps } from "./recap";
+import { slotWeights } from "./wheel";
 import { availableActions, check } from "./rules";
-import type { Game, GameConfig, Screen, State, StatusId } from "./types";
+import type { Game, GameConfig, RoundType, Screen, State, StatusId } from "./types";
 import { STATUSES } from "./types";
 
 function start(seed = "test", config: GameConfig = demoConfig()) {
@@ -63,6 +64,12 @@ function run(game: Game, state: State, ...actions: Action[]) {
 
 const cash = (state: State, companyId: string) => state.companies[companyId]?.cash ?? 0;
 
+function company(state: State, id: string) {
+  const c = state.companies[id];
+  if (!c) throw new Error(`No company ${id}`);
+  return c;
+}
+
 describe("a full game", () => {
   const { game, state } = playUntil(start());
 
@@ -82,9 +89,8 @@ describe("a full game", () => {
     }
   });
 
-  it("only moves money in whole dollars and points in whole numbers", () => {
+  it("only moves money in whole dollars", () => {
     expect(state.ledger.every((e) => Number.isInteger(e.amount))).toBe(true);
-    expect(state.points.every((e) => Number.isInteger(e.amount))).toBe(true);
   });
 
   it("settles everything into cash", () => {
@@ -105,13 +111,6 @@ describe("a full game", () => {
       expect(kinds).toContain("corporateTax");
       expect(kinds).toContain("rent");
     }
-  });
-
-  it("gives the CEO points every round and crowns an MVP", () => {
-    const ceoPoints = state.points.filter((e) => e.source === "ceo");
-    // Two CEOs for ten rounds, less any round a CEO burned out (burnout earns no points).
-    expect(ceoPoints.length).toBeGreaterThanOrEqual(2 * 10 - 2);
-    expect(mvpRace(state)[0]?.points).toBeGreaterThan(0);
   });
 
   it("keeps every player in a company", () => {
@@ -155,17 +154,17 @@ describe("activities", () => {
     const record = placed.state.rounds[0];
     // Rats average 3, moles 4.
     expect(record?.companyPlaces).toEqual({ rats: 1, moles: 2 });
-    const points = defaultBalance.points.individual;
-    expect(careerPoints(placed.state, "kari")).toBe(points[0]);
-    expect(careerPoints(placed.state, "nora")).toBe(points[1]);
-    expect(careerPoints(placed.state, "ola")).toBe(points[2]);
+    expect(placed.state.players.kari?.trophies).toEqual([
+      { round: 0, name: expect.stringMatching(/^1st place/) as string },
+    ]);
+    expect(placed.state.players.emil?.trophies).toEqual([]);
     expect(placed.state.pendingSpins).toEqual([
       { playerId: "sara", trigger: { kind: "lastPlace" } },
       { playerId: "kari", trigger: { kind: "firstPlace" } },
     ]);
   });
 
-  it("gives team points to everyone who played, and spins the losing team", () => {
+  it("gives a team's trophy to everyone who played, and spins the losing team", () => {
     const { game, state } = playUntil(start(), at(0, "activity"));
     const placed = run(game, state, {
       type: "recordActivity",
@@ -173,11 +172,9 @@ describe("activities", () => {
       placings: { moles: 1, rats: 2 },
       sittingOut: ["emil"],
     });
-    const points = defaultBalance.points.team;
-    expect(careerPoints(placed.state, "nora")).toBe(points[0]);
-    expect(careerPoints(placed.state, "sara")).toBe(points[0]);
-    expect(careerPoints(placed.state, "emil")).toBe(0);
-    expect(careerPoints(placed.state, "kari")).toBe(points[1]);
+    expect(placed.state.players.nora?.trophies).toHaveLength(1);
+    expect(placed.state.players.sara?.trophies).toHaveLength(1);
+    expect(placed.state.players.emil?.trophies).toHaveLength(0);
     expect(placed.state.pendingSpins).toEqual([
       { playerId: "kari", trigger: { kind: "lastPlace" } },
       { playerId: "ola", trigger: { kind: "lastPlace" } },
@@ -209,10 +206,8 @@ describe("activities", () => {
       name: "Best trash talk",
       winners: ["ola"],
       cash: 5_000,
-      points: 2,
     });
     expect(cash(awarded.state, "rats")).toBe(before + 5_000);
-    expect(careerPoints(awarded.state, "ola")).toBe(2);
   });
 });
 
@@ -440,20 +435,145 @@ describe("coups", () => {
     expect(availableActions(state).players.kari).not.toContain("stageCoup");
   });
 
-  it("lets the CEO split a bonus pool of points at a board meeting", () => {
-    const { game, state } = playUntil(start(), at(2, "decisions"));
-    expect(state.roundTypes[2]).toBe("boardMeeting");
-    const ceo = state.companies.rats?.ceoId ?? "";
-    const split = run(game, state, {
-      type: "splitBonus",
-      companyId: "rats",
-      split: { [ceo]: 3 },
+  it("plays the board meetings of old saves as standard rounds", () => {
+    const config = demoConfig();
+    config.rounds = config.rounds.map((r, i) =>
+      i === 2 ? { ...r, type: "boardMeeting" as RoundType } : r,
+    );
+    expect(start("test", config).state.roundTypes[2]).toBe("standard");
+  });
+});
+
+/** Crashes the rats and booms the moles until the rats are in a CEO crisis. */
+function ratsInCrisis() {
+  let current = playUntil(start(), at(0, "decisions"));
+  for (let round = 0; round < 4 && !ceoCrisis(company(current.state, "rats")); round++) {
+    current = run(
+      current.game,
+      current.state,
+      { type: "nudge", stock: "rats", nudge: "crash" },
+      { type: "nudge", stock: "moles", nudge: "boom" },
+    );
+    current = quietUntil(current, at(round + 1, "decisions"));
+  }
+  return current;
+}
+
+describe("CEO", () => {
+  it("falls into a crisis when the stock falls well behind the market, and stays in it", () => {
+    const crisis = ratsInCrisis();
+    const { state } = crisis;
+    expect(ceoCrisis(company(state, "rats"))).toBe(true);
+    expect(ceoCrisis(company(state, "moles"))).toBe(false);
+    // Even a boom does not end it; the crisis pushes the price down and cuts revenue.
+    const boomed = run(crisis.game, state, { type: "nudge", stock: "rats", nudge: "boom" });
+    const recap = quietUntil(boomed, at(state.round, "recap"));
+    expect(ceoCrisis(company(recap.state, "rats"))).toBe(true);
+    const events = (recap.state.rounds[state.round]?.moves?.rats?.reasons ?? []).flatMap((r) =>
+      r.part === "events" ? [r.event] : [],
+    );
+    expect(events).toContain("crisis");
+    const revenue = recap.state.rounds[state.round]?.revenue ?? {};
+    expect(revenue.rats).toBeLessThan(revenue.moles ?? 0);
+  });
+
+  it("ends a crisis with a new CEO, and gives the stock a fresh start", () => {
+    const { game, state } = ratsInCrisis();
+    const coup = run(
+      game,
+      state,
+      { type: "stageCoup", challengerId: "ola" },
+      { type: "castVote", voterId: "per", inFavour: true },
+      { type: "closeVote" },
+    );
+    const rats = company(coup.state, "rats");
+    expect(ceoCrisis(rats)).toBe(false);
+    expect(rats.ceoBase).toBe(price(coup.state, "rats"));
+    const market = quietUntil(coup, at(coup.state.round, "market"));
+    const reasons = market.state.rounds[coup.state.round]?.moves?.rats?.reasons ?? [];
+    const events = reasons.flatMap((r) => (r.part === "events" ? [r.event] : []));
+    expect(events).toContain("freshStart");
+    expect(events).not.toContain("coup");
+  });
+
+  it("calls a coup against a CEO who is doing fine turmoil", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const coup = run(
+      game,
+      state,
+      { type: "stageCoup", challengerId: "ola" },
+      { type: "castVote", voterId: "per", inFavour: true },
+      { type: "closeVote" },
+    );
+    const market = quietUntil(coup, at(0, "market"));
+    const events = (market.state.rounds[0]?.moves?.rats?.reasons ?? []).flatMap((r) =>
+      r.part === "events" ? [r.event] : [],
+    );
+    expect(events).toContain("coup");
+    expect(events).not.toContain("freshStart");
+  });
+
+  it("counts the CEO's statuses double in the price", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const drunkCeo = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["kari"],
+      status: "alcoholic",
+      trigger: null,
     });
-    const before = careerPoints(split.state, ceo);
-    const standings = playUntil(split, at(2, "standings"));
-    const bonus = standings.state.points.filter((e) => e.source === "bonus" && e.round === 2);
-    expect(bonus).toEqual([expect.objectContaining({ playerId: ceo, amount: 3 })]);
-    expect(careerPoints(standings.state, ceo)).toBeGreaterThan(before);
+    const drunkMember = run(game, state, {
+      type: "forceStatus",
+      playerIds: ["ola"],
+      status: "alcoholic",
+      trigger: null,
+    });
+    const part = (s: State) => quietUntil({ game, state: s }, at(0, "market")).state;
+    const ceoMove = part(drunkCeo.state).rounds[0]?.moves?.rats?.parts.statuses ?? 0;
+    const memberMove = part(drunkMember.state).rounds[0]?.moves?.rats?.parts.statuses ?? 0;
+    expect(ceoMove).toBeCloseTo(2 * memberMove, 6);
+    expect(memberMove).toBeLessThan(0);
+  });
+
+  it("puts only a CEO on the cover of Forbes: the stock rises and the pay grows", () => {
+    const { game, state } = playUntil(start(), at(0, "decisions"));
+    const rigged = run(
+      game,
+      state,
+      { type: "forceSlot", playerId: "kari", slot: "forbes" },
+      { type: "forceSpin", playerIds: ["kari"], wheel: "success" },
+    );
+    const spun = playUntil(rigged, (s) => s.pendingSpins.length === 0);
+    expect(spun.state.companies.rats?.forbes).toBe(0);
+    const recap = quietUntil(spun, at(0, "recap"));
+    const events = (recap.state.rounds[0]?.moves?.rats?.reasons ?? []).flatMap((r) =>
+      r.part === "events" ? [r.event] : [],
+    );
+    expect(events).toContain("forbes");
+    const pay = recap.state.ledger.filter((e) => e.kind === "ceoPay");
+    expect(pay).toHaveLength(1);
+    expect(recap.state.companies.rats?.forbes).toBe(1);
+    expect(forbesPay(recap.state, company(recap.state, "rats"))).toBe(
+      Math.round(Math.max(0, company(recap.state, "rats").cash) * 2 * defaultBalance.ceo.forbesPay),
+    );
+    // A coup ends the pay.
+    const next = quietUntil(recap, at(1, "decisions"));
+    const coup = run(
+      next.game,
+      next.state,
+      { type: "stageCoup", challengerId: "ola" },
+      { type: "castVote", voterId: "per", inFavour: true },
+      { type: "closeVote" },
+    );
+    expect(coup.state.companies.rats?.forbes).toBeNull();
+  });
+
+  it("never lands a non-CEO on the cover of Forbes", () => {
+    const { state } = playUntil(start(), at(0, "decisions"));
+    const weights = slotWeights(state, "ola", { kind: "firstPlace" });
+    expect(weights.find((w) => w.value === "forbes")?.weight).toBe(0);
+    expect(
+      slotWeights(state, "kari", { kind: "firstPlace" }).find((w) => w.value === "forbes")?.weight,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -713,21 +833,6 @@ describe("wheel and statuses", () => {
     const recap = quietUntil(moved, at(1, "recap"));
     const step = recapSteps(recap.state, 1).find((s) => s.note === "alcoholic");
     expect(step?.entries.map((e) => e.companyId)).toEqual([to]);
-  });
-
-  it("gives no career points during burnout", () => {
-    const { game, state } = playUntil(start(), at(0, "activity"));
-    const burnt = run(
-      game,
-      state,
-      { type: "forceStatus", playerIds: ["kari"], status: "burnout", trigger: null },
-      {
-        type: "recordActivity",
-        mode: "individual",
-        placings: { kari: 1, nora: 2, ola: 3, emil: 4, per: 5, sara: 6 },
-      },
-    );
-    expect(careerPoints(burnt.state, "kari")).toBe(0);
   });
 
   it("makes a secret baby likelier with a sugar baby", () => {

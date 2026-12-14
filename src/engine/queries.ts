@@ -4,7 +4,6 @@ import type {
   CompanyState,
   LedgerKind,
   PlayerState,
-  PointsSource,
   RoundRecord,
   State,
   StatusId,
@@ -138,28 +137,6 @@ export function leaderboard(state: State): Standing[] {
   }));
 }
 
-export function careerPoints(state: State, playerId: string): number {
-  return state.points.reduce((sum, e) => (e.playerId === playerId ? sum + e.amount : sum), 0);
-}
-
-export interface PlayerStanding {
-  playerId: string;
-  points: number;
-  /** 1 = first. Equal points share a rank. */
-  rank: number;
-}
-
-/** The MVP race: players by career points, most first. */
-export function mvpRace(state: State): PlayerStanding[] {
-  const rows = activePlayers(state)
-    .map((p) => ({ playerId: p.id, points: careerPoints(state, p.id) }))
-    .sort((a, b) => b.points - a.points);
-  return rows.map((row) => ({
-    ...row,
-    rank: rows.findIndex((r) => r.points === row.points) + 1,
-  }));
-}
-
 /** Status costs, treatment and severance grow with the company's tier. */
 export function tierScale(state: State, company: CompanyState | null): number {
   return state.balance.company.tierScale[company?.tier ?? "startup"];
@@ -191,11 +168,38 @@ export function severance(state: State, company: CompanyState): number {
   return Math.round(state.balance.company.severance * tierScale(state, company));
 }
 
-export function bonusPool(state: State, company: CompanyState): number {
-  const factor = state.balance.roundTypes[currentType(state)].bonusPool;
-  return Math.round(
-    members(state, company.id).length * state.balance.points.bonusPerMember * factor,
-  );
+/** The average price of every stock: the market the CEOs are measured against. */
+export function marketLevel(state: State): number {
+  const ids = stockIds(state);
+  return ids.length > 0 ? ids.reduce((sum, id) => sum + price(state, id), 0) / ids.length : 0;
+}
+
+/**
+ * How far the company's stock has fallen behind the market since its CEO took over
+ * (0.25 = 25% behind; negative when it beat the market).
+ */
+export function ceoBehind(state: State, company: CompanyState): number {
+  if (company.ceoBase <= 0 || company.ceoMarket <= 0) return 0;
+  const own = price(state, company.id) / company.ceoBase;
+  const market = marketLevel(state) / company.ceoMarket;
+  return 1 - own / market;
+}
+
+/** Investors have lost faith in the CEO: set after a market, until the CEO is replaced. */
+export function ceoCrisis(company: CompanyState): boolean {
+  return company.ceoId !== null && company.crisis;
+}
+
+/** The stock's change since the current CEO took over (−0.32 = down 32%). */
+export function underCeo(state: State, company: CompanyState): number {
+  return company.ceoBase > 0 ? price(state, company.id) / company.ceoBase - 1 : 0;
+}
+
+/** What the Forbes cover CEO takes in the coming recap, or 0. */
+export function forbesPay(state: State, company: CompanyState): number {
+  if (company.forbes === null) return 0;
+  const share = state.balance.ceo.forbesPay * (company.forbes + 1);
+  return Math.round(Math.max(0, company.cash) * share);
 }
 
 /** Company sizes, with a player moved from one company to another. */
@@ -262,23 +266,4 @@ export function addCash(
   if (rounded === 0) return;
   getCompany(state, companyId).cash += rounded;
   state.ledger.push({ round: state.round, companyId, playerId, kind, amount: rounded, note });
-}
-
-/**
- * Adds career points, × the round type's factor. A player with burnout earns none, except
- * GM corrections.
- */
-export function addPoints(
-  state: State,
-  playerId: string,
-  source: PointsSource,
-  amount: number,
-  note: string | null = null,
-): void {
-  const p = getPlayer(state, playerId);
-  if (source !== "correction" && p.statuses.burnout) return;
-  const factor = source === "correction" ? 1 : state.balance.roundTypes[currentType(state)].points;
-  const rounded = Math.round(amount * factor);
-  if (rounded === 0) return;
-  state.points.push({ round: state.round, playerId, source, amount: rounded, note });
 }

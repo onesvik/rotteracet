@@ -1,7 +1,7 @@
 import type { Action } from "../src/engine/actions";
 import {
-  bonusPool,
   businessPrice,
+  ceoCrisis,
   currentType,
   leaderboard,
   members,
@@ -14,6 +14,9 @@ import type { BusinessType, Office, Side, State } from "../src/engine/types";
 import { CURABLE } from "../src/engine/wheel";
 
 export const STYLES = ["careful", "balanced", "gambler"] as const;
+
+/** Normal: coups for a crisis, a Forbes CEO or last place. Never: for measuring coups. */
+export type CoupPolicy = "normal" | "never";
 export type Style = (typeof STYLES)[number];
 
 /**
@@ -38,7 +41,6 @@ const PROFILE: Record<
     businessChance: number;
     /** Office the company moves to once it has this much cash to spare. */
     office: [Office, number] | null;
-    greed: number;
   }
 > = {
   careful: {
@@ -46,21 +48,18 @@ const PROFILE: Record<
     business: "kebab",
     businessChance: 0.15,
     office: null,
-    greed: 0.2,
   },
   balanced: {
     invest: 0.3,
     business: "airbnb",
     businessChance: 0.25,
     office: ["office", 150_000],
-    greed: 0.4,
   },
   gambler: {
     invest: 0.5,
     business: "dropshipping",
     businessChance: 0.4,
     office: ["tower", 200_000],
-    greed: 0.7,
   },
 };
 
@@ -132,20 +131,7 @@ export function companyDecisions(
   if (company.cash < 0) return closeAll(state, companyId);
 
   let cash = company.cash;
-  const pool = bonusPool(state, company);
-  const splitBonus = () => {
-    if (pool > 0 && company.ceoId !== null && company.bonusSplit === null) {
-      const staff = members(state, companyId);
-      const split = r.chance(profile.greed)
-        ? { [company.ceoId]: pool }
-        : Object.fromEntries(staff.slice(0, pool).map((p) => [p.id, 1]));
-      actions.push({ type: "splitBonus", companyId, split });
-    }
-  };
-  if (play === "passive") {
-    splitBonus();
-    return actions;
-  }
+  if (play === "passive") return actions;
 
   for (const p of members(state, companyId)) {
     const status = CURABLE.find((s) => p.statuses[s]);
@@ -203,8 +189,6 @@ export function companyDecisions(
     }
   }
 
-  splitBonus();
-
   if (currentType(state) === "transferWindow" && r.chance(0.3)) {
     const target = r.shuffle(offerable(state, company))[0];
     const amount = Math.floor(cash * 0.1);
@@ -222,12 +206,25 @@ export function companyDecisions(
 }
 
 /** A member of a company in last place may stage a coup. */
-export function coupCall(state: State, companyId: string, r: Rng): Action | null {
+export function coupCall(
+  state: State,
+  companyId: string,
+  r: Rng,
+  coups: CoupPolicy = "normal",
+): Action | null {
   const company = state.companies[companyId];
-  if (!company?.ceoId) return null;
+  if (!company?.ceoId || coups === "never") return null;
   const board = leaderboard(state);
   const last = board[board.length - 1]?.companyId === companyId;
-  if (!last || !r.chance(0.3)) return null;
+  // A CEO in crisis is the best reason; a Forbes CEO's growing pay tempts even a leader.
+  const chance = ceoCrisis(company)
+    ? 0.6
+    : company.forbes !== null
+      ? Math.min(0.9, 0.3 * (company.forbes + 1))
+      : last
+        ? 0.15
+        : 0;
+  if (!r.chance(chance)) return null;
   const challenger = r.shuffle(members(state, companyId).filter((p) => p.id !== company.ceoId))[0];
   return challenger ? { type: "stageCoup", challengerId: challenger.id } : null;
 }
@@ -236,11 +233,12 @@ export function castVotes(state: State, r: Rng): Action[] {
   const coup = state.coup;
   if (!coup) return [];
   const company = state.companies[coup.companyId];
+  const grievance = company && (ceoCrisis(company) || company.forbes !== null);
   return members(state, coup.companyId)
     .filter((p) => p.id !== coup.challengerId)
     .map((p) => ({
       type: "castVote" as const,
       voterId: p.id,
-      inFavour: p.id !== company?.ceoId && r.chance(0.55),
+      inFavour: p.id !== company?.ceoId && r.chance(grievance ? 0.8 : 0.55),
     }));
 }

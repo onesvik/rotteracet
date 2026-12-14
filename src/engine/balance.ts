@@ -20,8 +20,6 @@ export interface Balance {
       /** Push on every stock this round (0.06 = +6%). */
       market: number;
       revenue: number;
-      points: number;
-      bonusPool: number;
     }
   >;
   company: {
@@ -44,18 +42,6 @@ export interface Balance {
   moveFee: number;
   /** Bad slots × this for players whose company is in the tower. */
   towerWheel: number;
-  points: {
-    /** Individual activity, by place: index 0 is first. */
-    individual: number[];
-    /** Team activity, by company place, to everyone who played. */
-    team: number[];
-    /** Every member of the companies with the biggest value growth this round. */
-    company: number[];
-    ceo: number;
-    /** Bonus pool per member at a board meeting. */
-    bonusPerMember: number;
-    viral: number;
-  };
   stocks: {
     /** Every company's stock price at the start. */
     startPrice: number;
@@ -82,6 +68,16 @@ export interface Balance {
     boomSpin: number;
     /** The company's own price falling this much spins its CEO. */
     ownCrashSpin: number;
+    /** A CEO's statuses count this many times in the statuses part: they make the paper. */
+    ceoStatus: number;
+  };
+  ceo: {
+    /** The stock this far behind the market since the CEO took over is a crisis (0.2 = 20%). */
+    crisisDrop: number;
+    /** Revenue lost every recap while in crisis. */
+    crisisRevenue: number;
+    /** A Forbes cover CEO's pay: this share of the company's cash × recaps paid so far. */
+    forbesPay: number;
   };
   businesses: Record<
     BusinessType,
@@ -141,12 +137,11 @@ export interface Balance {
 
 export const defaultBalance: Balance = {
   roundTypes: {
-    standard: { market: 0, revenue: 1, points: 1, bonusPool: 0 },
-    boardMeeting: { market: 0, revenue: 1, points: 1, bonusPool: 1 },
-    transferWindow: { market: 0, revenue: 1, points: 1, bonusPool: 0 },
-    recession: { market: -0.06, revenue: 0.8, points: 1, bonusPool: 0 },
-    bullMarket: { market: 0.06, revenue: 1.1, points: 1, bonusPool: 0 },
-    final: { market: 0, revenue: 2, points: 2, bonusPool: 0 },
+    standard: { market: 0, revenue: 1 },
+    transferWindow: { market: 0, revenue: 1 },
+    recession: { market: -0.06, revenue: 0.8 },
+    bullMarket: { market: 0.06, revenue: 1.1 },
+    final: { market: 0, revenue: 2 },
   },
   company: {
     baseRevenue: { startup: 70_000, scaleup: 85_000, corporation: 100_000, unicorn: 115_000 },
@@ -165,14 +160,6 @@ export const defaultBalance: Balance = {
   },
   moveFee: 5_000,
   towerWheel: 0.8,
-  points: {
-    individual: [5, 4, 3, 2, 1],
-    team: [4, 3, 2, 1],
-    company: [2, 1],
-    ceo: 1,
-    bonusPerMember: 1,
-    viral: 3,
-  },
   stocks: {
     startPrice: 100,
     founderShares: 1500,
@@ -200,12 +187,21 @@ export const defaultBalance: Balance = {
       parent: -0.03,
       viral: 0.06,
       lottery: 0.04,
+      crisis: -0.03,
+      freshStart: 0.05,
+      forbes: 0.08,
     },
     noise: 0.03,
     nudge: 0.2,
     crashSpin: 0.35,
     boomSpin: 0.3,
     ownCrashSpin: 0.4,
+    ceoStatus: 2,
+  },
+  ceo: {
+    crisisDrop: 0.3,
+    crisisRevenue: 0.15,
+    forbesPay: 0.03,
   },
   businesses: {
     kebab: { price: 30_000, incomeChance: 0.6, income: 6_000, failChance: 0.05 },
@@ -227,6 +223,7 @@ export const defaultBalance: Balance = {
       },
       success: {
         humble: 50,
+        forbes: 20,
         sugarBaby: 14,
         cryptoBro: 12,
         burnout: 12,

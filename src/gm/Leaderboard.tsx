@@ -1,6 +1,6 @@
 import { offices } from "../content/rounds";
 import { statusInfo } from "../content/wheel";
-import { careerPoints, leaderboard, members, mvpRace, type State, type StatusId } from "../engine";
+import { ceoCrisis, leaderboard, members, type State, type StatusId } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { money } from "../ui/format";
 import { Card } from "./widgets";
@@ -24,7 +24,7 @@ export function Statuses({ state, id }: { state: State; id: string }) {
   );
 }
 
-/** The sidebar: companies by value with their members, then the MVP race. */
+/** The sidebar: companies by value with their members. */
 export function Leaderboard({ state }: { state: State }) {
   return (
     <>
@@ -41,6 +41,8 @@ export function Leaderboard({ state }: { state: State }) {
                     <CompanyName company={c} />
                   </strong>{" "}
                   <small className="muted">{offices[c.office].emoji}</small>
+                  {ceoCrisis(c) && <small className="bad"> 🚨 CEO crisis</small>}
+                  {c.forbes !== null && <small className="bad"> 📰 Forbes CEO</small>}
                   <br />
                   {members(state, c.id).map((p) => (
                     <span key={p.id} className="member" title={p.name}>
@@ -54,22 +56,6 @@ export function Leaderboard({ state }: { state: State }) {
                   <br />
                   <small className={c.cash < 0 ? "bad" : "muted"}>cash {money(c.cash)}</small>
                 </span>
-              </li>
-            );
-          })}
-        </ol>
-      </Card>
-      <Card title="MVP race">
-        <ol className="board">
-          {mvpRace(state).map((s) => {
-            const p = state.players[s.playerId];
-            if (!p) return null;
-            return (
-              <li key={p.id}>
-                <span className="rank">{s.rank}</span>
-                <Avatar avatar={p.avatar} size="1.3em" />
-                <span className="grow">{p.name}</span>
-                <span className="num">{careerPoints(state, p.id)} pts</span>
               </li>
             );
           })}

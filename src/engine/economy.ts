@@ -1,9 +1,11 @@
 import {
   addCash,
   allCompanies,
+  ceoCrisis,
   companyValue,
   currentRecord,
   currentType,
+  forbesPay,
   getPlayer,
   members,
   price,
@@ -34,6 +36,8 @@ export function revenueFor(state: State, company: CompanyState): number {
   const ceo = company.ceoId === null ? null : state.players[company.ceoId];
   if (ceo && company.scandalCeoId === ceo.id) factor *= 1 - balance.baby.scandalRevenueCut;
   if (ceo?.statuses.parent) factor *= 1 - balance.baby.parentRevenueCut;
+  // Customers and partners have lost faith in the CEO too.
+  if (ceoCrisis(company)) factor *= 1 - balance.ceo.crisisRevenue;
   return Math.round(balance.company.baseRevenue[company.tier] * factor);
 }
 
@@ -76,6 +80,12 @@ export function resolveRecap(state: State): void {
     );
 
     addCash(state, company.id, "rent", -balance.offices[company.office].rent, company.office);
+
+    // A Forbes cover CEO's pay package grows every recap until the CEO is gone.
+    if (company.forbes !== null) {
+      addCash(state, company.id, "ceoPay", -forbesPay(state, company), "forbes", company.ceoId);
+      company.forbes += 1;
+    }
 
     for (const p of staff) {
       for (const status of STATUSES) {

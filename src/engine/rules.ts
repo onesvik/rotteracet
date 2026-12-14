@@ -2,7 +2,6 @@ import type { Action } from "./actions";
 import {
   activePlayers,
   allCompanies,
-  bonusPool,
   businessPrice,
   companyOf,
   currentRecord,
@@ -35,7 +34,6 @@ export const COMPANY_ACTIONS = [
   "moveOffice",
   "treat",
   "fire",
-  "splitBonus",
   "offer",
 ] as const;
 export type CompanyActionKind = (typeof COMPANY_ACTIONS)[number];
@@ -85,8 +83,6 @@ const companyCan: Record<CompanyActionKind, (state: State, c: CompanyState) => b
       }),
     ),
   fire: (state, c) => firable(state, c).length > 0,
-  splitBonus: (state, c) =>
-    deciding(state) && c.ceoId !== null && c.bonusSplit === null && bonusPool(state, c) > 0,
   offer: (state, c) => c.cash >= 0 && offerable(state, c).length > 0,
 };
 
@@ -252,10 +248,8 @@ function checkOrThrow(state: State, action: Action): string | null {
       if (!action.name.trim()) return "Give the trophy a name";
       if (action.winners.length === 0) return "Pick at least one winner";
       action.winners.forEach((id) => getPlayer(state, id));
-      if (!Number.isInteger(action.cash) || !Number.isInteger(action.points)) {
-        return "Cash and points must be whole numbers";
-      }
-      return action.cash < 0 || action.points < 0 ? "Trophies cannot take anything away" : null;
+      if (!Number.isInteger(action.cash)) return "Cash must be whole dollars";
+      return action.cash < 0 ? "Trophies cannot take anything away" : null;
 
     case "spin":
       return state.pendingSpins.length > 0 ? null : "Nobody is waiting to spin";
@@ -314,16 +308,6 @@ function checkOrThrow(state: State, action: Action): string | null {
       if (p.companyId !== c.id) return `${p.name} is not in ${c.name}`;
       if (c.ceoId === p.id) return "The CEO cannot fire themselves";
       return firable(state, c).some((x) => x.id === p.id) ? null : `${c.name} cannot fire now`;
-    }
-    case "splitBonus": {
-      const c = needCompany(state, action.companyId, "splitBonus");
-      let total = 0;
-      for (const [id, amount] of Object.entries(action.split)) {
-        if (getPlayer(state, id).companyId !== c.id) return "Bonuses go to members only";
-        if (!Number.isInteger(amount) || amount < 0) return "Bonuses are whole points";
-        total += amount;
-      }
-      return total <= bonusPool(state, c) ? null : "That is more than the bonus pool";
     }
     case "offer": {
       const c = needCompany(state, action.companyId, "offer");
@@ -390,11 +374,6 @@ function checkOrThrow(state: State, action: Action): string | null {
       if (action.companyIds.length === 0) return "Pick at least one company";
       action.companyIds.forEach((id) => getCompany(state, id));
       if (!Number.isInteger(action.amount)) return "The amount must be whole dollars";
-      return action.amount === 0 ? "Nothing to adjust" : null;
-    case "adjustPoints":
-      if (action.playerIds.length === 0) return "Pick at least one player";
-      action.playerIds.forEach((id) => getPlayer(state, id));
-      if (!Number.isInteger(action.amount)) return "Points must be whole numbers";
       return action.amount === 0 ? "Nothing to adjust" : null;
     case "movePlayer": {
       const p = getPlayer(state, action.playerId);

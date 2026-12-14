@@ -1,20 +1,7 @@
-import type {
-  ActivityMode,
-  Office,
-  PointsSource,
-  RoundConfig,
-  RoundType,
-  Screen,
-  Tier,
-} from "../engine/types";
+import type { ActivityMode, Office, RoundConfig, RoundType, Screen, Tier } from "../engine/types";
 
 export const roundTypes: Record<RoundType, { emoji: string; label: string; about: string }> = {
   standard: { emoji: "📅", label: "Standard", about: "A normal quarter at the office." },
-  boardMeeting: {
-    emoji: "🗳️",
-    label: "Board meeting",
-    about: "The CEO splits a bonus pool of career points.",
-  },
   transferWindow: {
     emoji: "🔁",
     label: "Transfer window",
@@ -33,7 +20,7 @@ export const roundTypes: Record<RoundType, { emoji: string; label: string; about
   final: {
     emoji: "🏁",
     label: "Final round",
-    about: "Double revenue and points. Then everything is sold.",
+    about: "Double revenue. Then everything is sold.",
   },
 };
 
@@ -68,19 +55,19 @@ export const tiers: Record<Tier, { emoji: string; label: string }> = {
 const STANDARD_EVENING: RoundType[] = [
   "standard",
   "standard",
-  "boardMeeting",
+  "standard",
   "bullMarket",
   "transferWindow",
   "recession",
   "standard",
-  "boardMeeting",
+  "transferWindow",
   "standard",
   "final",
 ];
 
 const SHORT_EVENING: RoundType[] = [
   "standard",
-  "boardMeeting",
+  "standard",
   "transferWindow",
   "recession",
   "bullMarket",
@@ -110,15 +97,3 @@ export const avatars =
   "🦊 🐻 🐸 🦄 🐙 🐱 🐶 🐼 🐨 🐯 🦁 🐮 🐷 🐵 🐔 🐧 🦆 🦉 🐺 🐗 🐴 🐝 🦋 🐢 🐍 🦖 🦀 🐬 🦭 🦔".split(
     " ",
   );
-
-/** Where a player's career points came from. */
-export const pointSources: Record<PointsSource, { emoji: string; label: string }> = {
-  activity: { emoji: "🏆", label: "Activity" },
-  team: { emoji: "👥", label: "Team activity" },
-  trophy: { emoji: "🎖️", label: "Trophy" },
-  company: { emoji: "📈", label: "Company growth" },
-  ceo: { emoji: "👑", label: "CEO" },
-  bonus: { emoji: "🎁", label: "Bonus" },
-  viral: { emoji: "📣", label: "Went viral" },
-  correction: { emoji: "⚖️", label: "GM" },
-};

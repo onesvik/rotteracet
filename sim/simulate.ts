@@ -3,11 +3,19 @@ import { nextAutoAction } from "../src/engine/autoplay";
 import { defaultBalance, type Balance } from "../src/engine/balance";
 import { createState } from "../src/engine/flow";
 import { step } from "../src/engine/game";
-import { activePlayers, allCompanies, leaderboard, mvpRace } from "../src/engine/queries";
+import { activePlayers, allCompanies, ceoCrisis, leaderboard } from "../src/engine/queries";
 import { rng, type Rng } from "../src/engine/rng";
 import { check } from "../src/engine/rules";
 import type { GameConfig, RoundType, State } from "../src/engine/types";
-import { castVotes, companyDecisions, coupCall, STYLES, type Play, type Style } from "./bots";
+import {
+  castVotes,
+  companyDecisions,
+  coupCall,
+  STYLES,
+  type CoupPolicy,
+  type Play,
+  type Style,
+} from "./bots";
 
 /** Head start of a strong company in the activities: it beats a weak one about 75% of the time. */
 const STRONG = 0.3;
@@ -27,12 +35,12 @@ function strengthAt(state: State, skills: Map<string, Skill>, companyId: string)
 const ROUNDS: RoundType[] = [
   "standard",
   "standard",
-  "boardMeeting",
+  "standard",
   "bullMarket",
   "transferWindow",
   "recession",
   "standard",
-  "boardMeeting",
+  "transferWindow",
   "standard",
   "final",
 ];
@@ -65,9 +73,24 @@ export interface GameStats {
   taxPaid: number;
   revenue: number;
   inDebtAtEnd: number;
-  mvpInWinner: boolean;
-  mvpIsWinningCeo: boolean;
-  mvpPoints: number;
+  winnerId: string;
+  /** Companies that were ever in a CEO crisis, or ever had a Forbes cover CEO. */
+  crisisIds: string[];
+  forbesIds: string[];
+  /** Company-rounds that ended in a CEO crisis. */
+  crisisRounds: number;
+  /** Companies that were ever in a CEO crisis, and whether one of them won. */
+  crisisCompanies: number;
+  crisisWon: boolean;
+  /** Companies in crisis that replaced the CEO, and those that kept the CEO to the end. */
+  ousted: number;
+  oustedWon: boolean;
+  kept: number;
+  keptWon: boolean;
+  freshStarts: number;
+  forbesCovers: number;
+  /** Cash Forbes CEOs took, summed. */
+  forbesPaid: number;
   /** What every company gained from price moves on the stocks it held, summed. */
   stockGains: number;
   /** Money every company put into stocks (buys, including crypto bro buys). */
@@ -88,9 +111,6 @@ export interface GameStats {
   bestAtActivitiesWon: boolean;
   /** Without the activities' revenue, another company would have won. */
   activitiesDecide: boolean;
-  /** Career points from activities and trophies, and from everything. */
-  activityPoints: number;
-  allPoints: number;
   /** With skills: each company's "activities/play" cell, and the winner's. */
   cells: string[];
   winnerCell: string | null;
@@ -105,6 +125,8 @@ export interface SimOptions {
    * passive) at the money game, so each matters can be measured.
    */
   skills?: boolean;
+  /** Bots stage coups (normal) or never do, to measure what coups are worth. Per company id. */
+  coups?: CoupPolicy | Record<string, CoupPolicy>;
 }
 
 type Skill = { strong: boolean; play: Play };
@@ -165,7 +187,7 @@ function tryStep(state: State, action: Action): boolean {
 export function simulateGame(
   seed: string,
   balance: Balance = defaultBalance,
-  { size, skills: withSkills = false }: SimOptions = {},
+  { size, skills: withSkills = false, coups = "normal" }: SimOptions = {},
 ): GameStats {
   const r = rng(seed, "sim");
   const config = randomConfig(r, size);
@@ -194,6 +216,9 @@ export function simulateGame(
   let leaderAfter5: string | null = null;
   let inDebtAfter3 = 0;
   let decided = -1;
+  let crisisRounds = 0;
+  const inCrisis = new Set<string>();
+  const withForbes = new Set<string>();
 
   for (let i = 0; i < 5_000 && state.screen !== "end"; i++) {
     if (
@@ -207,7 +232,12 @@ export function simulateGame(
           ? Object.fromEntries([...skills.keys()].map((id) => [id, strengthAt(state, skills, id)]))
           : undefined;
       for (const company of allCompanies(state)) {
-        const call = coupCall(state, company.id, r);
+        const call = coupCall(
+          state,
+          company.id,
+          r,
+          typeof coups === "string" ? coups : (coups[company.id] ?? "normal"),
+        );
         if (call && tryStep(state, call)) {
           castVotes(state, r).forEach((a) => tryStep(state, a));
           tryStep(state, { type: "closeVote" });
@@ -237,6 +267,12 @@ export function simulateGame(
 
     if (!wasStandings && state.screen === "standings") {
       valueByRound.push(leaderboard(state).map((s) => s.value));
+      for (const c of allCompanies(state)) {
+        if (c.forbes !== null) withForbes.add(c.id);
+        if (!ceoCrisis(c)) continue;
+        crisisRounds++;
+        inCrisis.add(c.id);
+      }
       if (state.round === 2) inDebtAfter3 = allCompanies(state).filter((c) => c.cash < 0).length;
       if (state.round === 4) leaderAfter5 = leaderboard(state)[0]?.companyId ?? null;
     }
@@ -244,13 +280,14 @@ export function simulateGame(
 
   const board = leaderboard(state);
   const winner = board[0]?.companyId ?? "";
-  const mvp = mvpRace(state)[0];
-  const mvpPlayer = mvp ? state.players[mvp.playerId] : undefined;
   const moments = state.moments;
   const sumLedger = (kind: string, note?: string) =>
     state.ledger
       .filter((e) => e.kind === kind && (note === undefined || e.note === note))
       .reduce((sum, e) => sum + e.amount, 0);
+  const fresh = new Set(
+    moments.flatMap((m) => (m.kind === "newCeo" && m.crisis ? [m.companyId] : [])),
+  );
   const movers = new Set(moments.flatMap((m) => (m.kind === "officeMove" ? [m.companyId] : [])));
 
   const gains = new Map<string, number>();
@@ -288,7 +325,6 @@ export function simulateGame(
   const withoutActivities = [...board].sort(
     (a, b) => b.value - act(b.companyId) - (a.value - act(a.companyId)),
   );
-  const activitySources = new Set(["activity", "team", "trophy"]);
 
   return {
     players: activePlayers(state).length,
@@ -317,9 +353,19 @@ export function simulateGame(
     taxPaid: -sumLedger("tax"),
     revenue: sumLedger("revenue"),
     inDebtAtEnd: allCompanies(state).filter((c) => c.cash < 0).length,
-    mvpInWinner: mvpPlayer?.companyId === winner,
-    mvpIsWinningCeo: mvp !== undefined && state.companies[winner]?.ceoId === mvp.playerId,
-    mvpPoints: mvp?.points ?? 0,
+    winnerId: winner,
+    crisisIds: [...inCrisis],
+    forbesIds: [...withForbes],
+    crisisRounds,
+    crisisCompanies: inCrisis.size,
+    crisisWon: inCrisis.has(winner),
+    ousted: fresh.size,
+    oustedWon: fresh.has(winner),
+    kept: [...inCrisis].filter((id) => !fresh.has(id)).length,
+    keptWon: inCrisis.has(winner) && !fresh.has(winner),
+    freshStarts: moments.filter((m) => m.kind === "newCeo" && m.crisis).length,
+    forbesCovers: moments.filter((m) => m.kind === "spin" && m.slot === "forbes").length,
+    forbesPaid: -sumLedger("ceoPay"),
     stockGains: board.reduce((sum, c) => sum + gain(c.companyId), 0),
     stockBought: -state.ledger
       .filter((e) => (e.kind === "stockTrade" || e.kind === "crypto") && e.amount < 0)
@@ -332,10 +378,6 @@ export function simulateGame(
     otherSpread: variance(board.map((c) => c.value - act(c.companyId))),
     bestAtActivitiesWon: bestAtActivities === winner,
     activitiesDecide: withoutActivities[0]?.companyId !== winner,
-    activityPoints: state.points
-      .filter((p) => activitySources.has(p.source))
-      .reduce((sum, p) => sum + p.amount, 0),
-    allPoints: state.points.reduce((sum, p) => sum + p.amount, 0),
     cells: config.companies.flatMap((c) => cellOf(c.id) ?? []),
     winnerCell: cellOf(winner),
     byCell: Object.fromEntries(

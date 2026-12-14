@@ -1,18 +1,18 @@
 import { businesses } from "../content/businesses";
-import { activityModes, offices, pointSources, roundTypes, tiers } from "../content/rounds";
+import { activityModes, offices, roundTypes, tiers } from "../content/rounds";
 import { partLabels } from "../content/news";
 import {
   allCompanies,
   availableActions,
-  bonusPool,
   BUSINESS_TYPES,
   businessPrice,
+  ceoCrisis,
   companyValue,
   currentRecord,
   currentType,
+  forbesPay,
   leaderboard,
   members,
-  mvpRace,
   OFFICES,
   price,
   PRICE_PARTS,
@@ -21,6 +21,7 @@ import {
   type CompanyActionKind,
   type Game,
   type State,
+  underCeo,
 } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { describeAction } from "../ui/describe";
@@ -144,8 +145,8 @@ export function ActivityTv({ state }: { state: State }) {
             : "Everyone plays for themselves. Each company is placed by its players' average place."}
         </p>
         <p>
-          The best companies earn the most revenue. Places 1–3 win career points. Last place spins
-          the failure wheel, first place the success wheel.
+          The best companies earn the most revenue, and the market rewards a company that beats its
+          price. Last place spins the failure wheel, first place the success wheel.
         </p>
       </div>
     );
@@ -227,7 +228,6 @@ export function ActivityTv({ state }: { state: State }) {
               <div key={i} className="trophy">
                 🏆 <strong>{m.name}</strong>:{" "}
                 {m.winners.map((id) => state.players[id]?.name).join(", ")}
-                {m.points > 0 && <> · +{m.points} points</>}
                 {m.cash > 0 && <> · {money(m.cash)} to the company</>}
               </div>
             ) : null,
@@ -257,7 +257,6 @@ const COMPANY_ICONS: Record<CompanyActionKind, string> = {
   moveOffice: "🏢 Move office",
   treat: "🩺 Treatment",
   fire: "🔥 Fire someone",
-  splitBonus: "🎁 Split the bonus",
   offer: "💼 Poach a player",
 };
 
@@ -350,7 +349,6 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
                 {kinds.map((k) => (
                   <span key={k} className="chip">
                     {COMPANY_ICONS[k]}
-                    {k === "splitBonus" && ` (${bonusPool(state, c)} points)`}
                   </span>
                 ))}
                 {coup && <span className="chip">🗡️ Coup</span>}
@@ -511,11 +509,9 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
 
 // ---------------------------------------------------------------------------
 
-/** The round's growth per company, and the career points each member earned. */
+/** The round's growth per company, and how each company's CEO is doing. */
 export function StandingsTv({ state }: { state: State }) {
   const record = currentRecord(state);
-  const points = state.points.filter((e) => e.round === state.round);
-  const race = mvpRace(state);
   const tierChange = (id: string) =>
     state.moments.find(
       (m) => m.kind === "tierChange" && m.round === state.round && m.companyId === id,
@@ -547,47 +543,50 @@ export function StandingsTv({ state }: { state: State }) {
                   )}
                 </div>
                 <div className="tv-members">
-                  {members(state, c.id).map((p) => {
-                    const mine = points.filter((e) => e.playerId === p.id);
-                    const total = mine.reduce((sum, e) => sum + e.amount, 0);
-                    return (
-                      <span key={p.id} className="tv-member">
-                        <Avatar avatar={p.avatar} size="1.5em" />
-                        <span>
-                          {c.ceoId === p.id && "👑 "}
-                          {p.name}
-                        </span>
-                        {total !== 0 && (
-                          <strong className={total > 0 ? "good" : "bad"}>
-                            {total > 0 ? "+" : ""}
-                            {total}
-                          </strong>
-                        )}
-                        <small>{mine.map((e) => pointSources[e.source].emoji).join("")}</small>
+                  {members(state, c.id).map((p) => (
+                    <span key={p.id} className="tv-member">
+                      <Avatar avatar={p.avatar} size="1.5em" />
+                      <span>
+                        {c.ceoId === p.id && "👑 "}
+                        {p.name}
                       </span>
-                    );
-                  })}
+                    </span>
+                  ))}
                 </div>
               </div>
             </li>
           );
         })}
       </ol>
-      <div className="mvp-race">
-        <h3>🏅 MVP race</h3>
-        <ol>
-          {race.slice(0, 5).map((s) => {
-            const p = state.players[s.playerId];
-            return (
-              <li key={s.playerId}>
-                <span className="rank">{s.rank}</span>
-                <Avatar avatar={p?.avatar ?? "?"} size="1.4em" /> {p?.name}{" "}
-                <span className="num">{s.points}</span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      <CeoBoard state={state} />
+    </div>
+  );
+}
+
+/** Every CEO with the stock's change since they took over: who is in trouble. */
+function CeoBoard({ state }: { state: State }) {
+  return (
+    <div className="ceo-board">
+      <h3>👑 CEOs</h3>
+      <ol>
+        {allCompanies(state).map((c) => {
+          const ceo = c.ceoId ? state.players[c.ceoId] : undefined;
+          const change = underCeo(state, c);
+          return (
+            <li key={c.id}>
+              <Avatar avatar={ceo?.avatar ?? "?"} size="1.4em" />
+              <span>
+                {ceo?.name ?? "No CEO"} <small className="muted">${c.ticker}</small>
+                {ceoCrisis(c) && <div className="flag">🚨 Investors have lost faith</div>}
+                {c.forbes !== null && (
+                  <div className="flag">📰 Forbes pay {money(forbesPay(state, c))} next</div>
+                )}
+              </span>
+              <span className={`num ${change >= 0 ? "good" : "bad"}`}>{signedPercent(change)}</span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -623,8 +622,6 @@ export function LeaderboardTv({ state }: { state: State }) {
 export function EndTv({ state }: { state: State }) {
   const board = leaderboard(state);
   const winner = board[0] ? state.companies[board[0].companyId] : undefined;
-  const race = mvpRace(state);
-  const mvp = race[0] ? state.players[race[0].playerId] : undefined;
   return (
     <div className="end">
       {winner && (
@@ -653,19 +650,6 @@ export function EndTv({ state }: { state: State }) {
           </li>
         ))}
       </ol>
-      {mvp && race[0] && (
-        <div className="mvp">
-          <Avatar avatar={mvp.avatar} size="3em" />
-          <div>
-            <h2>🏅 MVP: {mvp.name}</h2>
-            <p className="muted">
-              {race[0].points} career points
-              {race[1] && ` · then ${state.players[race[1].playerId]?.name} (${race[1].points})`}
-              {race[2] && `, ${state.players[race[2].playerId]?.name} (${race[2].points})`}
-            </p>
-          </div>
-        </div>
-      )}
       <p className="muted small">
         Everything was sold at the end. Debt counts against the company.
       </p>

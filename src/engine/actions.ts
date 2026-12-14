@@ -15,8 +15,6 @@ export interface TrophyAward {
   winners: string[];
   /** Cash to each winner's company. */
   cash: number;
-  /** Career points to each winner. */
-  points: number;
 }
 
 /**
@@ -55,7 +53,6 @@ export type Action =
   | { type: "moveOffice"; companyId: string; office: Office }
   | { type: "treat"; playerId: string; status: StatusId }
   | { type: "fire"; companyId: string; playerId: string }
-  | { type: "splitBonus"; companyId: string; split: Record<string, number> }
   | { type: "offer"; companyId: string; playerId: string; amount: number; accepted: boolean }
   // Decisions: coups
   | { type: "stageCoup"; challengerId: string }
@@ -72,7 +69,6 @@ export type Action =
   | { type: "setRoundType"; round: number; roundType: RoundType }
   | { type: "cure"; playerId: string; status: StatusId }
   | { type: "adjustCash"; companyIds: string[]; amount: number; reason: string }
-  | { type: "adjustPoints"; playerIds: string[]; amount: number; reason: string }
   | { type: "movePlayer"; playerId: string; companyId: string }
   | { type: "editPlayer"; playerId: string; name?: string; avatar?: string }
   | { type: "removePlayer"; playerId: string };

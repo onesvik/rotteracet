@@ -18,12 +18,12 @@ export function statusEffect(state: State, playerId: string, status: StatusId): 
       return `${percent(slots.stake * level)} of cash in the slot machine every round`;
     case "cryptoBro": {
       const amount = statuses.crypto * level * tierScale(state, companyOf(state, playerId));
-      return `${money(amount)} into DOGK every round`;
+      return `${money(amount)} into another company's stock every round`;
     }
     case "doomscroller":
       return `−${percent(statuses.doomscroll * level)} of the company's revenue every round`;
     case "burnout":
-      return `no career points${rounds(roundsLeft)}`;
+      return `drags the stock down${rounds(roundsLeft)}`;
     case "gym":
       return `climbs a place in individual activities${rounds(roundsLeft)}`;
   }

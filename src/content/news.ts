@@ -23,6 +23,9 @@ export const eventPhrases: Record<PriceEvent, string> = {
   parent: "{name} is on parental leave",
   viral: "{name}'s LinkedIn post went viral",
   lottery: "{name} won the lottery",
+  crisis: "investors have lost faith in {name}",
+  freshStart: "a fresh start with a new CEO",
+  forbes: "{name} is on the cover of Forbes",
 };
 
 /** Statuses as the paper counts them: "two alcoholics". */

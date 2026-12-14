@@ -4,6 +4,8 @@ import {
   addCash,
   allCompanies,
   businessValue,
+  ceoBehind,
+  ceoCrisis,
   companyOf,
   longValue,
   currentRecord,
@@ -49,15 +51,22 @@ function activityReasons(state: State, record: RoundRecord): Map<string, PriceRe
   return reasons;
 }
 
-/** Each member's statuses, per level, divided by the company's size. */
+/**
+ * Each member's statuses, per level, divided by the company's size. The CEO's count
+ * `ceoStatus` times: a drunk CEO makes the front page.
+ */
 function statusReasons(state: State, companyId: string): PriceReason[] {
-  const weights = state.balance.stocks.statuses;
+  const { statuses: weights, ceoStatus } = state.balance.stocks;
   const staff = members(state, companyId);
   if (staff.length === 0) return [];
+  const ceoId = state.companies[companyId]?.ceoId ?? null;
   const reasons: PriceReason[] = [];
   for (const status of STATUSES) {
     const weight = weights[status] ?? 0;
-    const levels = staff.reduce((sum, p) => sum + (p.statuses[status]?.level ?? 0), 0);
+    const levels = staff.reduce(
+      (sum, p) => sum + (p.statuses[status]?.level ?? 0) * (p.id === ceoId ? ceoStatus : 1),
+      0,
+    );
     const count = staff.filter((p) => p.statuses[status]).length;
     if (weight === 0 || levels === 0) continue;
     reasons.push({ part: "statuses", status, count, amount: (weight * levels) / staff.length });
@@ -65,7 +74,10 @@ function statusReasons(state: State, companyId: string): PriceReason[] {
   return reasons;
 }
 
-/** What the company did, or what happened to it, this round. */
+/**
+ * What the company did, or what happened to it, since the last market: a spin in last
+ * round's recap moves this round's price. Plus a CEO crisis, for as long as it lasts.
+ */
 function eventReasons(state: State, companyId: string): PriceReason[] {
   const { events } = state.balance.stocks;
   const reasons: PriceReason[] = [];
@@ -73,8 +85,18 @@ function eventReasons(state: State, companyId: string): PriceReason[] {
     reasons.push({ part: "events", event, playerId, amount: events[event] });
   };
   const playerCompany = (id: string) => companyOf(state, id)?.id ?? null;
-  for (const m of state.moments) {
-    if (m.round !== state.round) continue;
+  const company = state.companies[companyId];
+  if (company && ceoCrisis(company)) add("crisis", company.ceoId);
+  // A celebrity CEO lifts the stock every round on the cover, while the pay grows.
+  if (company && company.forbes !== null) add("forbes", company.ceoId);
+  const from = state.rounds[state.round - 1]?.marketMark ?? 0;
+  // A new CEO who replaces one in crisis is a fresh start; replacing one who was doing
+  // fine is turmoil (the coup event).
+  const fresh = state.moments
+    .slice(from)
+    .some((m) => m.kind === "newCeo" && m.companyId === companyId && m.crisis);
+  if (fresh) add("freshStart", null);
+  for (const m of state.moments.slice(from)) {
     switch (m.kind) {
       case "officeMove":
         if (m.companyId === companyId && m.to !== "garage" && m.to !== m.from) {
@@ -85,7 +107,7 @@ function eventReasons(state: State, companyId: string): PriceReason[] {
         if (m.companyId === companyId) add("bankrupt", m.playerId);
         break;
       case "coup":
-        if (m.companyId === companyId && m.passed) add("coup", m.challengerId);
+        if (m.companyId === companyId && m.passed && !fresh) add("coup", m.challengerId);
         break;
       case "fired":
         if (m.companyId === companyId && currentType(state) === "recession") {
@@ -158,6 +180,13 @@ export function resolveMarket(state: State): void {
   rollBusinesses(state);
   movePrices(state);
   closePositions(state);
+  // Investors lose faith in a CEO whose stock fell well behind the market, for good.
+  for (const company of allCompanies(state)) {
+    if (company.ceoId !== null && ceoBehind(state, company) >= state.balance.ceo.crisisDrop) {
+      company.crisis = true;
+    }
+  }
+  currentRecord(state).marketMark = state.moments.length;
 }
 
 function closePositions(state: State): void {
