@@ -36,8 +36,8 @@ The GM configures each game:
 - **Companies**: how many, names, tickers (e.g. `$RAT`, shown next to the name; made from
   the name when left blank) and who plays in which (manual or random). Sizes start
   even, differing by at most one (15 players in 3 companies is 5–5–5). During the game
-  they may drift at most two apart (`maxSizeGap` in the balance), so firing and offers are
-  possible at 5–5–5.
+  they may drift at most two apart (`maxSizeGap` in the balance), so firing is possible
+  at 5–5–5.
 - **CEO**: each company picks its CEO at the table before round 1; the GM enters it (or
   picks at random).
 - **Rounds**: how many, and the type of each round in a round planner. Presets such as
@@ -63,14 +63,14 @@ TV, discuss inside their company, and the CEO tells the GM what the company does
 The activity is announced on round start and played after the decisions, so companies
 trade knowing what comes next.
 
-| #   | Screen      | TV shows                                                                                             | GM does                                                                         |
-| --- | ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1   | Round start | Round number, round type banner, newspaper explaining last round's price moves, the activity up next | See upcoming stock moves, nudge a stock, set the activity's name and type, next |
-| 2   | Decisions   | Options board per company, prices, each company's cash and holdings                                  | Enter company orders (see [Options board](#options-board)), run coups, offers   |
-| 3   | Activity    | Activity name and type, then a podium with placings                                                  | Pick team or individual, enter placings (ties allowed), award trophies, skip    |
-| 4   | Market      | Price charts with the companies that hold them, side business outcomes                               | Next, skip animation                                                            |
-| 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap))             | Next step, skip all                                                             |
-| 6   | Standings   | Value growth this round, company tier changes, every CEO's record                                    | Next round                                                                      |
+| #   | Screen      | TV shows                                                                                             | GM does                                                                          |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1   | Round start | Round number, round type banner, newspaper explaining last round's price moves, the activity up next | See upcoming stock moves, nudge a stock, set the activity's name and type, next  |
+| 2   | Decisions   | Options board per company, prices, each company's cash and holdings                                  | Enter company orders (see [Options board](#options-board)), run coups, the draft |
+| 3   | Activity    | Activity name and type, then a podium with placings                                                  | Pick team or individual, enter placings (ties allowed), award trophies, skip     |
+| 4   | Market      | Price charts with the companies that hold them, side business outcomes                               | Next, skip animation                                                             |
+| 5   | Recap       | Money lands on the company cards, starting with the market results (see [Recap](#recap))             | Next step, skip all                                                              |
+| 6   | Standings   | Value growth this round, company tier changes, every CEO's record                                    | Next round                                                                       |
 
 After the final round comes the end-of-game screen (see [End of game](#end-of-game)).
 
@@ -79,17 +79,21 @@ see the money in the recap.
 
 ## Round types
 
-| Type            | Adds                                                         |
-| --------------- | ------------------------------------------------------------ |
-| Standard        | Nothing extra.                                               |
-| Transfer window | Companies can make offers for other companies' players.      |
-| Recession       | Market and revenue down; every company must fire one player. |
-| Bull market     | Market and revenue up.                                       |
-| Final round     | Double stakes, then the end-of-game settlement.              |
+| Type        | Adds                                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Standard    | Nothing extra.                                                                                                                                                            |
+| Recession   | Revenue ×0.8. Every company must fire one player, and the fired go to a draft (see [Players moving](#players-moving)).                                                    |
+| Bull market | Hype. Revenue ×1.1, and the activity decides much more of it (spread ±40% instead of ±15%). The activity, events and GM nudges move prices twice as much, capped at ±60%. |
+| Final round | Double revenue, then the end-of-game settlement.                                                                                                                          |
 
-The GM chooses the type per round in the round planner. Drama comes from placing
-transfer windows and recessions where they hurt most. (Board meetings, which split a
-bonus of career points, went with the career points; old saves play them as standard.)
+The GM chooses the type per round in the round planner. The presets put the recession in
+the middle and the bull market late, one or two rounds before the final, so a company that
+reads the late activities well can still catch up. No round type pushes every stock the
+same way: a flat push made long (or short) everything a free bet.
+
+Dropped round types play as standard rounds in old saves: board meetings (they split a
+bonus of career points) and transfer windows (offers for other companies' players; the
+CEO coup and the recession draft move players enough).
 
 ## Activities
 
@@ -148,8 +152,8 @@ GM buttons and validation.
 
 **By round type**:
 
-- Transfer window: make an offer for another company's player.
-- Recession: the company must fire one player before the screen can end.
+- Recession: the company must fire one player, then the draft runs, before the screen
+  can end.
 
 **Menu window** (`#/menu`): an optional page of its own with everything the companies can
 choose, for a second screen or to switch to on the TV. The game runs the same without it.
@@ -162,12 +166,12 @@ choose, for a second screen or to switch to on the TV. The game runs the same wi
   wheel results wait until the reel has stopped.
 
 ```
-Q2 2028 — TRANSFER WINDOW                    Decisions
+Q4 2027 — RECESSION                          Decisions
 Everyone:  $RATC $102 · $MOLE $64 · $PIGE $91       🥙 $8k · 🏠 $25k · 📦 $6k
 🐀 Ratco  $84,200   CEO 🐶 Ida (−34% under Ida, 🚨 crisis)
   Sell    🥙 $4k                      Office  🚗 now · 🏢 $12k move
   🍾 Ola  −$3k a round, rehab $9k     🎰 Kari  2% of cash in slots, rehab $11k
-  Offers: any other company's player Coup: any member may challenge Ida
+  Must fire one player ($14k)         Coup: any member may challenge Ida
 ```
 
 ## Leadership
@@ -227,9 +231,8 @@ and decisions the CEO forced through that went wrong.
 - A coup that fails: the challenger spins the failure wheel ("Failed coup against {ceo}").
   A coup is a risk, not a free try.
 
-If a CEO leaves the company (fired players are never the CEO, but a CEO can accept an
-offer in a transfer window, or be removed by the GM), the company picks a new CEO on the
-spot and the GM enters it.
+If a CEO leaves the company (fired players are never the CEO, but the GM can move or
+remove one), the company picks a new CEO on the spot and the GM enters it.
 
 ### Players moving
 
@@ -238,17 +241,15 @@ who moves takes only their name and **statuses**: an alcoholic costs the
 new company money from the next recap.
 
 - **Fired**: the CEO fires a member (never themselves). The company pays severance from
-  its cash. The fired player spins the failure wheel ("Fired by {ceo}") and joins the
+  its cash: 4% of the company's value, so a rich company pays more. The fired player spins the failure wheel ("Fired by {ceo}") and joins the
   company with the fewest players (a tie goes to the lowest value), never the one that
   fired them. Outside a recession a firing is only legal if sizes still differ by at most
   two afterwards and every company keeps at least two players; one firing per company per
   round.
-- **Recession**: every company must fire one player. The fired players are placed after
-  all firings are in, each into the smallest company other than their own, so sizes stay
-  even.
-- **Offer** (transfer window): a company offers cash for another company's player. The
-  player says yes or no on the spot; the selling company cannot block it but gets the cash.
-  An offer is only legal if sizes still differ by at most two afterwards.
+- **Recession draft**: every company must fire one player. Once all firings are in, the
+  companies take turns picking a fired player, the company worth least first, shown on the
+  TV. A company never takes back its own, and a pick that would leave a later company with
+  only its own is not allowed. Sizes stay even, and the trailing companies get first pick.
 
 There are no free agents: every player is always in a company.
 
@@ -260,7 +261,7 @@ All money is the company's. Players have none.
   times a factor that runs from 1 − spread (last company) to 1 + spread (first), times the
   office multiplier and the round type. It does not depend on how many players a company
   has, so sizes never decide the result.
-- **Costs**: office rent, status costs, treatment, severance, offers.
+- **Costs**: office rent, status costs, treatment, severance.
 - **Statuses**: addictions and other conditions from the wheel (see [Wheel](#wheel)). They
   hit one player and cost the company.
 - **Stocks**: every company at the table is a stock; companies go long or short on the
@@ -365,7 +366,7 @@ at ±40% a round. Each part is stored, so the market screen and the newspaper ca
 | Activity | A small fixed reward for the place, plus **surprise**: the market expects the companies to finish in order of their price; beating that pays most |
 | Statuses | Each member's statuses, per level, divided by the company's size (alcoholics, gamblers and burnouts down; a gym arc up)                           |
 | Events   | What the company did or what happened to it this round: moved office, a side business went bust, a coup, a scandal, a viral post, the lottery     |
-| Market   | The round type's push (bull market up, recession down) plus a little seeded noise                                                                 |
+| Market   | A little seeded noise                                                                                                                             |
 
 - Trading never moves a price. Only results, statuses and events do, so companies cannot
   pump each other.
@@ -586,7 +587,7 @@ Hush money stays hidden inside other costs.
 7. One step per status: 🍾 Smirnoff Ice, 💅 sugar baby, 🪙 crypto, 👶
    childcare and so on. Only the companies with that status are hit.
 8. 🩺 Treatment paid this round.
-9. 🤝 Severance and offers.
+9. 🤝 Severance.
 10. 🎰 Slot machine: each gambling addict in turn gets a full-screen slot machine: three
     reels that stop left to right, about 5 seconds per gambler. The stake is a % of the
     company's cash (more at level 2). The engine decides the payout; the reels show it:
@@ -638,18 +639,18 @@ The GM can make things happen on purpose from a force panel that is always avail
 Every forced event is an action in the log, so undo and replay work. On the TV a forced
 event looks exactly like a natural one; nobody can tell the GM did it.
 
-| Force                                                                | Targets                   | Notes                                                                                                                                                                               |
-| -------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Give a status (🍾 alcoholic, 🎰 gambling addict, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                                               |
-| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                                 |
-| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                                                |
-| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                                            |
-| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                                  |
-| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                                         |
-| Round type                                                           | This round or a later one | Turn a round into a recession, bull market or transfer window. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
-| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                                  |
-| Money                                                                | One or more companies     | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                                            |
-| Move a player or change CEO                                          | One player                | For when the table agrees on something the rules do not cover.                                                                                                                      |
+| Force                                                                | Targets                   | Notes                                                                                                                                                              |
+| -------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Give a status (🍾 alcoholic, 🎰 gambling addict, 💅, 🪙, 🔥, 📱, 👶) | One or more players       | Shows the status story with a trigger the GM picks, or a generic one.                                                                                              |
+| Spin the wheel                                                       | One or more players       | A normal spin with the normal odds, on the wheel the GM picks (failure or success).                                                                                |
+| Pick the wheel result                                                | One player                | The wheel still spins, but lands where the GM chose.                                                                                                               |
+| Secret baby                                                          | A CEO                     | Starts the hush money or raise-the-child choice at once.                                                                                                           |
+| Side business bankrupt                                               | One business              | Picks a reason from the list, or the GM types one.                                                                                                                 |
+| Stock move                                                           | One stock                 | Boom, crash or flat this round (the nudge).                                                                                                                        |
+| Round type                                                           | This round or a later one | Turn a round into a recession or bull market. Changing the current round is only allowed on the round start screen; later in the round it applies to the next one. |
+| Cure a status                                                        | One player                | Removes it without treatment cost.                                                                                                                                 |
+| Money                                                                | One or more companies     | A correction, shown in the recap as ⚖️ GM. Not for prizes; use a trophy.                                                                                           |
+| Move a player or change CEO                                          | One player                | For when the table agrees on something the rules do not cover.                                                                                                     |
 
 ## Screens
 
@@ -674,7 +675,7 @@ event looks exactly like a natural one; nobody can tell the GM did it.
 **TV window (read-only)**
 
 - The TV side of each round screen, the wheel overlay, and the end-of-game screen.
-- Moments that interrupt the screen (spins, bankruptcies, firings, offers, coups, tier
+- Moments that interrupt the screen (spins, bankruptcies, firings, draft picks, coups, tier
   changes, a new parent, the doomscroll break) play as overlays in order. They wait while the market or recap
   is still revealing, so a crash spin comes after its chart.
 - The market reveals one panel at a time and the recap one step at a time, by themselves.
@@ -747,7 +748,7 @@ In:
 
 - Profiles, game setup, round planner with round types and presets.
 - Full round flow with team and individual real-life activities.
-- Companies with a CEO, coups, firing and offers.
+- Companies with a CEO, coups, firing and the recession draft.
 - Company money: revenue, office, stocks, side businesses, debt, taxes.
 - Wheel with statuses and the animated recap.
 - End-of-game settlement with the winning company.
@@ -802,7 +803,7 @@ in 2–4 companies, or a fixed size such as `4 12-16`, with the round plan of a 
 evening. `skills` adds the skills runs above. Bot CEOs fire by simple rules;
 bot members stage a coup in a CEO crisis, more and more likely against a Forbes CEO, and now
 and then in last place. The report shows the targets,
-value by round, spins by trigger, coups, transfers, taxes, win rates, how much of the
+value by round, spins by trigger, coups, draft picks, taxes, win rates, how much of the
 growth came from stocks and from the activities, and wins by skill.
 `sim/balance.test.ts` fails the build if a change breaks a target. The numbers live in
 `src/engine/balance.ts`; this document does not repeat them.

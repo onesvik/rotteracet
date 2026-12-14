@@ -101,7 +101,7 @@ export function report(stats: GameStats[]): string {
     `  in debt at the end: ${per((g) => g.inDebtAtEnd)} companies per game`,
     "",
     "Drama per game",
-    `  spins ${per((g) => g.spins)} in ${per((g) => g.reels)} reels · statuses at the end ${per((g) => g.statusesAtEnd)} · coups ${per((g) => g.coups)} (passed ${per((g) => g.coupsPassed)}) · fired ${per((g) => g.fired)} · transfers ${per((g) => g.transfers)}`,
+    `  spins ${per((g) => g.spins)} in ${per((g) => g.reels)} reels · statuses at the end ${per((g) => g.statusesAtEnd)} · coups ${per((g) => g.coups)} (passed ${per((g) => g.coupsPassed)}) · fired ${per((g) => g.fired)} · drafted ${per((g) => g.transfers)}`,
     `  spins by trigger: ${Object.entries(
       stats.reduce<Record<string, number>>((acc, g) => {
         for (const [kind, count] of Object.entries(g.spinsByTrigger))

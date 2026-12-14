@@ -45,8 +45,8 @@ export function describeAction(action: Action, state: State): string {
       return `${name(action.playerId)} gets ${statusInfo[action.status].label.toLowerCase()} treated`;
     case "fire":
       return `${company(action.companyId)} fires ${name(action.playerId)}`;
-    case "offer":
-      return `${company(action.companyId)} offers ${name(action.playerId)} ${money(action.amount)} (${action.accepted ? "yes" : "no"})`;
+    case "draftPick":
+      return `${company(action.companyId)} drafts ${name(action.playerId)}`;
     case "stageCoup":
       return `${name(action.challengerId)} stages a coup`;
     case "castVote":

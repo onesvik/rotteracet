@@ -10,6 +10,7 @@ import {
   companyValue,
   currentRecord,
   currentType,
+  draftTurn,
   forbesPay,
   leaderboard,
   members,
@@ -257,7 +258,6 @@ const COMPANY_ICONS: Record<CompanyActionKind, string> = {
   moveOffice: "🏢 Move office",
   treat: "🩺 Treatment",
   fire: "🔥 Fire someone",
-  offer: "💼 Poach a player",
 };
 
 export function DecisionsTv({ game, state }: { game: Game; state: State }) {
@@ -278,6 +278,7 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
           {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
         </p>
       )}
+      <DraftTv state={state} />
       <p className="latest-order" key={orders.length}>
         {latest ? (
           <>🧾 {describeAction(latest, state)}</>
@@ -357,6 +358,26 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Recession draft: the fired players, and which company picks next. */
+function DraftTv({ state }: { state: State }) {
+  const turn = draftTurn(state);
+  if (!turn) return null;
+  return (
+    <div className="draft">
+      <strong>📋 Draft: {companyName(state, turn)} picks</strong>
+      {state.unplaced.map((u) => {
+        const p = state.players[u.playerId];
+        return (
+          <span key={u.playerId} className="tv-member">
+            <Avatar avatar={p?.avatar ?? "?"} size="1.5em" /> {p?.name}{" "}
+            <small className="muted">from {companyName(state, u.from)}</small>
+          </span>
+        );
+      })}
     </div>
   );
 }

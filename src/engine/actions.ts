@@ -53,7 +53,8 @@ export type Action =
   | { type: "moveOffice"; companyId: string; office: Office }
   | { type: "treat"; playerId: string; status: StatusId }
   | { type: "fire"; companyId: string; playerId: string }
-  | { type: "offer"; companyId: string; playerId: string; amount: number; accepted: boolean }
+  /** Recession draft: the company whose turn it is takes a fired player. */
+  | { type: "draftPick"; companyId: string; playerId: string }
   // Decisions: coups
   | { type: "stageCoup"; challengerId: string }
   | { type: "castVote"; voterId: string; inFavour: boolean }

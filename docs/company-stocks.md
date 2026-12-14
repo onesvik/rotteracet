@@ -80,7 +80,7 @@ part is stored on the round record, so the newspaper and the market screen can s
 | Activity | A small fixed reward for the place, plus **surprise**: expected place is the company's rank by price before the activity; the move grows with how far the result beats or misses it | Favourite wins: +5%. Last-ranked wins: +25%. Favourite comes last: −20%                        |
 | Statuses | Each member's statuses, per level, divided by the company's size, so a big company is not punished for being big                                                                    | 2× Alcoholic in a company of 4: −8%. Gym arc +3%. Viral LinkedIn post +6%                      |
 | Events   | What the company did or what happened to it this round                                                                                                                              | Moved to the tower +4%. Side business bankrupt −6%. Coup −5%. Fired someone in a recession +3% |
-| Market   | The round type's push (bull market up, recession down) plus a little seeded noise                                                                                                   | Bull market +5%, noise ±3%                                                                     |
+| Market   | A little seeded noise (the round type's push was dropped later: it made a free bet)                                                                                                 | Bull market +5%, noise ±3%                                                                     |
 
 - The move is capped at **±30% per round**.
 - Trading does **not** move the price. Only results, statuses and events do. Otherwise two
