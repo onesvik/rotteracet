@@ -82,7 +82,7 @@
 
 .gm-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 400px;
   gap: 16px;
   padding: 16px;
 }
@@ -230,10 +230,22 @@
   border-collapse: collapse;
 }
 
-.table td {
+.table td,
+.table th {
   padding: 5px 6px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
+}
+
+.table th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.table th.num {
+  text-align: right;
 }
 
 .board {
@@ -477,6 +489,10 @@ details > summary {
 .ceo-pick.on {
   opacity: 1;
   border-color: var(--accent);
+}
+
+.company-row strong {
+  white-space: nowrap;
 }
 
 .company-row .member {

@@ -191,9 +191,12 @@ export function ceoCrisis(company: CompanyState): boolean {
   return company.ceoId !== null && company.crisis;
 }
 
-/** The stock's change since the current CEO took over (−0.32 = down 32%). */
-export function underCeo(state: State, company: CompanyState): number {
-  return company.ceoBase > 0 ? price(state, company.id) / company.ceoBase - 1 : 0;
+/**
+ * How the stock has done against the market since the current CEO took over (−0.12 = 12%
+ * behind). The crisis starts at −crisisDrop.
+ */
+export function ceoVsMarket(state: State, company: CompanyState): number {
+  return -ceoBehind(state, company);
 }
 
 /** What the Forbes cover CEO takes in the coming recap, or 0. */

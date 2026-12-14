@@ -5,6 +5,7 @@ import { statusInfo } from "../../content/wheel";
 import {
   allCompanies,
   ceoCrisis,
+  ceoVsMarket,
   forbesPay,
   BUSINESS_TYPES,
   businessPrice,
@@ -23,7 +24,6 @@ import {
   treatmentCost,
   type CompanyState,
   type Side,
-  underCeo,
 } from "../../engine";
 import { describeAction } from "../../ui/describe";
 import { money, signedPercent, stockPrice } from "../../ui/format";
@@ -176,7 +176,7 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
           <small className="muted">
             {offices[c.office].emoji} {offices[c.office].label} · CEO{" "}
             {c.ceoId ? (state.players[c.ceoId]?.name ?? "?") : "none"} (
-            {signedPercent(underCeo(state, c))} since)
+            {signedPercent(ceoVsMarket(state, c))} vs the market)
             {ceoCrisis(c) && <span className="bad"> · 🚨 crisis</span>}
             {c.forbes !== null && (
               <span className="bad"> · 📰 Forbes pay {money(forbesPay(state, c))} next recap</span>

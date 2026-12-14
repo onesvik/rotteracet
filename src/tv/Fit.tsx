@@ -4,9 +4,12 @@ import { fitScale } from "./fitScale";
 /** Phones scroll instead: shrunk to one phone screen, nothing would be readable. */
 const PHONE = "(max-width: 800px)";
 
+/** A screen with little on it grows up to this, so it fills the TV instead of its top half. */
+const GROW = 1.5;
+
 /**
- * The part of the TV under the header. Nobody can scroll a TV, so when the content is
- * taller than the screen its font size shrinks until everything fits. All TV sizes are in
+ * The part of the TV under the header. Nobody can scroll a TV, so the content's font size
+ * is the largest, up to GROW, at which everything fits. All TV sizes are in
  * em, so cards and gaps follow, and the grids get more columns.
  */
 export function Fit({
@@ -26,7 +29,7 @@ export function Fit({
     const box = outer.current;
     const content = inner.current;
     if (!box || !content) return;
-    let scale = 1;
+    let scale = GROW;
     const fits = (s: number) => {
       content.style.fontSize = `${s}em`;
       const style = getComputedStyle(box);
@@ -39,7 +42,7 @@ export function Fit({
       content.style.fontSize = `${scale}em`;
     };
     const restart = () => {
-      scale = 1;
+      scale = GROW;
       shrink();
     };
     restart();

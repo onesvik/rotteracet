@@ -242,7 +242,7 @@ function Shared({ state }: { state: State }) {
           </li>
           <li>
             <strong>CEO crisis:</strong> when the stock falls {percent(balance.ceo.crisisDrop)}{" "}
-            below where the CEO took over, investors lose faith:{" "}
+            behind the market since the CEO took over, investors lose faith:{" "}
             {percent(balance.ceo.crisisRevenue)} less revenue and the stock slips every round until
             the CEO is replaced. A new CEO gets a fresh start; throwing out a CEO who is doing fine
             spooks the market.

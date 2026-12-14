@@ -16,7 +16,7 @@ export const recapLabels: Record<BeatKind, { emoji: string; label: string }> = {
   treatment: { emoji: "🩺", label: "Treatment" },
   ceoPay: { emoji: "📰", label: "Forbes CEO pay" },
   brokerage: { emoji: "🧾", label: "Brokerage" },
-  jobs: { emoji: "🤝", label: "Severance and offers" },
+  jobs: { emoji: "🤝", label: "Severance" },
   slots: { emoji: "🎰", label: "Slot machine" },
   wealthTax: { emoji: "🏛️", label: "Wealth tax" },
   interest: { emoji: "💸", label: "Debt interest" },
