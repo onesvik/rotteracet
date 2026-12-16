@@ -14,6 +14,7 @@ import {
   currentType,
   CURABLE,
   firable,
+  leaderboard,
   members,
   OFFICES,
   draftable,
@@ -27,7 +28,8 @@ import {
 } from "../../engine";
 import { describeAction } from "../../ui/describe";
 import { money, signedPercent, stockPrice } from "../../ui/format";
-import { ordersIn } from "../../ui/orders";
+import { orderedBy, ordersIn } from "../../ui/orders";
+import { Avatar } from "../../ui/Avatar";
 import { statusEffect, TREATMENT } from "../../ui/statusEffect";
 import { useGame } from "../context";
 import { Statuses } from "../Leaderboard";
@@ -43,22 +45,46 @@ export function Decisions({ live }: { live: boolean }) {
   const [selected, setSelected] = useState<string | null>(null);
   const type = currentType(state);
   const company = selected ? state.companies[selected] : undefined;
+  const rule = type !== "standard" && (
+    <p className="note">
+      {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
+    </p>
+  );
+  if (!live) {
+    return (
+      <>
+        {rule}
+        <Orders />
+      </>
+    );
+  }
   return (
-    <>
-      {type !== "standard" && (
-        <p className="note">
-          {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
-        </p>
-      )}
-      {live && <Draft />}
-      {live && <WhoOrders selected={selected} onSelect={setSelected} />}
-      {live && company && <OrderPanel key={company.id} company={company} />}
-      <Orders />
-      {live && <MarketPreview />}
-    </>
+    <div className="gm-decisions">
+      <div className="gm-col">
+        <WhoOrders selected={selected} onSelect={setSelected} />
+        {rule}
+      </div>
+      <div className="gm-col">
+        <Draft />
+        {company ? (
+          <OrderPanel key={company.id} company={company} />
+        ) : (
+          <Card>
+            <p className="muted">
+              Tap the company whose CEO is talking. A company that says nothing does nothing.
+            </p>
+          </Card>
+        )}
+      </div>
+      <div className="gm-col">
+        <Orders />
+        <MarketPreview />
+      </div>
+    </div>
   );
 }
 
+/** Every company as a big button: who it is, what it has, and what it still must do. */
 function WhoOrders({
   selected,
   onSelect,
@@ -66,40 +92,63 @@ function WhoOrders({
   selected: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const { state, available } = useGame();
+  const { game, state, available } = useGame();
   const recession = currentType(state) === "recession";
   const fired = currentRecord(state).fired;
+  const standings = new Map(leaderboard(state).map((s) => [s.companyId, s]));
+  const orders = ordersIn(game, state.round);
   return (
     <Card
-      title="Which company wants to do something?"
+      title="Who is ordering?"
       actions={
-        <a className="button" href="#/menu" target="rotteracet-menu">
-          📋 Open the menu window
+        <a className="button" href="#/menu" target="rotteracet-menu" title="Open the menu window">
+          📋 Menu
         </a>
       }
     >
-      <div className="chips">
+      <div className="who-list">
         {allCompanies(state).map((c) => {
           const on = c.id === selected;
           const mustFire =
             recession &&
             !fired.includes(c.id) &&
             (available.companies[c.id] ?? []).includes("fire");
+          const standing = standings.get(c.id);
+          const count = orders.filter((o) => orderedBy(o, state) === c.id).length;
           return (
             <button
               key={c.id}
               type="button"
-              className={`chip big-chip ${on ? "on" : ""}`}
+              className={`who-company ${on ? "on" : ""}`}
               aria-pressed={on}
               onClick={() => {
                 onSelect(on ? null : c.id);
               }}
             >
-              <span>
-                {tiers[c.tier].emoji} <strong>{c.name}</strong>
+              <span className="who-head">
+                <strong>
+                  {tiers[c.tier].emoji} {c.name}
+                </strong>
+                {standing && <small className="muted">#{standing.rank}</small>}
               </span>
-              <small className="muted">{money(c.cash)}</small>
-              {mustFire && <small className="warn">must fire</small>}
+              <span>
+                <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>{" "}
+                <small className="muted">cash · worth {money(standing?.value ?? 0)}</small>
+              </span>
+              <span className="who-members">
+                {members(state, c.id).map((p) => (
+                  <span key={p.id}>
+                    {c.ceoId === p.id && "👑"}
+                    <Avatar avatar={p.avatar} /> {p.name} <Statuses state={state} id={p.id} />
+                  </span>
+                ))}
+              </span>
+              <span className="who-badges">
+                {mustFire && <small className="badge warn">must fire</small>}
+                {ceoCrisis(c) && <small className="badge bad">🚨 CEO crisis</small>}
+                {c.forbes !== null && <small className="badge bad">📰 Forbes CEO</small>}
+                {count > 0 && <small className="badge">🧾 {count} this round</small>}
+              </span>
             </button>
           );
         })}
@@ -314,9 +363,9 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const SHARES = [0.1, 0.25, 0.5, 1];
 
 /**
- * A long and a short row per other company's stock. A tap on a share buys at once; with
- * an exact amount typed in, the button uses that instead. Every position is sold after
- * the market, so there is nothing to sell here.
+ * One row per other company's stock, with long or short picked on the row. A tap on a share
+ * buys at once; with an exact amount typed in, the button uses that instead. Every position
+ * is sold after the market, so there is nothing to sell here.
  */
 function StockTable({
   company,
@@ -327,10 +376,9 @@ function StockTable({
 }) {
   const { state } = useGame();
   const cash = company.cash;
-  const rows = allCompanies(state)
-    .filter((o) => o.id !== company.id)
-    .flatMap((o) => (["long", "short"] as const).map((side) => ({ stock: o, side })));
+  const stocks = allCompanies(state).filter((o) => o.id !== company.id);
   const [exact, setExact] = useState(0);
+  const [sides, setSides] = useState<Record<string, Side>>({});
   const run = (ok: boolean) => {
     if (ok) setExact(0);
   };
@@ -339,9 +387,11 @@ function StockTable({
     <table className="table stock-table">
       <thead>
         <tr>
+          <th>Stock</th>
+          <th>Side</th>
           <th>
             <label className="row">
-              Exact amount
+              Buy ({Math.round(state.balance.stocks.fee * 100)}% fee) or exactly
               <NumberInput
                 value={exact}
                 onChange={setExact}
@@ -351,24 +401,38 @@ function StockTable({
               />
             </label>
           </th>
-          <th>Buy ({Math.round(state.balance.stocks.fee * 100)}% brokerage)</th>
-          <th>This round</th>
+          <th className="num">This round</th>
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ stock, side }) => {
+        {stocks.map((stock) => {
           const t = stock.id;
+          const side = sides[t] ?? "long";
           const label = `${side === "long" ? "Long" : "Short"} ${stock.ticker}`;
-          const value =
-            side === "long" ? longValue(state, company, t) : Math.round(company.shorts[t] ?? 0);
-          const owns = value > 0;
+          const long = longValue(state, company, t);
+          const short = Math.round(company.shorts[t] ?? 0);
           return (
-            <tr key={`${t}/${side}`}>
+            <tr key={t}>
+              <td title={stock.name}>
+                <strong>{stock.ticker}</strong>{" "}
+                <small className="muted">{stockPrice(price(state, t))}</small>
+              </td>
               <td>
-                {side === "long" ? "📈" : "📉"} <strong>{label}</strong>{" "}
-                <small className="muted">
-                  {stock.name} {stockPrice(price(state, t))}
-                </small>
+                <div className="segmented">
+                  {(["long", "short"] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={s === side ? "on" : ""}
+                      aria-pressed={s === side}
+                      onClick={() => {
+                        setSides({ ...sides, [t]: s });
+                      }}
+                    >
+                      {s === "long" ? "📈 Long" : "📉 Short"}
+                    </button>
+                  ))}
+                </div>
               </td>
               <td>
                 {exact > 0 ? (
@@ -379,7 +443,7 @@ function StockTable({
                       run(onBuy(t, side, exact));
                     }}
                   >
-                    Buy {money(exact)}
+                    {label}: {money(exact)}
                   </button>
                 ) : (
                   <div className="segmented">
@@ -400,7 +464,10 @@ function StockTable({
                   </div>
                 )}
               </td>
-              <td className="num">{owns ? money(value) : ""}</td>
+              <td className="num">
+                {long > 0 && <div>📈 {money(long)}</div>}
+                {short > 0 && <div>📉 {money(short)}</div>}
+              </td>
             </tr>
           );
         })}

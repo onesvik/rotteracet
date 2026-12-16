@@ -19,50 +19,47 @@ export function MarketPreview() {
   const { state, available, dispatch } = useGame();
   const preview = previewMarket(state);
   return (
-    <Card title="📈 Coming market moves (only you see this)">
-      <table className="table">
-        <tbody>
-          {stockIds(state).map((t) => {
-            const move = preview[t];
-            if (!move) return null;
-            const { from, to, parts } = move;
-            const change = to / from - 1;
-            const nudge = state.nudges[t] ?? null;
-            return (
-              <tr key={t}>
-                <td>
-                  <CompanyName state={state} id={t} />
-                  <br />
-                  <small className="muted">
-                    {PRICE_PARTS.filter((p) => Math.abs(parts[p]) >= 0.005)
-                      .map((p) => `${partLabels[p]} ${signedPercent(parts[p])}`)
-                      .join(" · ") || "No moves yet"}
-                  </small>
-                </td>
-                <td className="num">{stockPrice(from)}</td>
-                <td className="num">→ {stockPrice(to)}</td>
-                <td className={`num ${change >= 0 ? "good" : "bad"}`}>{signedPercent(change)}</td>
-                {available.nudgeOpen && (
-                  <td>
-                    <div className="segmented">
-                      {NUDGES.map((n) => (
-                        <button
-                          key={n.label}
-                          type="button"
-                          className={nudge === n.value ? "on" : ""}
-                          onClick={() => dispatch({ type: "nudge", stock: t, nudge: n.value })}
-                        >
-                          {n.label}
-                        </button>
-                      ))}
-                    </div>
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <Card className="secret" title="📈 Coming market (only you see this)">
+      <ul className="preview-list">
+        {stockIds(state).map((t) => {
+          const move = preview[t];
+          if (!move) return null;
+          const { from, to, parts } = move;
+          const change = to / from - 1;
+          const nudge = state.nudges[t] ?? null;
+          return (
+            <li key={t} className="preview-row">
+              <span>
+                <CompanyName state={state} id={t} />
+                <br />
+                <small className="muted">
+                  {PRICE_PARTS.filter((p) => Math.abs(parts[p]) >= 0.005)
+                    .map((p) => `${partLabels[p]} ${signedPercent(parts[p])}`)
+                    .join(" · ") || "No moves yet"}
+                </small>
+              </span>
+              <span className="preview-move">
+                {stockPrice(from)} → {stockPrice(to)}{" "}
+                <strong className={change >= 0 ? "good" : "bad"}>{signedPercent(change)}</strong>
+              </span>
+              {available.nudgeOpen && (
+                <div className="segmented">
+                  {NUDGES.map((n) => (
+                    <button
+                      key={n.label}
+                      type="button"
+                      className={nudge === n.value ? "on" : ""}
+                      onClick={() => dispatch({ type: "nudge", stock: t, nudge: n.value })}
+                    >
+                      {n.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

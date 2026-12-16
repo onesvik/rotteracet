@@ -248,14 +248,17 @@ export function Game({
             </button>
           </div>
         )}
-        <div className="gm-body">
+        {/* The live decisions screen has its own three panes, the companies among them. */}
+        <div className={`gm-body ${shown === "decisions" && !looking ? "wide" : ""}`}>
           <main className="gm-main">
             {!looking && <Pending />}
             <ScreenPanel screen={shown} live={!looking} onExit={onExit} />
           </main>
-          <aside className="gm-side">
-            <Leaderboard state={state} />
-          </aside>
+          {(shown !== "decisions" || looking) && (
+            <aside className="gm-side">
+              <Leaderboard state={state} />
+            </aside>
+          )}
         </div>
         {drawer && (
           <aside className="drawer">
