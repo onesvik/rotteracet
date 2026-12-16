@@ -347,6 +347,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ticker-line {
+  white-space: nowrap;
+}
+
+.ticker-line small {
+  font-size: 0.75em;
+}
+
 .tv-root .stock-about {
   color: var(--muted);
   font-size: 0.7em;
@@ -890,9 +898,25 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.3em 1em;
+  gap: 0.2em 1em;
   margin-bottom: 0.4em;
   font-size: 1.3em;
+}
+
+.growth-head strong {
+  min-width: 0;
+}
+
+.growth-nums {
+  display: flex;
+  flex: none;
+  gap: 1em;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.tier-change {
+  margin-bottom: 0.4em;
 }
 
 .ceo-board h3 {

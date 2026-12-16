@@ -19,7 +19,6 @@ import {
   price,
   PRICE_PARTS,
   stockIds,
-  type BusinessOutcome,
   type BusinessType,
   type CompanyActionKind,
   type Game,
@@ -30,6 +29,7 @@ import { describeAction } from "../ui/describe";
 import { money, quarter, signedMoney, signedPercent, stockPrice } from "../ui/format";
 import { headlines } from "../ui/news";
 import { orderedBy, ordersIn } from "../ui/orders";
+import { groupOutcomes, outcomeKey } from "../ui/outcomes";
 import { Chart } from "./Chart";
 import { endHighlights } from "./endStats";
 import { CompanyCard } from "./PlayerCard";
@@ -297,10 +297,12 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
           const why = news.find((h) => h.companyId === t)?.why;
           return (
             <div key={t}>
-              <strong>${state.companies[t]?.ticker}</strong> {stockPrice(now)}{" "}
-              <small className={now >= before ? "good" : "bad"}>
-                {signedPercent(now / before - 1)}
-              </small>
+              <div className="ticker-line">
+                <strong>${state.companies[t]?.ticker}</strong> {stockPrice(now)}{" "}
+                <small className={now >= before ? "good" : "bad"}>
+                  {signedPercent(now / before - 1)}
+                </small>
+              </div>
               <div className="stock-about">
                 {companyName(state, t)}
                 {why ? `: ${why}` : ""}
@@ -433,20 +435,6 @@ function CoupTv({ state }: { state: State }) {
 
 // ---------------------------------------------------------------------------
 
-/** One line per company and outcome: two quiet kebab shops are one line, ×2. */
-function groupOutcomes(outcomes: BusinessOutcome[]): (BusinessOutcome & { count: number })[] {
-  const lines = new Map<string, BusinessOutcome & { count: number }>();
-  for (const o of outcomes) {
-    const key = `${o.companyId}:${o.outcome}`;
-    const line = lines.get(key);
-    if (line) {
-      line.count += 1;
-      line.amount += o.amount;
-    } else lines.set(key, { ...o, count: 1 });
-  }
-  return [...lines.values()];
-}
-
 export function MarketTv({ state, revealed }: { state: State; revealed: number }) {
   const record = currentRecord(state);
   const types = marketBusinessTypes(state);
@@ -515,7 +503,7 @@ export function MarketTv({ state, revealed }: { state: State; revealed: number }
               </header>
               <div className="result outcomes">
                 {outcomes.map((o) => (
-                  <div key={`${o.companyId}:${o.outcome}`}>
+                  <div key={outcomeKey(o)}>
                     {companyName(state, o.companyId)}
                     {o.count > 1 && <small className="muted"> ×{o.count}</small>}{" "}
                     {o.outcome === "income" && (
@@ -579,16 +567,20 @@ export function StandingsTv({ state }: { state: State }) {
                   <strong>
                     <CompanyName company={c} />
                   </strong>
-                  <span className="num">{money(s.value)}</span>
-                  <span className={`num ${growth >= 0 ? "good" : "bad"}`}>
-                    {signedPercent(growth)}
+                  <span className="growth-nums">
+                    <span className="num">{money(s.value)}</span>
+                    <span className={`num ${growth >= 0 ? "good" : "bad"}`}>
+                      {signedPercent(growth)}
+                    </span>
                   </span>
-                  {change?.kind === "tierChange" && (
+                </div>
+                {change?.kind === "tierChange" && (
+                  <div className="tier-change">
                     <span className="chip">
                       {tiers[change.from].emoji} → {tiers[change.to].emoji} {tiers[change.to].label}
                     </span>
-                  )}
-                </div>
+                  </div>
+                )}
                 <div className="tv-members">
                   {members(state, c.id).map((p) => (
                     <span key={p.id} className="tv-member">
