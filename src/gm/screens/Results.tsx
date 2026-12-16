@@ -13,6 +13,7 @@ import {
   type State,
 } from "../../engine";
 import { money, signedMoney, signedPercent, stockPrice } from "../../ui/format";
+import { groupOutcomes, outcomeKey } from "../../ui/outcomes";
 import { useGame } from "../context";
 import { Card, CompanyName, PlayerName } from "../widgets";
 
@@ -82,9 +83,10 @@ export function Market() {
       {record.businessOutcomes.length > 0 && (
         <Card title="🥙 Side businesses">
           <ul className="plain">
-            {record.businessOutcomes.map((o) => (
-              <li key={o.businessId}>
-                {businesses[o.type].emoji} <CompanyName state={state} id={o.companyId} />:{" "}
+            {groupOutcomes(record.businessOutcomes, true).map((o) => (
+              <li key={outcomeKey(o)}>
+                {businesses[o.type].emoji} <CompanyName state={state} id={o.companyId} />
+                {o.count > 1 && <span className="muted"> ×{o.count}</span>}:{" "}
                 {o.outcome === "income" && <span className="good">💰 {money(o.amount)}</span>}
                 {o.outcome === "quiet" && <span className="muted">😐 quiet</span>}
                 {o.outcome === "bankrupt" && (
