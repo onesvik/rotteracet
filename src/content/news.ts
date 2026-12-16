@@ -1,4 +1,4 @@
-import type { Nudge, PriceEvent, PricePart, StatusId } from "../engine/types";
+import type { Nudge, PriceEvent, PricePart, RoundType, StatusId } from "../engine/types";
 
 /** The four parts of a price move (and the GM's nudge), as the market screen labels them. */
 export const partLabels: Record<PricePart, string> = {
@@ -56,3 +56,35 @@ export const nudgeReasons: Record<Nudge, string[]> = {
 };
 
 export const numberWords = ["no", "one", "two", "three", "four", "five", "six"];
+
+/**
+ * The round start's front page, by the kind of quarter: the left page's headline and the
+ * column under the round's rules. The first quarter has its own.
+ */
+export const editions: Record<RoundType | "opening", { headline: string; column: string }> = {
+  opening: {
+    headline: "The market opens",
+    column:
+      "Every company at the table is now on the stock market. Go long on the companies you believe in, short the ones you do not.",
+  },
+  standard: {
+    headline: "Business as usual",
+    column:
+      "Analysts expect an ordinary quarter. Ordinary quarters are where careers are made, and quietly ended.",
+  },
+  recession: {
+    headline: "The recession is here",
+    column:
+      "Loyalty means nothing this quarter. Every company lets someone go, and the draft decides where they land.",
+  },
+  bullMarket: {
+    headline: "The bull market is here",
+    column:
+      "Everyone is a genius this quarter. The activity decides far more revenue, and every stock swings twice as hard.",
+  },
+  final: {
+    headline: "The last quarter",
+    column:
+      "Double revenue, then everything is sold. Tonight's last numbers are the ones everyone will remember.",
+  },
+};

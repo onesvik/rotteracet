@@ -1,6 +1,6 @@
 import { businesses } from "../content/businesses";
 import { activityModes, offices, roundTypes, tiers } from "../content/rounds";
-import { partLabels } from "../content/news";
+import { editions, partLabels } from "../content/news";
 import {
   allCompanies,
   availableActions,
@@ -69,47 +69,72 @@ function portfolioResults(state: State): { companyId: string; delta: number; pay
 
 export function RoundStartTv({ state }: { state: State }) {
   const type = currentType(state);
-  const scandals = state.moments.filter((m) => m.kind === "scandal" && m.round === state.round);
+  const edition = editions[state.round === 0 ? "opening" : type];
   return (
-    <div className="tv-split">
-      <div className="banner">
-        <div className="big-emoji">{roundTypes[type].emoji}</div>
-        <h1>{quarter(state.round)}</h1>
-        <h2>{roundTypes[type].label}</h2>
-        <p>{roundTypes[type].about}</p>
-        <UpNext state={state} />
-      </div>
-      <article className="paper">
-        <header>
-          <span>The Daily Rat</span>
-          <small>{quarter(state.round)}</small>
+    <div className="spread">
+      <section className="page">
+        <header className="page-head">
+          <span className="masthead">The Daily Rat</span>
+          <small>
+            {quarter(state.round)} · Round {state.round + 1} of {state.roundTypes.length}
+          </small>
         </header>
-        {scandals.map((m, i) =>
-          m.kind === "scandal" ? (
-            <h3 key={i} className="headline scandal">
-              🗞️ SCANDAL: {state.players[m.playerId]?.name}
-              {m.companyId && ` of ${companyName(state, m.companyId)}`} paid hush money to hide a
-              secret baby
-            </h3>
-          ) : null,
-        )}
-        {headlines(state, state.round - 1).map((h) => (
-          <p key={h.companyId} className="rumour">
-            <strong>
-              ${h.ticker}{" "}
-              <span className={h.change >= 0 ? "up" : "down"}>{signedPercent(h.change)}</span>
-            </strong>
-            : {h.why}
-          </p>
-        ))}
-        {state.round === 0 && (
-          <p className="rumour">
-            Every company at the table is now on the stock market. Go long on the companies you
-            believe in, short the ones you do not.
-          </p>
-        )}
-      </article>
+        <p className="kicker">
+          {roundTypes[type].emoji} {roundTypes[type].label}
+        </p>
+        <h1 className="page-title">{edition.headline}</h1>
+        <p className="deck">{roundTypes[type].about}</p>
+        <p className="column">{edition.column}</p>
+        <UpNext state={state} />
+      </section>
+      <section className="page">
+        <header className="page-head">
+          <span className="section">Markets</span>
+          <small>{state.round === 0 ? "Opening prices" : "Last quarter's moves"}</small>
+        </header>
+        <Stories state={state} />
+        <Scandals state={state} />
+      </section>
     </div>
+  );
+}
+
+/** One story per stock: last quarter's move and why, or the listing in the first quarter. */
+function Stories({ state }: { state: State }) {
+  const news = headlines(state, state.round - 1);
+  const stories =
+    news.length > 0
+      ? news.map((h) => ({ id: h.companyId, change: h.change, text: `: ${h.why}` }))
+      : stockIds(state).map((id) => ({ id, change: null, text: " lists on the market" }));
+  return stories.map((story, i) => (
+    <article key={story.id} className={`story ${i === 0 ? "lead" : ""}`}>
+      <div>
+        <p className={`dateline ${story.change !== null && story.change < 0 ? "down" : ""}`}>
+          ${state.companies[story.id]?.ticker} · {stockPrice(price(state, story.id))}
+          {story.change !== null && ` · ${signedPercent(story.change)}`}
+        </p>
+        <h2>
+          {companyName(state, story.id)}
+          {story.text}
+        </h2>
+      </div>
+      <Chart prices={state.prices[story.id] ?? []} />
+    </article>
+  ));
+}
+
+function Scandals({ state }: { state: State }) {
+  return state.moments.map((m, i) =>
+    m.kind === "scandal" && m.round === state.round ? (
+      <article key={i} className="scandal-box">
+        <p className="kicker">Scandal</p>
+        <h2>
+          {state.players[m.playerId]?.name}
+          {m.companyId && ` of ${companyName(state, m.companyId)}`} paid hush money to hide a secret
+          baby
+        </h2>
+      </article>
+    ) : null,
   );
 }
 
@@ -118,13 +143,15 @@ function UpNext({ state }: { state: State }) {
   const record = currentRecord(state);
   const mode = activityModes[record.activityMode];
   return (
-    <p className="up-next">
-      <small>Up next after the decisions</small>
-      <strong>
-        {mode.emoji} {record.activityName ?? `${mode.label} activity`}
-      </strong>
-      <small>{mode.label}</small>
-    </p>
+    <div className="paper-next">
+      <div>
+        <small>Up next, after the decisions</small>
+        <strong>
+          {mode.emoji} {record.activityName ?? `${mode.label} activity`}
+        </strong>
+      </div>
+      <em>{mode.label}</em>
+    </div>
   );
 }
 

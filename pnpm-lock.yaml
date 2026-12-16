@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/unifrakturmaguntia':
+        specifier: ^5.3.1
+        version: 5.3.1
       dexie:
         specifier: ^4.4.7
         version: 4.4.7
@@ -342,6 +348,12 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource/playfair-display@5.3.1':
+    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
+
+  '@fontsource/unifrakturmaguntia@5.3.1':
+    resolution: {integrity: sha512-EK2iSIrctlZOUze9u7kiFenXdcY2tPsTfFbcDBm0LbSkbi0Uas7qcZELDxffNfVZjEm2f9JmVwV8rIVNW1gnrw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1503,6 +1515,10 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource/playfair-display@5.3.1': {}
+
+  '@fontsource/unifrakturmaguntia@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
