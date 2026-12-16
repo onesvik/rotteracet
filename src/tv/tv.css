@@ -488,31 +488,57 @@
 
 /* Decisions */
 
-.decisions {
+/* Three columns: the stocks, the companies, and what is being ordered. */
+.floor {
+  display: grid;
+  grid-template-columns: 15em minmax(0, 1fr) 16em;
+  gap: 1.2em;
+}
+
+.floor-side,
+.floor-main {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: 0.6em;
+  min-width: 0;
 }
 
-.rule {
+.floor-label {
   margin: 0;
-  color: var(--accent);
-  font-size: 1.2em;
+  color: var(--muted);
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
-.ticker {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.4em 1em;
-  font-variant-numeric: tabular-nums;
+.floor-box {
+  margin: 0;
+  padding: 0.6em 0.8em;
+  border: 1px solid var(--line);
+  border-radius: 0.6em;
+  background: var(--surface);
+}
+
+.floor-box p {
+  margin: 0;
 }
 
 .ticker-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .ticker-line small {
   font-size: 0.75em;
+}
+
+.floor-box .chart {
+  height: 2.2em;
+  margin: 0.2em 0;
 }
 
 .tv-root .stock-about {
@@ -521,11 +547,77 @@
   line-height: 1.25;
 }
 
-.shared {
+.shared-box {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35em 0.6em;
+  flex-direction: column;
+  gap: 0.3em;
+  margin-top: auto;
+  font-size: 0.8em;
+}
+
+.just-in {
+  border: 2px solid var(--accent);
+  animation: pop 0.4s ease-out;
+}
+
+.just-in small {
+  color: var(--accent);
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.just-in p {
+  margin-top: 0.2em;
+  font-size: 1.1em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.order-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.order-feed li {
+  padding: 0.35em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.floor .draft {
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 0.9em;
+}
+
+.rule-box {
+  margin-top: auto;
+  border-color: transparent;
+  background: #3a2a10;
+  color: #f3e2b6;
+  font-size: 0.85em;
+  line-height: 1.4;
+}
+
+.rule-box strong {
+  color: var(--accent);
+}
+
+.next-box {
+  margin-top: auto;
+}
+
+.rule-box + .next-box {
+  margin-top: 0;
+}
+
+.next-box strong {
+  font-size: 1.3em;
 }
 
 .companies {
@@ -553,7 +645,7 @@
 
 .tv-companies {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
   gap: 0.8em;
 }
 
@@ -624,17 +716,6 @@
 
 .tv-statuses sub {
   font-size: 0.6em;
-}
-
-/* One line from the start, so the first order does not move the rest. */
-.latest-order {
-  overflow: hidden;
-  margin: 0;
-  font-size: 1.3em;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  animation: pop 0.4s ease-out;
 }
 
 .vote {
@@ -1592,7 +1673,7 @@
   }
 
   .spread,
-  .ticker,
+  .floor,
   .menu-companies,
   .menu-shared,
   .evening,

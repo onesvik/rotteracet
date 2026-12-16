@@ -296,104 +296,156 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const orders = ordersIn(game, state.round);
   const latest = orders[orders.length - 1];
   const by = latest ? orderedBy(latest, state) : null;
-  const news = headlines(state, state.round - 1);
   const fired = currentRecord(state).fired;
+  return (
+    <div className="floor">
+      <aside className="floor-side">
+        <p className="floor-label">Stocks</p>
+        <Tickers state={state} />
+        <SharedActions state={state} />
+      </aside>
+      <div className="floor-main">
+        <p className="floor-label">Companies</p>
+        <div className="tv-companies">
+          {allCompanies(state).map((c) => {
+            const kinds = (available.companies[c.id] ?? []).filter(
+              (k) => !SHARED_ACTIONS.includes(k),
+            );
+            const coup = members(state, c.id).some((p) =>
+              (available.players[p.id] ?? []).includes("stageCoup"),
+            );
+            const mustFire = type === "recession" && !fired.includes(c.id);
+            return (
+              // A new key per order restarts the glow, so the company sees it was entered.
+              <CompanyCard
+                key={c.id === by ? `${c.id}:${orders.length}` : c.id}
+                state={state}
+                id={c.id}
+                className={c.id === by ? "hit-good" : ""}
+              >
+                <div className="tv-money">
+                  <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>{" "}
+                  <small className="muted">cash · worth {money(companyValue(state, c))}</small>
+                </div>
+                <div className="tags">
+                  {kinds.map((k) =>
+                    k === "fire" && mustFire ? (
+                      <span key={k} className="tag must">
+                        🔥 Must fire someone
+                      </span>
+                    ) : (
+                      <span key={k} className="tag">
+                        {COMPANY_ICONS[k]}
+                      </span>
+                    ),
+                  )}
+                  {coup && <span className="tag">🗡️ Coup</span>}
+                </div>
+              </CompanyCard>
+            );
+          })}
+        </div>
+      </div>
+      <aside className="floor-side">
+        <p className="floor-label">Orders</p>
+        {latest ? (
+          <div className="floor-box just-in" key={orders.length}>
+            <small>Just in</small>
+            <p>🧾 {describeAction(latest, state)}</p>
+          </div>
+        ) : (
+          <p className="floor-box muted">
+            Agree in your company, then the CEO tells the game master.
+          </p>
+        )}
+        <ol className="order-feed">
+          {orders
+            .slice(-5, -1)
+            .reverse()
+            .map((order, i) => (
+              <li key={orders.length - i}>{describeAction(order, state)}</li>
+            ))}
+        </ol>
+        <DraftTv state={state} />
+        {type !== "standard" && (
+          <p className="floor-box rule-box">
+            <strong>
+              {roundTypes[type].emoji} {roundTypes[type].label}:
+            </strong>{" "}
+            {roundTypes[type].about}
+          </p>
+        )}
+        <NextActivity state={state} />
+      </aside>
+    </div>
+  );
+}
+
+/** Every stock: its price, the last move and why, and its line so far. */
+function Tickers({ state }: { state: State }) {
+  const news = headlines(state, state.round - 1);
+  return stockIds(state).map((t) => {
+    const history = state.prices[t] ?? [];
+    const now = price(state, t);
+    const before = history[history.length - 2] ?? now;
+    const why = news.find((h) => h.companyId === t)?.why;
+    return (
+      <div key={t} className="floor-box">
+        <div className="ticker-line">
+          <strong>${state.companies[t]?.ticker}</strong>
+          <span>
+            {stockPrice(now)}{" "}
+            <small className={now >= before ? "good" : "bad"}>
+              {signedPercent(now / before - 1)}
+            </small>
+          </span>
+        </div>
+        <Chart prices={history} />
+        <div className="stock-about">
+          {companyName(state, t)}
+          {why ? `: ${why}` : ""}
+        </div>
+      </div>
+    );
+  });
+}
+
+/** What every company may do, with the prices, once instead of on every card. */
+function SharedActions({ state }: { state: State }) {
+  const available = availableActions(state);
   const shared = SHARED_ACTIONS.filter((k) =>
     Object.values(available.companies).some((kinds) => kinds.includes(k)),
   );
+  if (shared.length === 0) return null;
   return (
-    <div className="decisions">
-      {type !== "standard" && (
-        <p className="rule">
-          {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
-        </p>
-      )}
-      <DraftTv state={state} />
-      <p className="latest-order" key={orders.length}>
-        {latest ? (
-          <>🧾 {describeAction(latest, state)}</>
-        ) : (
-          <span className="muted">Agree in your company, then the CEO tells the game master.</span>
-        )}
+    <div className="floor-box shared-box">
+      <p className="floor-label">Every company can</p>
+      <p>{shared.map((k) => COMPANY_ICONS[k]).join(" · ")}</p>
+      <p className="muted">
+        {BUSINESS_TYPES.map(
+          (b) => `${businesses[b].emoji} ${businesses[b].name} ${money(businessPrice(state, b))}`,
+        ).join(" · ")}
       </p>
-      <div className="ticker">
-        {stockIds(state).map((t) => {
-          const history = state.prices[t] ?? [];
-          const now = price(state, t);
-          const before = history[history.length - 2] ?? now;
-          const why = news.find((h) => h.companyId === t)?.why;
-          return (
-            <div key={t}>
-              <div className="ticker-line">
-                <strong>${state.companies[t]?.ticker}</strong> {stockPrice(now)}{" "}
-                <small className={now >= before ? "good" : "bad"}>
-                  {signedPercent(now / before - 1)}
-                </small>
-              </div>
-              <div className="stock-about">
-                {companyName(state, t)}
-                {why ? `: ${why}` : ""}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {shared.length > 0 && (
-        <div className="shared">
-          <span>
-            <strong>Every company can</strong> {shared.map((k) => COMPANY_ICONS[k]).join(" · ")}
-          </span>
-          <span className="muted">
-            {BUSINESS_TYPES.map(
-              (b) =>
-                `${businesses[b].emoji} ${businesses[b].name} ${money(businessPrice(state, b))}`,
-            ).join(" · ")}
-            {" · "}
-            {OFFICES.map(
-              (o) => `${offices[o].emoji} ${money(state.balance.offices[o].rent)}/round`,
-            ).join(" · ")}
-          </span>
-        </div>
-      )}
-      <div className="tv-companies">
-        {allCompanies(state).map((c) => {
-          const kinds = (available.companies[c.id] ?? []).filter(
-            (k) => !SHARED_ACTIONS.includes(k),
-          );
-          const coup = members(state, c.id).some((p) =>
-            (available.players[p.id] ?? []).includes("stageCoup"),
-          );
-          const mustFire = type === "recession" && !fired.includes(c.id);
-          return (
-            // A new key per order restarts the glow, so the company sees it was entered.
-            <CompanyCard
-              key={c.id === by ? `${c.id}:${orders.length}` : c.id}
-              state={state}
-              id={c.id}
-              className={c.id === by ? "hit-good" : ""}
-            >
-              <div className="tv-money">
-                <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>{" "}
-                <small className="muted">cash · worth {money(companyValue(state, c))}</small>
-              </div>
-              <div className="tags">
-                {kinds.map((k) =>
-                  k === "fire" && mustFire ? (
-                    <span key={k} className="tag must">
-                      🔥 Must fire someone
-                    </span>
-                  ) : (
-                    <span key={k} className="tag">
-                      {COMPANY_ICONS[k]}
-                    </span>
-                  ),
-                )}
-                {coup && <span className="tag">🗡️ Coup</span>}
-              </div>
-            </CompanyCard>
-          );
-        })}
-      </div>
+      <p className="muted">
+        {OFFICES.map(
+          (o) => `${offices[o].emoji} ${money(state.balance.offices[o].rent)}/round`,
+        ).join(" · ")}
+      </p>
+    </div>
+  );
+}
+
+/** The activity after the decisions, so the companies can trade on it. */
+function NextActivity({ state }: { state: State }) {
+  const record = currentRecord(state);
+  const mode = activityModes[record.activityMode];
+  return (
+    <div className="floor-box next-box">
+      <p className="floor-label">Up next</p>
+      <strong>
+        {mode.emoji} {record.activityName ?? `${mode.label} activity`}
+      </strong>{" "}
+      <span className="muted">· {mode.label}</span>
     </div>
   );
 }
