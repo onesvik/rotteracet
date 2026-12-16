@@ -48,11 +48,54 @@
 
 .tv-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 1em;
   padding: 0.6em 1.2em;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
+}
+
+/* The round's screens, in order: where the evening is and what comes next. */
+.phases {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.phases li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.phases li + li::before {
+  content: "";
+  width: 1.2em;
+  height: 2px;
+  background: var(--line);
+}
+
+.phases li.done {
+  color: var(--muted);
+}
+
+.phases li.now span {
+  padding: 0.1em 0.8em;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.round-type {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .tv-body {
@@ -164,15 +207,182 @@
   font-size: 1.2em;
 }
 
-/* Round start */
+/* Round start: The Daily Rat, opened on the desk. */
 
-.tv-split {
+.spread {
+  --ink: #1d1a14;
+  --muted: #5f574a;
+  --good: #2f6b2a;
+  --bad: #a3261a;
   display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 2em;
-  align-items: center;
-  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 64em;
+  margin: 0.6em auto;
+  color: var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  transform: rotate(-0.8deg);
+  box-shadow: 0 1.2em 3em #000a;
 }
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 1.2em 1.5em;
+  background: #f1ead9 linear-gradient(to left, #0002, transparent 3em);
+}
+
+.page + .page {
+  background-image: linear-gradient(to right, #0003, transparent 3.5em);
+}
+
+.page p {
+  margin: 0;
+}
+
+.page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  padding-bottom: 0.2em;
+  border-bottom: 3px double var(--ink);
+}
+
+.page-head small {
+  font-size: 0.75em;
+  font-style: italic;
+}
+
+.masthead {
+  font-family: "UnifrakturMaguntia", serif;
+  font-size: 2.1em;
+  line-height: 1;
+}
+
+.page-head .section {
+  font-family: "Playfair Display", serif;
+  font-size: 1.6em;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.page .kicker {
+  color: var(--bad);
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.spread .page-title {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: 3.6em;
+  font-weight: 900;
+  line-height: 0.95;
+}
+
+.deck {
+  font-family: "Playfair Display", serif;
+  font-size: 1.2em;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.page .column {
+  padding-top: 0.5em;
+  border-top: 1px solid var(--ink);
+  font-size: 0.95em;
+  line-height: 1.45;
+}
+
+.paper-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: auto;
+  padding: 0.5em 0.8em;
+  border: 2px solid var(--ink);
+}
+
+.paper-next small {
+  display: block;
+  font-size: 0.6em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.paper-next strong {
+  font-family: "Playfair Display", serif;
+  font-size: 1.7em;
+  font-weight: 900;
+}
+
+.paper-next em {
+  font-family: "Playfair Display", serif;
+  font-size: 1.1em;
+}
+
+.story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6em;
+  align-items: center;
+  gap: 0.8em;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--ink);
+}
+
+.story .dateline {
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.story .dateline.down {
+  color: var(--bad);
+}
+
+.story h2 {
+  margin: 0.1em 0 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.story.lead h2 {
+  font-size: 1.75em;
+  font-weight: 900;
+}
+
+.story .chart {
+  height: 3em;
+  margin: 0;
+}
+
+.scandal-box {
+  margin-top: auto;
+  padding: 0.6em 0.9em;
+  background: var(--ink);
+  color: #f1ead9;
+}
+
+.page .scandal-box .kicker {
+  color: #f0b9a8;
+}
+
+.scandal-box h2 {
+  margin: 0.1em 0 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Activity: the round's announcement before the results are in. */
 
 .banner {
   text-align: center;
@@ -182,22 +392,6 @@
   font-size: 3em;
 }
 
-.up-next {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 0.15em;
-  margin-top: 1.2em;
-  padding: 0.6em 1.4em;
-  border: 2px solid var(--accent);
-  border-radius: 12px;
-}
-.up-next strong {
-  font-size: 1.6em;
-}
-.up-next small {
-  color: var(--muted);
-}
-
 .banner h2 {
   font-size: 1.8em;
   color: var(--accent);
@@ -205,40 +399,6 @@
 
 .big-emoji {
   font-size: 5em;
-}
-
-.paper {
-  padding: 1.2em 1.6em;
-  border-radius: 6px;
-  background: #efe9da;
-  color: #1d1a14;
-  font-family: Georgia, "Times New Roman", serif;
-  transform: rotate(-1deg);
-  box-shadow: 0 1em 3em #0008;
-}
-
-.paper header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 0.6em;
-  border-bottom: 3px double #1d1a14;
-  font-size: 2em;
-  font-weight: 700;
-}
-
-.paper header small {
-  font-size: 0.4em;
-  font-weight: 400;
-}
-
-.headline.scandal {
-  color: #a01010;
-  text-transform: uppercase;
-}
-
-.rumour {
-  font-size: 1.25em;
 }
 
 /* Activity */
@@ -1431,7 +1591,7 @@
     min-height: 100vh;
   }
 
-  .tv-split,
+  .spread,
   .ticker,
   .menu-companies,
   .menu-shared,
@@ -1443,6 +1603,10 @@
 
   .standings-screen {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phases li:not(.now) span {
+    display: none;
   }
 }
 

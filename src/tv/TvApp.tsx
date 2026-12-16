@@ -1,7 +1,7 @@
 import { quarter } from "../ui/format";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { roundTypes, screens } from "../content/rounds";
-import { replayValid, type Game, type State } from "../engine";
+import { replayValid, SCREENS, type Game, type State } from "../engine";
 import { openChannel, type Channel, type Cue } from "../sync/channel";
 import { Fit } from "./Fit";
 import { Overlay } from "./Overlay";
@@ -19,6 +19,10 @@ import {
   StandingsTv,
 } from "./screens";
 import { onSoundChange, soundReady, unlockSound } from "./sound";
+import "@fontsource/playfair-display/latin-400-italic.css";
+import "@fontsource/playfair-display/latin-700.css";
+import "@fontsource/playfair-display/latin-900.css";
+import "@fontsource/unifrakturmaguntia/latin-400.css";
 import "./tv.css";
 
 interface Feed {
@@ -196,15 +200,24 @@ function TvHeader({ state }: { state: State }) {
     );
   }
   const type = state.roundTypes[state.round] ?? "standard";
+  const now = SCREENS.indexOf(state.screen);
   return (
     <header className="tv-header">
-      <span>🐀 Rotteracet</span>
       <span>
-        {quarter(state.round)} · round {state.round + 1} of {state.roundTypes.length} ·{" "}
-        {roundTypes[type].emoji} {roundTypes[type].label}
+        🐀 {quarter(state.round)} · {state.round + 1}/{state.roundTypes.length}
       </span>
-      <span>
-        {screens[state.screen].emoji} {screens[state.screen].label}
+      <ol className="phases" aria-label="This round">
+        {SCREENS.map((s, i) => (
+          <li key={s} className={i < now ? "done" : i === now ? "now" : ""}>
+            <span>
+              {i < now && "✓ "}
+              {screens[s].label}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <span className="round-type">
+        {roundTypes[type].emoji} {roundTypes[type].label}
       </span>
     </header>
   );
