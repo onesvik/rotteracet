@@ -144,6 +144,11 @@ const playerCan: Record<PlayerActionKind, (state: State, p: PlayerState) => bool
   },
 };
 
+/** "A", "A and B", "A, B and C". */
+function andList(names: string[]): string {
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 /** Why the GM cannot move to the next screen yet. Empty when they can. */
 export function advanceBlockers(state: State): string[] {
   const blockers: string[] = [];
@@ -159,9 +164,10 @@ export function advanceBlockers(state: State): string[] {
     blockers.push("Enter the placings or skip the activity");
   }
   if (state.screen === "decisions" && currentType(state) === "recession") {
-    for (const c of allCompanies(state)) {
-      if (mustFire(state, c)) blockers.push(`${c.name} must fire someone (recession)`);
-    }
+    const firing = allCompanies(state)
+      .filter((c) => mustFire(state, c))
+      .map((c) => c.name);
+    if (firing.length > 0) blockers.push(`${andList(firing)} must fire someone (recession)`);
     const turn = draftTurn(state);
     if (turn) blockers.push(`${state.companies[turn]?.name ?? turn} picks in the draft`);
   }

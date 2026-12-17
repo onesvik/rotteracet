@@ -18,7 +18,7 @@ import {
 } from "./queries";
 import { recapSteps } from "./recap";
 import { slotWeights } from "./wheel";
-import { availableActions, check, draftTurn } from "./rules";
+import { advanceBlockers, availableActions, check, draftTurn } from "./rules";
 import type { Game, GameConfig, RoundType, Screen, State, StatusId } from "./types";
 import { STATUSES } from "./types";
 
@@ -351,6 +351,11 @@ describe("players moving", () => {
     const { state, game } = playUntil(start("recession", partyConfig()), at(3, "decisions"));
     expect(state.roundTypes[3]).toBe("recession");
     expect(check(state, { type: "advance" })).toMatch(/must fire/);
+    // One sentence for all of them, not a line per company.
+    const firing = advanceBlockers(state).filter((b) => b.includes("must fire"));
+    expect(firing).toHaveLength(1);
+    for (const c of Object.values(state.companies)) expect(firing[0]).toContain(c.name);
+    expect(firing[0]).toMatch(/, .+ and .+ must fire someone/);
     const sizes = (s: State) =>
       Object.keys(s.companies)
         .map((id) => members(s, id).length)

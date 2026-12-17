@@ -112,9 +112,40 @@
   gap: 16px;
 }
 
+/* Narrower, the companies line up on top, so the order panel stays near the top instead of
+   under the whole list, and the orders and the coming market share a row below it. */
 @media (max-width: 1200px) {
   .gm-decisions {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gm-decisions .who-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  /* The round's rule moves under the order panel, so the panel starts right below the
+     companies. */
+  .gm-decisions > .gm-col:not(:last-child) {
+    display: contents;
+  }
+
+  .gm-decisions .round-rule {
+    order: 1;
+  }
+
+  .gm-decisions > .gm-col:last-child {
+    order: 2;
+  }
+
+  .gm-decisions > .gm-col:last-child {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .gm-decisions > .gm-col:last-child > * {
+    flex: 1 1 280px;
+    min-width: 0;
   }
 }
 
@@ -478,26 +509,59 @@
   font-size: 0.7rem;
 }
 
+/* Boxes in two balanced columns, so every order is on screen without scrolling. */
 .order-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 8px 16px;
-  margin-top: 8px;
+  columns: 2 240px;
+  column-gap: 12px;
+  margin-top: 12px;
+}
+
+.order-group {
+  break-inside: avoid;
+  margin-bottom: 12px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 55%, var(--surface));
 }
 
 .order-group h4 {
-  margin: 4px 0;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .order-group small {
   color: var(--muted);
 }
 
-/* A long price note goes under the label instead of squeezing it. */
+/* Full width, the name on the left and the price on the right, like a menu. */
+.order-group .stack {
+  align-items: stretch;
+}
+
 .order-group .stack button {
+  justify-content: space-between;
+  gap: 0 12px;
   flex-wrap: wrap;
   white-space: normal;
   text-align: left;
+}
+
+.order-group .stack > .row {
+  flex-wrap: wrap;
+}
+
+/* The office the company is in: marked, not greyed out as if something were wrong. */
+.order-group button.on:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.order-group button.on small {
+  color: inherit;
 }
 
 .company-orders {
