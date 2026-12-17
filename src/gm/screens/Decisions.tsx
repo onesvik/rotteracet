@@ -46,7 +46,7 @@ export function Decisions({ live }: { live: boolean }) {
   const type = currentType(state);
   const company = selected ? state.companies[selected] : undefined;
   const rule = type !== "standard" && (
-    <p className="note">
+    <p className="note round-rule">
       {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
     </p>
   );
@@ -254,6 +254,19 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
         }
       />
       <div className="order-groups">
+        {can.includes("fire") && (
+          <Group title={`🔥 Fire · severance ${money(severance(state, c))}`}>
+            {firable(state, c).map((p) => (
+              <ConfirmButton
+                key={p.id}
+                confirm={`Fire ${p.name}`}
+                onConfirm={() => dispatch({ type: "fire", companyId: c.id, playerId: p.id })}
+              >
+                <PlayerName state={state} id={p.id} />
+              </ConfirmButton>
+            ))}
+          </Group>
+        )}
         <Group title="🥙 Side businesses">
           {BUSINESS_TYPES.map((b) => {
             const cost = businessPrice(state, b);
@@ -264,7 +277,10 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
                 disabled={c.cash < cost}
                 onClick={() => dispatch({ type: "buyBusiness", companyId: c.id, business: b })}
               >
-                Buy {businesses[b].emoji} {businesses[b].name} <small>{money(cost)}</small>
+                <span>
+                  {businesses[b].emoji} {businesses[b].name}
+                </span>
+                <small>{money(cost)}</small>
               </button>
             );
           })}
@@ -274,12 +290,14 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
               type="button"
               onClick={() => dispatch({ type: "sellBusiness", companyId: c.id, businessId: b.id })}
             >
-              Sell {businesses[b.type].emoji} {businesses[b.type].name}{" "}
+              <span>
+                Sell {businesses[b.type].emoji} {businesses[b.type].name}
+              </span>
               <small>+{money(businessValue(state, b))}</small>
             </button>
           ))}
         </Group>
-        <Group title="🏢 Office">
+        <Group title={`🏢 Office · move ${money(state.balance.moveFee)}`}>
           {OFFICES.map((o) => {
             const { rent, revenue } = state.balance.offices[o];
             return (
@@ -290,18 +308,20 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
                 disabled={o === c.office || !can.includes("moveOffice")}
                 onClick={() => dispatch({ type: "moveOffice", companyId: c.id, office: o })}
               >
-                {offices[o].emoji} {offices[o].label}{" "}
+                <span>
+                  {offices[o].emoji} {offices[o].label}
+                  {o === c.office && " · here now"}
+                </span>
                 <small>
                   {money(rent)} a round
-                  {revenue > 1 && `, +${Math.round((revenue - 1) * 100)}% revenue`}
-                  {o !== c.office && `, move ${money(state.balance.moveFee)}`}
+                  {revenue > 1 && `, +${Math.round((revenue - 1) * 100)}%`}
                 </small>
               </button>
             );
           })}
         </Group>
-        {sick.length > 0 && (
-          <Group title="🩺 Treatment">
+        {(sick.length > 0 || challengers.length > 0) && (
+          <Group title="🩺 Treatment · 🗡️ Coup">
             {sick.map(({ player: p, status: s }) => {
               const cost = treatmentCost(state, p.id, s) ?? 0;
               return (
@@ -312,36 +332,23 @@ function OrderPanel({ company: c }: { company: CompanyState }) {
                   title={statusEffect(state, p.id, s)}
                   onClick={() => dispatch({ type: "treat", playerId: p.id, status: s })}
                 >
-                  {statusInfo[s].emoji} {p.name}: {TREATMENT[s] ?? `Treat ${statusInfo[s].label}`}{" "}
+                  <span>
+                    {statusInfo[s].emoji} {p.name}: {TREATMENT[s] ?? `Treat ${statusInfo[s].label}`}
+                  </span>
                   <small>{money(cost)}</small>
                 </button>
               );
             })}
-          </Group>
-        )}
-        {can.includes("fire") && (
-          <Group title="🔥 Fire">
-            {firable(state, c).map((p) => (
-              <ConfirmButton
-                key={p.id}
-                confirm={`Fire ${p.name}`}
-                onConfirm={() => dispatch({ type: "fire", companyId: c.id, playerId: p.id })}
-              >
-                <PlayerName state={state} id={p.id} />{" "}
-                <small>severance {money(severance(state, c))}</small>
-              </ConfirmButton>
-            ))}
-          </Group>
-        )}
-        {challengers.length > 0 && (
-          <Group title="🗡️ Coup">
             {challengers.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => dispatch({ type: "stageCoup", challengerId: p.id })}
               >
-                <PlayerName state={state} id={p.id} /> challenges the CEO
+                <span>
+                  🗡️ <PlayerName state={state} id={p.id} /> challenges{" "}
+                  {c.ceoId ? (state.players[c.ceoId]?.name ?? "the CEO") : "the CEO"}
+                </span>
               </button>
             ))}
           </Group>
