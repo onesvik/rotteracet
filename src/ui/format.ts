@@ -6,6 +6,13 @@ export function money(amount: number): string {
   return `${rounded < 0 ? "−" : ""}$${dollars.format(Math.abs(rounded))}`;
 }
 
+/** $30k or $1.5k, for price lists with little room; under $1,000 as money(). */
+export function shortMoney(amount: number): string {
+  if (Math.abs(amount) < 1000) return money(amount);
+  const thousands = Math.round(Math.abs(amount) / 100) / 10;
+  return `${amount < 0 ? "−" : ""}$${thousands}k`;
+}
+
 /** +$1,200 or −$1,200. */
 export function signedMoney(amount: number): string {
   return amount > 0 ? `+${money(amount)}` : money(amount);

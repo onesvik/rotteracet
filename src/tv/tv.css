@@ -178,13 +178,21 @@
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3em 1em;
+  gap: 0.35em;
   margin: 0.3em 0;
-  color: var(--muted);
-  font-size: 0.85em;
+  font-size: 0.75em;
+}
+
+.tag {
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  background: #22314b;
+  color: #c9d4e4;
+  white-space: nowrap;
 }
 
 .tag.must {
+  background: #4a3413;
   color: var(--accent);
   font-weight: 700;
 }
@@ -547,6 +555,71 @@
 
 .ticker-line small {
   font-size: 0.75em;
+}
+
+.ticker-line,
+.tv-root .ticker-tag {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* A company on the floor: name and money on the left, people and what they may do on the
+   right. The cards share the column's height. */
+.floor .tv-companies {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.floor .tv-company {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
+  grid-template-areas:
+    "head members"
+    "money members"
+    "money tags";
+  align-content: center;
+  gap: 0.3em 1.2em;
+  padding: 0.7em 1em;
+}
+
+.floor .tv-company header {
+  grid-area: head;
+  margin: 0;
+}
+
+/* The office is in the money line instead. */
+.floor .tv-company header > .muted {
+  display: none;
+}
+
+.floor-money {
+  display: flex;
+  flex-direction: column;
+  grid-area: money;
+  align-self: start;
+  font-variant-numeric: tabular-nums;
+}
+
+.floor-money strong {
+  font-size: 1.5em;
+  line-height: 1.1;
+}
+
+.floor-money small {
+  font-size: 0.7em;
+}
+
+.floor .tv-members {
+  grid-area: members;
+  align-self: end;
+  margin: 0;
+}
+
+.floor .tags {
+  grid-area: tags;
+  align-self: start;
+  margin: 0;
 }
 
 .floor-box .chart {
@@ -1679,22 +1752,15 @@
   }
 }
 
+/* The menu is a phone window, so it stacks early. */
 @media (max-width: 800px) {
-  .tv-root {
+  .tv-root:not(.backdrop) {
     height: auto;
     min-height: 100vh;
   }
 
-  .floor,
   .menu-companies,
-  .menu-shared,
-  .evening,
-  .highlights,
-  .panels {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .standings-screen {
+  .menu-shared {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1703,22 +1769,30 @@
   }
 }
 
-/* Below 800px Fit leaves the font alone, so the spread scales with the width instead.
-   Only a phone is too narrow for it, and gets one page under the other. */
-@media (max-width: 800px) {
-  .spread {
-    font-size: 1.4vw;
-  }
-}
-
+/* A small TV, like the dev page's pane, is still a TV: Fit shrinks the text. Only a phone
+   is too narrow, and scrolls through the columns one under the other. */
 @media (max-width: 520px) {
-  .spread {
+  .tv-root {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .spread,
+  .floor,
+  .evening,
+  .highlights,
+  .panels,
+  .standings-screen {
     grid-template-columns: minmax(0, 1fr);
-    font-size: 1em;
   }
 
   .page {
     min-height: 0;
+  }
+
+  .floor .tv-company {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "money" "members" "tags";
   }
 }
 

@@ -19,6 +19,8 @@ import {
   StandingsTv,
 } from "./screens";
 import { onSoundChange, soundReady, unlockSound } from "./sound";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
 import "@fontsource/playfair-display/latin-400-italic.css";
 import "@fontsource/playfair-display/latin-700.css";
 import "@fontsource/playfair-display/latin-900.css";
