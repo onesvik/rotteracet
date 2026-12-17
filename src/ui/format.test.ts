@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { money, quarter, signedMoney, signedPercent } from "./format";
+import { money, quarter, shortMoney, signedMoney, signedPercent } from "./format";
 
 describe("format", () => {
   it("writes dollars with a real minus for debt", () => {
@@ -7,6 +7,13 @@ describe("format", () => {
     expect(money(-1200)).toBe("−$1,200");
     expect(signedMoney(500)).toBe("+$500");
     expect(signedMoney(0)).toBe("$0");
+  });
+
+  it("shortens prices to thousands", () => {
+    expect(shortMoney(30000)).toBe("$30k");
+    expect(shortMoney(1500)).toBe("$1.5k");
+    expect(shortMoney(-14000)).toBe("−$14k");
+    expect(shortMoney(800)).toBe("$800");
   });
 
   it("names rounds as quarters from Q1 2027", () => {

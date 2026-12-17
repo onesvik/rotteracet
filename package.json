@@ -19,6 +19,7 @@
     "sim": "tsx sim/run.ts"
   },
   "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/playfair-display": "^5.3.1",
     "@fontsource/source-serif-4": "^5.3.2",
     "@fontsource/unifrakturmaguntia": "^5.3.1",

@@ -26,7 +26,7 @@ import {
 } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { describeAction } from "../ui/describe";
-import { money, quarter, signedMoney, signedPercent, stockPrice } from "../ui/format";
+import { money, quarter, shortMoney, signedMoney, signedPercent, stockPrice } from "../ui/format";
 import { headlines } from "../ui/news";
 import { orderedBy, ordersIn } from "../ui/orders";
 import { groupOutcomes, outcomeKey } from "../ui/outcomes";
@@ -285,14 +285,14 @@ const SHARED_ACTIONS: CompanyActionKind[] = [
   "moveOffice",
 ];
 
-const COMPANY_ICONS: Record<CompanyActionKind, string> = {
-  buyStock: "📈 Buy stock",
-  sellStock: "📉 Sell stock",
-  buyBusiness: "🥙 Side business",
-  sellBusiness: "🏷️ Sell business",
-  moveOffice: "🏢 Move office",
-  treat: "🩺 Treatment",
-  fire: "🔥 Fire someone",
+const COMPANY_ACTIONS: Record<CompanyActionKind, { emoji: string; label: string }> = {
+  buyStock: { emoji: "📈", label: "Buy stock" },
+  sellStock: { emoji: "📉", label: "Sell stock" },
+  buyBusiness: { emoji: "🥙", label: "Side business" },
+  sellBusiness: { emoji: "🏷️", label: "Sell business" },
+  moveOffice: { emoji: "🏢", label: "Move office" },
+  treat: { emoji: "🩺", label: "Treatment" },
+  fire: { emoji: "🔥", label: "Fire someone" },
 };
 
 export function DecisionsTv({ game, state }: { game: Game; state: State }) {
@@ -329,9 +329,12 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
                 id={c.id}
                 className={c.id === by ? "hit-good" : ""}
               >
-                <div className="tv-money">
-                  <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>{" "}
-                  <small className="muted">cash · worth {money(companyValue(state, c))}</small>
+                <div className="floor-money">
+                  <strong className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</strong>
+                  <small className="muted">
+                    cash · worth {money(companyValue(state, c))} · {offices[c.office].label}
+                    {c.revenueBoost > 0 && " · 📣"}
+                  </small>
                 </div>
                 <div className="tags">
                   {kinds.map((k) =>
@@ -341,7 +344,7 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
                       </span>
                     ) : (
                       <span key={k} className="tag">
-                        {COMPANY_ICONS[k]}
+                        {COMPANY_ACTIONS[k].emoji} {COMPANY_ACTIONS[k].label}
                       </span>
                     ),
                   )}
@@ -426,16 +429,17 @@ function SharedActions({ state }: { state: State }) {
   return (
     <div className="floor-box shared-box">
       <p className="floor-label">Every company can</p>
-      <p>{shared.map((k) => COMPANY_ICONS[k]).join(" · ")}</p>
+      <p>{shared.map((k) => COMPANY_ACTIONS[k].label).join(" · ")}</p>
       <p className="muted">
         {BUSINESS_TYPES.map(
-          (b) => `${businesses[b].emoji} ${businesses[b].name} ${money(businessPrice(state, b))}`,
+          (b) => `${businesses[b].name} ${shortMoney(businessPrice(state, b))}`,
         ).join(" · ")}
       </p>
       <p className="muted">
         {OFFICES.map(
-          (o) => `${offices[o].emoji} ${money(state.balance.offices[o].rent)}/round`,
-        ).join(" · ")}
+          (o) => `${offices[o].label} ${shortMoney(state.balance.offices[o].rent)}`,
+        ).join(" · ")}{" "}
+        a round
       </p>
     </div>
   );
