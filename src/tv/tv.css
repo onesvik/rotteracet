@@ -219,7 +219,7 @@
   max-width: 64em;
   margin: 0.6em auto;
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Source Serif 4", Georgia, serif;
   transform: rotate(-0.8deg);
   box-shadow: 0 1.2em 3em #000a;
 }
@@ -228,7 +228,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.5em;
-  padding: 1.2em 1.5em;
+  min-height: 35em;
+  padding: 1.2em 1.5em 0.6em;
   background: #f1ead9 linear-gradient(to left, #0002, transparent 3em);
 }
 
@@ -251,11 +252,13 @@
 
 .page-head small {
   font-size: 0.75em;
+  white-space: nowrap;
   font-style: italic;
 }
 
 .masthead {
   font-family: "UnifrakturMaguntia", serif;
+  white-space: nowrap;
   font-size: 2.1em;
   line-height: 1;
 }
@@ -298,12 +301,23 @@
   line-height: 1.45;
 }
 
+.page-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin-top: auto;
+}
+
+.folio {
+  font-size: 0.6em;
+  text-align: center;
+}
+
 .paper-next {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1em;
-  margin-top: auto;
   padding: 0.5em 0.8em;
   border: 2px solid var(--ink);
 }
@@ -348,13 +362,13 @@
 .story h2 {
   margin: 0.1em 0 0;
   font-family: "Playfair Display", serif;
-  font-size: 1.35em;
+  font-size: 1.15em;
   font-weight: 700;
   line-height: 1.05;
 }
 
 .story.lead h2 {
-  font-size: 1.75em;
+  font-size: 1.5em;
   font-weight: 900;
 }
 
@@ -364,7 +378,6 @@
 }
 
 .scandal-box {
-  margin-top: auto;
   padding: 0.6em 0.9em;
   background: var(--ink);
   color: #f1ead9;
@@ -1672,7 +1685,6 @@
     min-height: 100vh;
   }
 
-  .spread,
   .floor,
   .menu-companies,
   .menu-shared,
@@ -1688,6 +1700,25 @@
 
   .phases li:not(.now) span {
     display: none;
+  }
+}
+
+/* Below 800px Fit leaves the font alone, so the spread scales with the width instead.
+   Only a phone is too narrow for it, and gets one page under the other. */
+@media (max-width: 800px) {
+  .spread {
+    font-size: 1.4vw;
+  }
+}
+
+@media (max-width: 520px) {
+  .spread {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 1em;
+  }
+
+  .page {
+    min-height: 0;
   }
 }
 

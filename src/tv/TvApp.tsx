@@ -22,6 +22,9 @@ import { onSoundChange, soundReady, unlockSound } from "./sound";
 import "@fontsource/playfair-display/latin-400-italic.css";
 import "@fontsource/playfair-display/latin-700.css";
 import "@fontsource/playfair-display/latin-900.css";
+import "@fontsource/source-serif-4/latin-400.css";
+import "@fontsource/source-serif-4/latin-400-italic.css";
+import "@fontsource/source-serif-4/latin-600.css";
 import "@fontsource/unifrakturmaguntia/latin-400.css";
 import "./tv.css";
 
