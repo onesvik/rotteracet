@@ -8,12 +8,29 @@ import { playDemo } from "./demo";
 
 const ROUNDS = demoConfig().rounds.length;
 
-// GM and TV side by side, for checking the UI from another device while building.
+/** Which windows the page shows. The GM always runs, hidden or not: it feeds the others. */
+const LAYOUTS = {
+  "gm-tv": "GM + TV",
+  "gm-menu": "GM + menu",
+  gm: "GM only",
+  tv: "TV only",
+  menu: "Menu only",
+} as const;
+type Layout = keyof typeof LAYOUTS;
+
+const LAYOUT_KEY = "rotteracet-dev-layout";
+
+function savedLayout(): Layout {
+  const saved = localStorage.getItem(LAYOUT_KEY);
+  return saved !== null && saved in LAYOUTS ? (saved as Layout) : "gm-tv";
+}
+
+// GM and TV side by side, or one of them alone, for checking the UI while building.
 export function DevApp() {
   const [round, setRound] = useState(0);
   const [screen, setScreen] = useState<Screen>("activity");
   const [party, setParty] = useState(false);
-  const [view, setView] = useState<"tv" | "menu">("tv");
+  const [layout, setLayout] = useState<Layout>(savedLayout);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -32,8 +49,10 @@ export function DevApp() {
     }
   };
 
+  const showGm = layout.startsWith("gm");
+  const other = layout === "gm" ? null : layout.endsWith("menu") ? "menu" : "tv";
   return (
-    <main className="dev">
+    <main className={`dev ${showGm && other ? "" : "single"}`}>
       <div className="dev-bar">
         <strong>Demo game</strong>
         <select
@@ -76,19 +95,24 @@ export function DevApp() {
           Load
         </button>
         <select
-          aria-label="Window on the right"
-          value={view}
+          aria-label="Layout"
+          value={layout}
           onChange={(e) => {
-            setView(e.target.value as "tv" | "menu");
+            const next = e.target.value as Layout;
+            localStorage.setItem(LAYOUT_KEY, next);
+            setLayout(next);
           }}
         >
-          <option value="tv">Show the TV</option>
-          <option value="menu">Show the menu</option>
+          {(Object.keys(LAYOUTS) as Layout[]).map((l) => (
+            <option key={l} value={l}>
+              {LAYOUTS[l]}
+            </option>
+          ))}
         </select>
         <span className="muted">Plays the demo with bots up to there and opens it in the GM.</span>
       </div>
-      <iframe title="Game master" src="#/gm" />
-      <iframe key={view} title={view === "tv" ? "TV" : "Menu"} src={`#/${view}`} />
+      <iframe title="Game master" src="#/gm" hidden={!showGm} />
+      {other && <iframe key={other} title={other === "tv" ? "TV" : "Menu"} src={`#/${other}`} />}
     </main>
   );
 }

@@ -61,150 +61,186 @@ export function Market() {
           </tbody>
         </table>
       </Card>
-      {Object.keys(record.payouts).length > 0 && (
-        <Card title="💼 Positions sold">
-          <ul className="plain">
-            {Object.entries(record.payouts).map(([id, payout]) => {
-              const delta = Object.values(record.holderDeltas).reduce(
-                (sum, d) => sum + (d[id] ?? 0),
-                0,
-              );
-              return (
-                <li key={id}>
-                  <CompanyName state={state} id={id} />{" "}
-                  <span className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</span>,{" "}
-                  {money(payout)} back in cash
+      <div className="card-pair">
+        {Object.keys(record.payouts).length > 0 && (
+          <Card title="💼 Positions sold">
+            <ul className="plain">
+              {Object.entries(record.payouts).map(([id, payout]) => {
+                const delta = Object.values(record.holderDeltas).reduce(
+                  (sum, d) => sum + (d[id] ?? 0),
+                  0,
+                );
+                return (
+                  <li key={id}>
+                    <CompanyName state={state} id={id} />{" "}
+                    <span className={delta >= 0 ? "good" : "bad"}>{signedMoney(delta)}</span>,{" "}
+                    {money(payout)} back in cash
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
+        {record.businessOutcomes.length > 0 && (
+          <Card title="🥙 Side businesses">
+            <ul className="plain">
+              {groupOutcomes(record.businessOutcomes, true).map((o) => (
+                <li key={outcomeKey(o)}>
+                  {businesses[o.type].emoji} <CompanyName state={state} id={o.companyId} />
+                  {o.count > 1 && <span className="muted"> ×{o.count}</span>}:{" "}
+                  {o.outcome === "income" && <span className="good">💰 {money(o.amount)}</span>}
+                  {o.outcome === "quiet" && <span className="muted">😐 quiet</span>}
+                  {o.outcome === "bankrupt" && (
+                    <span className="bad">
+                      💥 bankrupt, {money(-o.amount)} of value lost. {o.reason}
+                    </span>
+                  )}
                 </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
-      {record.businessOutcomes.length > 0 && (
-        <Card title="🥙 Side businesses">
-          <ul className="plain">
-            {groupOutcomes(record.businessOutcomes, true).map((o) => (
-              <li key={outcomeKey(o)}>
-                {businesses[o.type].emoji} <CompanyName state={state} id={o.companyId} />
-                {o.count > 1 && <span className="muted"> ×{o.count}</span>}:{" "}
-                {o.outcome === "income" && <span className="good">💰 {money(o.amount)}</span>}
-                {o.outcome === "quiet" && <span className="muted">😐 quiet</span>}
-                {o.outcome === "bankrupt" && (
-                  <span className="bad">
-                    💥 bankrupt, {money(-o.amount)} of value lost. {o.reason}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
     </>
   );
 }
 
+/** Each step of the recap as a row, each company as a column, and what it all added up to. */
 export function Recap() {
   const { state } = useGame();
   const record = currentRecord(state);
   const nameOf = (id: string) => state.players[id]?.name ?? id;
+  const companies = allCompanies(state);
+  const steps = recapSteps(state, state.round);
+  const total = (id: string) =>
+    steps.reduce(
+      (sum, step) => sum + (step.entries.find((e) => e.companyId === id)?.amount ?? 0),
+      0,
+    );
   return (
-    <>
-      <Card title="💸 What the round did to each company's money">
-        <table className="table">
-          <tbody>
-            {recapSteps(state, state.round).map((step, i) => {
-              const { emoji, label } = recapLabel(step.kind, step.note);
-              return (
-                <tr key={i}>
-                  <td>
-                    {emoji} {label}
-                  </td>
-                  <td className="small">
-                    {step.entries.map((e) => (
-                      <span key={e.companyId} className={e.amount >= 0 ? "good" : "bad"}>
-                        {companyName(state, e.companyId)}
-                        {e.playerIds.length > 0 && ` (${e.playerIds.map(nameOf).join(", ")})`}{" "}
-                        {signedMoney(e.amount)}{" "}
-                      </span>
-                    ))}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </Card>
-      <Card title="💰 Revenue">
-        <ul className="plain">
-          {Object.entries(record.revenue).map(([id, revenue]) => (
-            <li key={id}>
-              <CompanyName state={state} id={id} />: {money(revenue)}
-              {record.companyPlaces[id] !== undefined && (
-                <span className="muted"> (place {record.companyPlaces[id]} in the activity)</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </>
+    <Card title="💸 What the round did to each company's money">
+      <table className="table recap-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            {companies.map((c) => (
+              <th key={c.id} className="num">
+                <CompanyName state={state} id={c.id} />
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {steps.map((step, i) => {
+            const { emoji, label } = recapLabel(step.kind, step.note);
+            return (
+              <tr key={i}>
+                <td>
+                  {emoji} {label}
+                </td>
+                {companies.map((c) => {
+                  const entry = step.entries.find((e) => e.companyId === c.id);
+                  const place = record.companyPlaces[c.id];
+                  return (
+                    <td key={c.id} className="num">
+                      {entry ? (
+                        <span className={entry.amount >= 0 ? "good" : "bad"}>
+                          {signedMoney(entry.amount)}
+                        </span>
+                      ) : (
+                        <span className="muted">–</span>
+                      )}
+                      {entry && entry.playerIds.length > 0 && (
+                        <small className="muted">{entry.playerIds.map(nameOf).join(", ")}</small>
+                      )}
+                      {entry && step.kind === "revenue" && place !== undefined && (
+                        <small className="muted">place {place} in the activity</small>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Total</th>
+            {companies.map((c) => (
+              <td key={c.id} className="num">
+                <strong className={total(c.id) >= 0 ? "good" : "bad"}>
+                  {signedMoney(total(c.id))}
+                </strong>
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+    </Card>
   );
 }
 
+/** One row per company, best growth first: its growth, its CEO against the market, its tier. */
 export function Standings() {
   const { state } = useGame();
   const record = currentRecord(state);
-  const tierChanges = state.moments.filter(
-    (m) => m.kind === "tierChange" && m.round === state.round,
-  );
+  const growth = (id: string) => record.growth[id] ?? 0;
+  const companies = allCompanies(state).sort((a, b) => growth(b.id) - growth(a.id));
   return (
-    <>
-      <Card title="📈 Value growth this round">
-        <ul className="plain">
-          {Object.entries(record.growth)
-            .sort(([, a], [, b]) => b - a)
-            .map(([id, growth]) => (
-              <li key={id}>
-                <CompanyName state={state} id={id} />{" "}
-                <span className={growth >= 0 ? "good" : "bad"}>{signedPercent(growth)}</span>
-              </li>
-            ))}
-        </ul>
-      </Card>
-      <Card
-        title={`👑 CEOs: crisis at ${signedPercent(-state.balance.ceo.crisisDrop)} vs the market`}
-      >
-        <ul className="plain">
-          {allCompanies(state).map((c) => (
-            <li key={c.id}>
-              <CompanyName state={state} id={c.id} />:{" "}
-              {c.ceoId ? <PlayerName state={state} id={c.ceoId} /> : "no CEO"}{" "}
-              <span className={ceoVsMarket(state, c) >= 0 ? "good" : "bad"}>
-                {signedPercent(ceoVsMarket(state, c))}
-              </span>{" "}
-              vs the market since taking over
-              {ceoCrisis(c) && <span className="bad"> · 🚨 crisis</span>}
-              {c.forbes !== null && (
-                <span className="bad"> · 📰 Forbes pay {money(forbesPay(state, c))} next</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {tierChanges.length > 0 && (
-        <Card title="🚀 Tier changes">
-          <ul className="plain">
-            {tierChanges.map((m, i) =>
-              m.kind === "tierChange" ? (
-                <li key={i}>
-                  <CompanyName state={state} id={m.companyId} /> {tiers[m.from].emoji}{" "}
-                  {tiers[m.from].label} → {tiers[m.to].emoji} {tiers[m.to].label}
-                </li>
-              ) : null,
-            )}
-          </ul>
-        </Card>
-      )}
-    </>
+    <Card title="📈 This round">
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th className="num">Value growth</th>
+            <th>
+              CEO vs the market{" "}
+              <small className="muted">
+                (crisis at {signedPercent(-state.balance.ceo.crisisDrop)})
+              </small>
+            </th>
+            <th>Tier</th>
+          </tr>
+        </thead>
+        <tbody>
+          {companies.map((c) => {
+            const vsMarket = ceoVsMarket(state, c);
+            const change = state.moments.find(
+              (m) => m.kind === "tierChange" && m.round === state.round && m.companyId === c.id,
+            );
+            return (
+              <tr key={c.id}>
+                <td>
+                  <CompanyName state={state} id={c.id} />
+                </td>
+                <td className={`num ${growth(c.id) >= 0 ? "good" : "bad"}`}>
+                  {signedPercent(growth(c.id))}
+                </td>
+                <td>
+                  {c.ceoId ? <PlayerName state={state} id={c.ceoId} /> : "no CEO"}{" "}
+                  <span className={vsMarket >= 0 ? "good" : "bad"}>{signedPercent(vsMarket)}</span>
+                  {ceoCrisis(c) && <span className="bad"> · 🚨 crisis</span>}
+                  {c.forbes !== null && (
+                    <span className="bad"> · 📰 Forbes pay {money(forbesPay(state, c))} next</span>
+                  )}
+                </td>
+                <td>
+                  {change?.kind === "tierChange" ? (
+                    <strong>
+                      {tiers[change.from].emoji} → {tiers[change.to].emoji} {tiers[change.to].label}
+                    </strong>
+                  ) : (
+                    <span className="muted">
+                      {tiers[c.tier].emoji} {tiers[c.tier].label}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Card>
   );
 }
 
