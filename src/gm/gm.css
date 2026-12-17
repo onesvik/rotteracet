@@ -58,6 +58,13 @@
   opacity: 0.35;
 }
 
+/* On a laptop only the current screen keeps its name, so the top bar stays one line. */
+@media (max-width: 1600px) {
+  .stepper button:not(.on) span {
+    display: none;
+  }
+}
+
 @media (max-width: 1200px) {
   .stepper span {
     display: none;
@@ -645,4 +652,20 @@ details > summary {
   width: 5.5em;
   font-family: ui-monospace, monospace;
   text-transform: uppercase;
+}
+
+.recap-table td small {
+  display: block;
+}
+
+.recap-table tfoot th,
+.recap-table tfoot td {
+  border-top: 2px solid var(--line);
+}
+
+/* Two short cards side by side, stretched to the full width. */
+.card-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
 }

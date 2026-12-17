@@ -73,10 +73,22 @@ a {
   border-radius: 8px;
 }
 
+.dev.single {
+  grid-template-columns: 1fr;
+}
+
+.dev iframe[hidden] {
+  display: none;
+}
+
 @media (max-width: 800px) {
   .dev {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr 1fr;
+  }
+
+  .dev.single {
+    grid-template-rows: auto 1fr;
   }
 }
 
