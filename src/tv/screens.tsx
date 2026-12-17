@@ -85,7 +85,10 @@ export function RoundStartTv({ state }: { state: State }) {
         <h1 className="page-title">{edition.headline}</h1>
         <p className="deck">{roundTypes[type].about}</p>
         <p className="column">{edition.column}</p>
-        <UpNext state={state} />
+        <footer className="page-foot">
+          <UpNext state={state} />
+          <p className="folio">2</p>
+        </footer>
       </section>
       <section className="page">
         <header className="page-head">
@@ -93,7 +96,10 @@ export function RoundStartTv({ state }: { state: State }) {
           <small>{state.round === 0 ? "Opening prices" : "Last quarter's moves"}</small>
         </header>
         <Stories state={state} />
-        <Scandals state={state} />
+        <footer className="page-foot">
+          <Scandals state={state} />
+          <p className="folio">3</p>
+        </footer>
       </section>
     </div>
   );
