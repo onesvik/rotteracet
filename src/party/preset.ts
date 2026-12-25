@@ -101,8 +101,8 @@ export function parseParty(
   let companies: PartyCompany[] | undefined;
   if (raw.companies !== undefined) {
     if (!Array.isArray(raw.companies)) problems.push("companies must be a list");
-    else if (raw.companies.length < 2 || raw.companies.length > 4) {
-      problems.push("Make 2 to 4 companies");
+    else if (raw.companies.length < 2) {
+      problems.push("Make at least 2 companies");
     } else {
       companies = [];
       const placed = new Set<string>();

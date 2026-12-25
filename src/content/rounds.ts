@@ -87,6 +87,12 @@ export const companyNames = [
   "Badger & Co",
   "Seagull Group",
   "Hamster Holdings",
+  "Otter Ventures",
+  "Ferret Fund",
+  "Raccoon Labs",
+  "Weasel Works",
+  "Crow Collective",
+  "Beaver Builders",
 ];
 
 export const avatars =
