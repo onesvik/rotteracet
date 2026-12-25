@@ -29,7 +29,7 @@ export interface SavedGame {
   finishedAt: number | null;
   /** The whole save: config, balance, seed and the action log. */
   game: Game;
-  /** Set when the game ended. Saves from before the company pivot hold an older shape. */
+  /** Set when the game ended. Older saves hold an older shape. */
   result: FinalResult | null;
 }
 

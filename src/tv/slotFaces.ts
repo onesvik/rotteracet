@@ -1,27 +1,30 @@
-import { rng } from "../engine";
+import { rng, type SlotCombo } from "../engine";
 
 export const SLOT_SYMBOLS = ["🍒", "🍋", "🔔", "💎", "🍀", "🐀"] as const;
 export type SlotSymbol = (typeof SLOT_SYMBOLS)[number];
 
-/** Three of a kind per payout; anything else loses the stake. */
-const WINS: Record<number, SlotSymbol> = { 1: "🍒", 2: "💎", 5: "🐀" };
+/** Three of a kind for each winning combination. */
+const WINS: Partial<Record<SlotCombo, SlotSymbol>> = {
+  cherries: "🍒",
+  bells: "🔔",
+  jackpot: "🐀",
+};
 
 /** Cards per reel, and where the result sits. */
 export const REEL_LENGTH = 26;
 export const RESULT_INDEX = 23;
 
 /**
- * The faces a slot machine stops on for the engine's result. A loss is never three of a
- * kind, and half the time it is a near miss: the first two match.
+ * The faces a slot machine stops on for the engine's combination: three of a kind for a
+ * win, the first two alike for a pair, three different for nothing.
  */
-export function slotFaces(seed: string, round: number, playerId: string, multiplier: number) {
+export function slotFaces(seed: string, round: number, playerId: string, combo: SlotCombo) {
   const r = rng(seed, "slotFaces", round, playerId);
-  const win = WINS[multiplier];
+  const win = WINS[combo];
   if (win) return [win, win, win] as const;
   const first = r.pick(SLOT_SYMBOLS);
-  const second = r.chance(0.5) ? first : r.pick(SLOT_SYMBOLS);
-  // The third reel never completes a pair.
-  const third = r.pick(SLOT_SYMBOLS.filter((s) => s !== first || first !== second));
+  const second = combo === "pair" ? first : r.pick(SLOT_SYMBOLS.filter((s) => s !== first));
+  const third = r.pick(SLOT_SYMBOLS.filter((s) => s !== first && s !== second));
   return [first, second, third] as const;
 }
 

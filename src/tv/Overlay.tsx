@@ -1,14 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { businesses } from "../content/businesses";
-import { offices, tiers } from "../content/rounds";
-import { slots, triggerText } from "../content/wheel";
-import { OFFICES, TIERS as TIER_ORDER, type State } from "../engine";
+import { slots, statusInfo, triggerText } from "../content/wheel";
+import { groupOf, type SpinGroup, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
-import { money, signedMoney } from "../ui/format";
 import { Doomscroll } from "./Doomscroll";
 import { MOMENT_MS, ROW_DELAY_MS, SPIN_MS, STORY_MS, type Show } from "./queue";
 import { buildStrip, reelEase, STOP_INDEX } from "./reel";
 import { explosion, reveal, sting, tick } from "./sound";
+
+/** The tag beside a spinner: why they spin, which sets the odds. */
+const GROUP_TAGS: Record<SpinGroup, string> = {
+  winners: "Winners: bad odds",
+  losers: "Losers: good odds",
+  fired: "Fired: best odds",
+  gm: "Game master",
+};
 
 /** Card width in px, gap included. Matches .reel-card in tv.css. */
 const CARD = 150;
@@ -164,8 +169,8 @@ function Reel({
                 {p && <Avatar avatar={p.avatar} size="1.6em" />}
                 <strong>{p?.name}</strong>
                 <span className="muted">{triggerText(row.moment.trigger, nameOf, companyOf)}</span>
-                <span className={`wheel-tag ${row.moment.wheel}`}>
-                  {row.moment.wheel === "success" ? "Success wheel" : "Failure wheel"}
+                <span className={`wheel-tag ${groupOf(row.moment.trigger)}`}>
+                  {GROUP_TAGS[groupOf(row.moment.trigger)]}
                 </span>
               </div>
               <div className="reel-strip">
@@ -197,7 +202,12 @@ function Reel({
               {triggerText(m.trigger, nameOf, companyOf)}. <strong>{nameOf(m.playerId)}</strong>{" "}
               <strong className={`tier-text-${slots[m.slot].tier}`}>{slots[m.slot].phrase}</strong>{" "}
               and {m.habit}. {slots[m.slot].emoji}
-              {m.amount !== 0 && <strong className="good"> {signedMoney(m.amount)}</strong>}
+              {m.cured && (
+                <strong className="good">
+                  {" "}
+                  {statusInfo[m.cured].emoji} {statusInfo[m.cured].label} cured.
+                </strong>
+              )}
               {m.immune && slots[m.slot].kind === "neutral" && (
                 <span className="muted"> Therapy kept it away.</span>
               )}
@@ -222,27 +232,11 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
   const name = (id: string) => state.players[id]?.name ?? id;
   const company = (id: string) => state.companies[id]?.name ?? id;
   switch (m.kind) {
-    case "parent":
-      return {
-        emoji: "👶",
-        title: `${name(m.playerId)} is now a parent`,
-        text: "Kindergarten costs every round, and a CEO who is a parent leaves early: revenue −10%.",
-        tone: "bad",
-        playerId: m.playerId,
-      };
-    case "bankrupt":
-      return {
-        emoji: "💥",
-        title: `${company(m.companyId)}'s ${businesses[m.business].noun} went bankrupt`,
-        text: `${m.reason} ${money(m.price)} gone.`,
-        tone: "boom",
-        ...(m.playerId ? { playerId: m.playerId } : {}),
-      };
     case "fired":
       return {
         emoji: "🔥",
-        title: `${name(m.by)} fired ${name(m.playerId)}`,
-        text: `${name(m.playerId)} leaves ${company(m.companyId)}. ${company(m.companyId)} pays the severance.`,
+        title: `${company(m.companyId)} fired ${name(m.playerId)}`,
+        text: `${name(m.playerId)} goes to ${company(m.to)}, and spins the wheel.`,
         tone: "bad",
         playerId: m.playerId,
       };
@@ -250,48 +244,8 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
       return {
         emoji: "🤝",
         title: `${name(m.playerId)} joins ${company(m.companyId)}`,
-        text:
-          m.reason === "draft"
-            ? `${company(m.companyId)} picked ${name(m.playerId)} in the draft.`
-            : m.reason === "fired"
-              ? `${company(m.companyId)} is the smallest company, so ${name(m.playerId)} lands there.`
-              : undefined,
         tone: "good",
         playerId: m.playerId,
-      };
-    case "coup":
-      return {
-        emoji: m.passed ? "🗡️" : "🛡️",
-        title: m.passed
-          ? `${name(m.challengerId)} takes over ${company(m.companyId)}`
-          : `${name(m.ceoId)} survives the coup`,
-        text: m.passed
-          ? `${name(m.ceoId)} is out as CEO: ${m.yes} yes, ${m.no} no.`
-          : `${name(m.challengerId)} tried and failed: ${m.yes} yes, ${m.no} no.`,
-        tone: m.passed ? "boom" : "good",
-        playerId: m.passed ? m.challengerId : m.ceoId,
-      };
-    case "newCeo":
-      return {
-        emoji: "👑",
-        title: `${name(m.playerId)} is the new CEO`,
-        text: company(m.companyId),
-        tone: "good",
-        playerId: m.playerId,
-      };
-    case "tierChange":
-      return {
-        emoji: tiers[m.to].emoji,
-        title: `${company(m.companyId)} is now a ${tiers[m.to].label.toLowerCase()}`,
-        text: `Was a ${tiers[m.from].label.toLowerCase()}.`,
-        tone: TIER_ORDER.indexOf(m.to) > TIER_ORDER.indexOf(m.from) ? "good" : "bad",
-      };
-    case "officeMove":
-      return {
-        emoji: offices[m.to].emoji,
-        title: `${company(m.companyId)} moves to a ${offices[m.to].label.toLowerCase()}`,
-        text: `Out of the ${offices[m.from].label.toLowerCase()}.`,
-        tone: OFFICES.indexOf(m.to) > OFFICES.indexOf(m.from) ? "good" : "bad",
       };
     default:
       return null;

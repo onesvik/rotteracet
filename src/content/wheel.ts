@@ -1,10 +1,8 @@
-import { businesses } from "./businesses";
-import { tiers } from "./rounds";
-import type { SlotId, SlotKind, StatusId, Trigger } from "../engine/types";
+import type { SlotCombo, SlotId, SlotKind, StatusId, Trigger } from "../engine/types";
 
 /**
  * How good a result is, best first. Sets the card's colour on the wheel reel, like loot
- * rarity: gold is the jackpot, grey the worst.
+ * rarity: red is the best on this wheel, grey the worst.
  */
 export const SLOT_TIERS = ["gold", "red", "pink", "purple", "blue", "lightBlue", "grey"] as const;
 export type SlotTier = (typeof SLOT_TIERS)[number];
@@ -21,6 +19,27 @@ export interface SlotInfo {
 }
 
 export const slots: Record<SlotId, SlotInfo> = {
+  nothing: {
+    emoji: "😐",
+    label: "Nothing",
+    kind: "neutral",
+    tier: "blue",
+    phrase: "touched grass",
+    habits: [
+      "feels fine",
+      "went for a walk",
+      "drank a glass of water",
+      "still brings a packed lunch",
+    ],
+  },
+  therapy: {
+    emoji: "🧘",
+    label: "Therapy",
+    kind: "good",
+    tier: "red",
+    phrase: "went to therapy",
+    habits: ["talks about boundaries a lot", "journals every morning", "bought a meditation app"],
+  },
   alcoholic: {
     emoji: "🍾",
     label: "Alcoholic",
@@ -34,19 +53,6 @@ export const slots: Record<SlotId, SlotInfo> = {
       "has a wine subscription for every day of the week",
     ],
   },
-  gambler: {
-    emoji: "🎰",
-    label: "Gambling addict",
-    kind: "bad",
-    tier: "grey",
-    phrase: "is now a gambling addict",
-    habits: [
-      "bets on every football match in Asia",
-      "lives at the casino",
-      "spends rent money on scratch cards",
-      "bets on which pigeon leaves first",
-    ],
-  },
   sugarBaby: {
     emoji: "💅",
     label: "Sugar baby",
@@ -54,33 +60,9 @@ export const slots: Record<SlotId, SlotInfo> = {
     tier: "grey",
     phrase: "now has a sugar baby",
     habits: [
-      "flies business class to Dubai on the company card",
-      "buys a new Canada Goose jacket on the company card every month",
+      "flies business class to Dubai on the team card",
+      "buys a new Canada Goose jacket on the team card every month",
       "expenses brunch every day",
-    ],
-  },
-  cryptoBro: {
-    emoji: "🪙",
-    label: "Crypto bro",
-    kind: "bad",
-    tier: "lightBlue",
-    phrase: "is now a crypto bro",
-    habits: [
-      "explains blockchain to the bus driver",
-      "wears a hardware wallet on a necklace",
-      "calls everyone fren",
-    ],
-  },
-  burnout: {
-    emoji: "🔥",
-    label: "Burnout",
-    kind: "bad",
-    tier: "lightBlue",
-    phrase: "has burnout",
-    habits: [
-      "stares at the wall six hours a day",
-      "answers every email with ok",
-      "cried in the printer room",
     ],
   },
   doomscroller: {
@@ -95,123 +77,51 @@ export const slots: Record<SlotId, SlotInfo> = {
       "falls asleep with the phone on the face",
     ],
   },
-  touchedGrass: {
-    emoji: "😐",
-    label: "Touched grass",
-    kind: "neutral",
-    tier: "blue",
-    phrase: "touched grass",
-    habits: ["feels fine", "went for a walk", "drank a glass of water"],
-  },
-  humble: {
-    emoji: "😇",
-    label: "Stays humble",
-    kind: "neutral",
-    tier: "blue",
-    phrase: "stays humble",
+  gambler: {
+    emoji: "🎰",
+    label: "Gambler",
+    kind: "bad",
+    tier: "grey",
+    phrase: "is now a gambling addict",
     habits: [
-      "still drives a 2009 Toyota Corolla",
-      "still brings a packed lunch",
-      "still has a Nokia",
-    ],
-  },
-  therapy: {
-    emoji: "🧘",
-    label: "Therapy",
-    kind: "good",
-    tier: "red",
-    phrase: "went to therapy",
-    habits: ["talks about boundaries a lot", "journals every morning", "bought a meditation app"],
-  },
-  gym: {
-    emoji: "💪",
-    label: "Gym arc",
-    kind: "good",
-    tier: "purple",
-    phrase: "started a gym arc",
-    habits: [
-      "posts every set on Instagram",
-      "drinks protein shakes in meetings",
-      "wakes up at 4:30",
-    ],
-  },
-  viral: {
-    emoji: "📈",
-    label: "Viral LinkedIn post",
-    kind: "good",
-    tier: "pink",
-    phrase: "went viral on LinkedIn",
-    habits: [
-      "got 2,000 likes for a post about B2B sales",
-      "now has 40,000 followers",
-      "is called a thought leader",
-    ],
-  },
-  lottery: {
-    emoji: "🎟️",
-    label: "Lottery",
-    kind: "good",
-    tier: "gold",
-    phrase: "won the lottery",
-    habits: ["bought a jet ski", "paid for everyone's kebab", "framed the ticket"],
-  },
-  forbes: {
-    emoji: "📰",
-    label: "Cover of Forbes",
-    kind: "good",
-    tier: "gold",
-    phrase: "made the cover of Forbes",
-    habits: [
-      "now wants a private chef in the office",
-      "asked the board for a company jet",
-      "has started calling the staff family",
+      "bets on every football match in Asia",
+      "lives at the casino",
+      "spends rent money on scratch cards",
+      "bets on which pigeon leaves first",
     ],
   },
 };
 
-export const statusInfo: Record<StatusId, { emoji: string; label: string }> = {
-  alcoholic: slots.alcoholic,
-  gambler: slots.gambler,
-  sugarBaby: slots.sugarBaby,
-  cryptoBro: slots.cryptoBro,
-  burnout: slots.burnout,
-  doomscroller: slots.doomscroller,
-  gym: slots.gym,
-  parent: { emoji: "👶", label: "Parent" },
+export const statusInfo: Record<StatusId, { emoji: string; label: string; effect: string }> = {
+  alcoholic: { ...slots.alcoholic, effect: "−$30 every round" },
+  sugarBaby: { ...slots.sugarBaby, effect: "−$50 every round" },
+  doomscroller: { ...slots.doomscroller, effect: "One place lower in every activity" },
+  gambler: { ...slots.gambler, effect: "A slot machine spin every round" },
+};
+
+/** The slot machine's combinations as the TV lists them next to the machine. */
+export const slotCombos: Record<SlotCombo, { reels: string; label: string }> = {
+  none: { reels: "🍋 🔔 🐀", label: "Nothing matches" },
+  pair: { reels: "🍒 🍒 🔔", label: "Two match" },
+  cherries: { reels: "🍒 🍒 🍒", label: "Cherries" },
+  bells: { reels: "🔔 🔔 🔔", label: "Bells" },
+  jackpot: { reels: "🐀 🐀 🐀", label: "JACKPOT" },
 };
 
 /** The few words about the event that opens a status story. */
 export function triggerText(
   trigger: Trigger,
-  nameOf: (playerId: string) => string,
+  _nameOf: (playerId: string) => string,
   companyName: (companyId: string) => string,
 ): string {
   switch (trigger.kind) {
+    case "firstPlace":
+      return "Came first";
     case "lastPlace":
       return "Came last";
     case "fired":
-      return `Fired by ${nameOf(trigger.by)}`;
-    case "ousted":
-      return `Ousted by ${nameOf(trigger.by)}`;
-    case "failedCoup":
-      return `Failed coup against ${nameOf(trigger.ceo)}`;
-    case "stockCrash":
-      return trigger.own
-        ? `${companyName(trigger.stock)}'s own stock crashed`
-        : `${companyName(trigger.stock)} stock crashed`;
-    case "bankrupt":
-      return `The ${businesses[trigger.business].noun} went bankrupt`;
-    case "broke":
-      return `${companyName(trigger.companyId)} went broke`;
-    case "firstPlace":
-      return "Came first";
-    case "tookOver":
-      return `Took over ${companyName(trigger.companyId)}`;
-    case "stockBoom":
-      return `${companyName(trigger.stock)} stock went up ${Math.round(trigger.rise * 100)}%`;
-    case "tierUp":
-      return `${companyName(trigger.companyId)} became a ${tiers[trigger.tier].label.toLowerCase()}`;
+      return `Fired by ${companyName(trigger.by)}`;
     case "gm":
-      return trigger.text ?? (trigger.wheel === "success" ? "Good day" : "Bad day");
+      return trigger.text ?? "Bad day";
   }
 }

@@ -22,23 +22,13 @@ function isOverlay(m: Moment): boolean {
   if (m.gmOnly) return false;
   switch (m.kind) {
     case "spin":
-    case "parent":
-    case "bankrupt":
     case "fired":
     case "joined":
-    case "coup":
     case "doomscroll":
-    case "tierChange":
-    case "officeMove":
       return true;
-    case "newCeo":
-      // A coup's own moment already names the new CEO.
-      return m.by === "pick";
     case "roundStart":
-    case "scandal":
-    case "secretBaby":
-    case "trophy":
     case "slots":
+    case "bet":
     case "gameOver":
       return false;
   }
@@ -85,7 +75,7 @@ export function updateQueue(queue: Queue | null, moments: readonly Moment[]): Qu
 
 /**
  * How long the TV needs for the moments from `from`: until the last reel has stopped (0
- * without one), and until everything has played. The menu window waits for the reels.
+ * without one), and until everything has played.
  */
 export function playTimes(
   moments: readonly Moment[],

@@ -70,9 +70,7 @@ describe("game setup", () => {
     draft = { ...draft, rounds: [{ type: "standard", activity: " Beer pong " }] };
     expect(draftProblems(draft)).toEqual([]);
     const config = toConfig(draft, profiles);
-    expect(config.rounds).toEqual([
-      { type: "standard", mode: "individual", activity: "Beer pong" },
-    ]);
+    expect(config.rounds).toEqual([{ type: "standard", activity: "Beer pong" }]);
     expect(() => newGame(config, "seed")).not.toThrow();
   });
 
@@ -96,26 +94,23 @@ describe("game setup", () => {
       {
         name: "Julebord",
         players: [...ids.keys()].map((name) =>
-          name === "Cy" ? { name, statuses: ["gym" as const] } : { name },
+          name === "Cy" ? { name, statuses: ["gambler" as const] } : { name },
         ),
-        companies: [
-          { members: ["Ann", "Bo"], ceo: "Bo" },
-          { members: ["Cy", "Di"], name: "Mus Inc" },
-        ],
-        rounds: [{ type: "standard", mode: "team", activity: "Stafett" }],
+        companies: [{ members: ["Ann", "Bo"] }, { members: ["Cy", "Di"], name: "Mus Inc" }],
+        rounds: [{ type: "standard", activity: "Stafett" }],
         startingCash: 50_000,
       },
       ids,
     );
     expect(draft.playerIds).toEqual(["ann", "bo", "cy", "di"]);
-    expect(draft.companies.map((c) => [c.name, c.members, c.ceoId])).toEqual([
-      ["", ["ann", "bo"], "bo"],
-      ["Mus Inc", ["cy", "di"], undefined],
+    expect(draft.companies.map((c) => [c.name, c.members])).toEqual([
+      ["", ["ann", "bo"]],
+      ["Mus Inc", ["cy", "di"]],
     ]);
     expect(draft.rounds).toHaveLength(1);
     expect(draftProblems(draft)).toEqual(["Every company needs a name"]);
     const named = { ...draft, companies: draft.companies.map((c) => ({ ...c, name: "X" })) };
     const players = toConfig(named, ["ann", "bo", "cy", "di"].map(profile)).players;
-    expect(players.map((p) => p.statuses)).toEqual([undefined, undefined, ["gym"], undefined]);
+    expect(players.map((p) => p.statuses)).toEqual([undefined, undefined, ["gambler"], undefined]);
   });
 });

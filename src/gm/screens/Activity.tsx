@@ -1,15 +1,8 @@
 import { useState } from "react";
-import { activityModes } from "../../content/rounds";
-import {
-  activePlayers,
-  allCompanies,
-  currentRecord,
-  members,
-  type ActivityMode,
-} from "../../engine";
+import { allCompanies, currentRecord, hasOldStatus, members, prizeFor } from "../../engine";
 import { money } from "../../ui/format";
 import { useGame } from "../context";
-import { Card, CompanyName, NumberInput, PlayerChips, PlayerName } from "../widgets";
+import { Card, CompanyName, PlayerChips } from "../widgets";
 
 export function Activity({ live }: { live: boolean }) {
   const { state } = useGame();
@@ -18,14 +11,12 @@ export function Activity({ live }: { live: boolean }) {
     <>
       {live ? <ActivityName key={state.round} /> : null}
       {live && record.activity === null ? <Placings /> : <Result />}
-      <Trophies />
-      {live && <AwardTrophy />}
     </>
   );
 }
 
-/** The activity's name and type, set before it is played: announced on round start. */
-export function ActivityName({ withMode = false }: { withMode?: boolean }) {
+/** The activity's name, set before it is played. */
+export function ActivityName({ upNext = false }: { upNext?: boolean }) {
   const { state, dispatch } = useGame();
   const record = currentRecord(state);
   const saved = record.activityName ?? "";
@@ -34,27 +25,7 @@ export function ActivityName({ withMode = false }: { withMode?: boolean }) {
     if (name.trim() !== saved) dispatch({ type: "setActivityName", name });
   };
   return (
-    <Card
-      title={withMode ? "Activity up next" : "Activity"}
-      actions={
-        withMode ? (
-          <div className="segmented">
-            {(["individual", "team"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={record.activityMode === m ? "on" : ""}
-                onClick={() => {
-                  if (m !== record.activityMode) dispatch({ type: "setActivityMode", mode: m });
-                }}
-              >
-                {activityModes[m].emoji} {activityModes[m].label}
-              </button>
-            ))}
-          </div>
-        ) : undefined
-      }
-    >
+    <Card title={upNext ? "Activity up next" : "Activity"}>
       <input
         placeholder="e.g. Beer pong"
         value={name}
@@ -72,21 +43,12 @@ export function ActivityName({ withMode = false }: { withMode?: boolean }) {
 
 function Placings() {
   const { state, dispatch } = useGame();
-  const mode = currentRecord(state).activityMode;
   const [places, setPlaces] = useState<Record<string, number>>({});
   const [sittingOut, setSittingOut] = useState<string[]>([]);
-  const team = mode === "team";
-  const entrants = team
-    ? allCompanies(state)
-        .filter((c) => members(state, c.id).length > 0)
-        .map((c) => ({ id: c.id, label: <CompanyName state={state} id={c.id} /> }))
-    : activePlayers(state).map((p) => ({
-        id: p.id,
-        label: <PlayerName state={state} id={p.id} />,
-      }));
+  const entrants = allCompanies(state).filter((c) => members(state, c.id).length > 0);
   const n = entrants.length;
   const placed = Object.keys(places).length;
-  const smallest = Math.min(...allCompanies(state).map((c) => members(state, c.id).length));
+  const smallest = Math.min(...entrants.map((c) => members(state, c.id).length));
 
   const tap = (id: string) => {
     setPlaces((current) => {
@@ -94,44 +56,22 @@ function Placings() {
       return { ...current, [id]: Math.max(0, ...Object.values(current)) + 1 };
     });
   };
-  const switchTo = (next: ActivityMode) => {
-    if (next === mode) return;
-    if (dispatch({ type: "setActivityMode", mode: next })) {
-      setPlaces({});
-      setSittingOut([]);
-    }
-  };
+  const doomscrollers = (id: string) =>
+    members(state, id).filter((p) => hasOldStatus(state, p.id, "doomscroller")).length;
 
   return (
-    <Card
-      title="Placings"
-      actions={
-        <div className="segmented">
-          {(["individual", "team"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              className={mode === m ? "on" : ""}
-              onClick={() => {
-                switchTo(m);
-              }}
-            >
-              {activityModes[m].emoji} {activityModes[m].label}
-            </button>
-          ))}
-        </div>
-      }
-    >
+    <Card title="Placings">
       <p className="muted">
-        Tap in finishing order, or set a place by hand. Ties share a place.
-        {team
-          ? ` Every company fields ${smallest} players; tap who sits out (no place, no spin).`
-          : " Each company is placed by its players' average place."}
+        Tap the teams in finishing order, or set a place by hand. Ties share a place. If the
+        activity needs even teams, each fields {smallest}; tap who sits out. Prizes:{" "}
+        {Array.from({ length: n }, (_, i) => `${i + 1}. ${money(prizeFor(state, i + 1, n))}`).join(
+          " · ",
+        )}
+        .
       </p>
       <ul className="plain placings">
         {entrants.map((e) => {
-          const p = team ? undefined : state.players[e.id];
-          const gym = p?.statuses.gym;
+          const doom = doomscrollers(e.id);
           return (
             <li key={e.id} className="row">
               <button
@@ -141,7 +81,7 @@ function Placings() {
                   tap(e.id);
                 }}
               >
-                {e.label}
+                <CompanyName state={state} id={e.id} />
               </button>
               <select
                 aria-label="Place"
@@ -160,14 +100,12 @@ function Placings() {
                   </option>
                 ))}
               </select>
-              {gym && <small className="muted">💪 climbs a place</small>}
-              {team && (
-                <SitOut
-                  ids={members(state, e.id).map((m) => m.id)}
-                  sittingOut={sittingOut}
-                  onChange={setSittingOut}
-                />
-              )}
+              {doom > 0 && <small className="muted">📱 drops {doom}</small>}
+              <SitOut
+                ids={members(state, e.id).map((m) => m.id)}
+                sittingOut={sittingOut}
+                onChange={setSittingOut}
+              />
             </li>
           );
         })}
@@ -180,9 +118,8 @@ function Placings() {
           onClick={() =>
             dispatch({
               type: "recordActivity",
-              mode,
               placings: places,
-              ...(team && sittingOut.length > 0 ? { sittingOut } : {}),
+              ...(sittingOut.length > 0 ? { sittingOut } : {}),
             })
           }
         >
@@ -205,7 +142,7 @@ function Placings() {
   );
 }
 
-/** Team activities: tap the players of one company who sit out. */
+/** Tap the players of one team who sit out. */
 function SitOut({
   ids,
   sittingOut,
@@ -233,10 +170,11 @@ function SitOut({
 
 function Result() {
   const { state } = useGame();
-  const activity = currentRecord(state).activity;
+  const record = currentRecord(state);
+  const activity = record.activity;
   if (activity === null) return null;
   if (activity === "skipped") return <Card title="Placings">Skipped this round.</Card>;
-  const rows = Object.entries(activity.placings).sort((a, b) => a[1] - b[1]);
+  const rows = Object.entries(record.companyPlaces).sort((a, b) => a[1] - b[1]);
   return (
     <Card title={`Placings${activity.name ? `: ${activity.name}` : ""}`}>
       {activity.sittingOut.length > 0 && (
@@ -247,76 +185,16 @@ function Result() {
       <ol className="plain">
         {rows.map(([id, place]) => (
           <li key={id}>
-            <strong>{place}.</strong>{" "}
-            {activity.mode === "individual" ? (
-              <PlayerName state={state} id={id} />
-            ) : (
-              <CompanyName state={state} id={id} />
+            <strong>{place}.</strong> <CompanyName state={state} id={id} />
+            {(record.doomPull[id] ?? 0) > 0 && (
+              <small className="muted">
+                {" "}
+                📱 placed {activity.placings[id]}, dropped by doomscrolling
+              </small>
             )}
           </li>
         ))}
       </ol>
-    </Card>
-  );
-}
-
-function Trophies() {
-  const { state } = useGame();
-  const trophies = state.moments.filter((m) => m.kind === "trophy" && m.round === state.round);
-  if (trophies.length === 0) return null;
-  return (
-    <Card title="🏆 Trophies this round">
-      <ul className="plain">
-        {trophies.map((m, i) =>
-          m.kind === "trophy" ? (
-            <li key={i}>
-              <strong>{m.name}</strong>:{" "}
-              {m.winners.map((id) => state.players[id]?.name ?? id).join(", ")}{" "}
-              {m.cash > 0 && <small className="muted">{money(m.cash)} to the company</small>}
-            </li>
-          ) : null,
-        )}
-      </ul>
-    </Card>
-  );
-}
-
-function AwardTrophy() {
-  const { state, dispatch } = useGame();
-  const [name, setName] = useState("");
-  const [winners, setWinners] = useState<string[]>([]);
-  const [cash, setCash] = useState(0);
-  return (
-    <Card title="Award a trophy">
-      <div className="form">
-        <label>
-          Name
-          <input
-            placeholder="Best trash talk"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-            }}
-          />
-        </label>
-        <PlayerChips state={state} selected={winners} onChange={setWinners} />
-        <label>
-          Cash to the company
-          <NumberInput value={cash} onChange={setCash} min={0} step={1_000} />
-        </label>
-        <button
-          type="button"
-          disabled={!name.trim() || winners.length === 0}
-          onClick={() => {
-            if (dispatch({ type: "awardTrophy", name: name.trim(), winners, cash })) {
-              setName("");
-              setWinners([]);
-            }
-          }}
-        >
-          Award
-        </button>
-      </div>
     </Card>
   );
 }

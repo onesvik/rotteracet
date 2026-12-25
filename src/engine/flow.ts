@@ -1,27 +1,16 @@
 import type { Balance } from "./balance";
-import { placeUnplaced } from "./drama";
 import { resolveRecap } from "./economy";
-import { resolveMarket } from "./market";
 import {
   activePlayers,
-  addCash,
   allCompanies,
-  businessValue,
-  companyOf,
-  companyValue,
   currentRecord,
   currentType,
-  getPlayer,
-  longValue,
+  hasOldStatus,
   members,
   RuleError,
-  shortValue,
-  stockIds,
-  tierFor,
 } from "./queries";
-import { rng } from "./rng";
-import type { ActivityMode, GameConfig, PlayerState, RoundRecord, State, StatusId } from "./types";
-import { ROUND_TYPES, SCREENS, STATUSES, TIERS } from "./types";
+import type { GameConfig, PlayerState, RoundRecord, State, StatusId } from "./types";
+import { ROUND_TYPES, SCREENS, STATUSES } from "./types";
 
 export function createState(config: GameConfig, balance: Balance, seed: string): State {
   validateConfig(config);
@@ -30,27 +19,17 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     balance,
     seed,
     round: 0,
-    screen: "roundStart",
-    // Board meetings were dropped with the career points; old saves play them as standard.
+    screen: "decisions",
     roundTypes: config.rounds.map((r) => (ROUND_TYPES.includes(r.type) ? r.type : "standard")),
-    activityModes: config.rounds.map((r) => r.mode ?? "individual"),
     playerOrder: config.players.map((p) => p.id),
     companyOrder: config.companies.map((c) => c.id),
     players: {},
     companies: {},
-    prices: Object.fromEntries(config.companies.map((c) => [c.id, [balance.stocks.startPrice]])),
-    nudges: {},
-    forcedBankruptcies: {},
     forcedSlots: {},
     rounds: [],
     ledger: [],
     moments: [],
     pendingSpins: [],
-    pendingBabies: [],
-    pendingCeos: [],
-    unplaced: [],
-    coup: null,
-    nextId: 1,
   };
   for (const p of config.players) {
     state.players[p.id] = {
@@ -58,12 +37,8 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       name: p.name,
       avatar: p.avatar,
       companyId: config.companies.find((c) => c.members.includes(p.id))?.id ?? null,
-      statuses: startingStatuses(p.statuses ?? [], balance),
+      statuses: startingStatuses(p.statuses ?? []),
       immune: false,
-      trophies: [],
-      babyChance: balance.baby.chance,
-      hadBaby: false,
-      hushRound: null,
       removed: false,
     };
   }
@@ -74,25 +49,13 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       name: c.name,
       ticker: uniqueTicker(c.ticker?.trim().toUpperCase() || tickerFrom(c.name), tickers),
       cash: config.startingCash,
-      holdings: {},
-      shorts: {},
-      businesses: [],
-      office: "garage",
-      tier: "startup",
-      ceoId: c.ceoId ?? c.members[0] ?? null,
-      scandalCeoId: null,
-      ceoBase: balance.stocks.startPrice,
-      ceoMarket: balance.stocks.startPrice,
-      crisis: false,
-      forbes: null,
-      revenueBoost: 0,
     };
   }
-  enterRoundStart(state);
+  enterRound(state);
   return state;
 }
 
-/** A ticker from a company's name: "Rat Capital" → "RATC". */
+/** A ticker from a team's name: "Rat Capital" → "RATC". */
 function tickerFrom(name: string): string {
   const letters = name.toUpperCase().replace(/[^A-Z0-9]/g, "");
   return letters.slice(0, 4) || "CO";
@@ -105,29 +68,16 @@ function uniqueTicker(ticker: string, taken: Set<string>): string {
   return unique;
 }
 
-/**
- * Statuses a player starts the game with. They count as gained before round 1, so their
- * costs and effects already work in round 1; timed ones get their longest run.
- */
-function startingStatuses(ids: readonly StatusId[], balance: Balance): PlayerState["statuses"] {
-  const statuses: PlayerState["statuses"] = {};
-  for (const id of new Set(ids)) {
-    const roundsLeft =
-      id === "burnout"
-        ? balance.wheel.burnoutRounds[1]
-        : id === "gym"
-          ? balance.wheel.gymRounds
-          : null;
-    statuses[id] = { level: 1, since: -1, roundsLeft };
-  }
-  return statuses;
+/** Statuses a player starts with count as gained before round 1, so they work from round 1. */
+function startingStatuses(ids: readonly StatusId[]): PlayerState["statuses"] {
+  return Object.fromEntries([...new Set(ids)].map((id) => [id, { since: -1 }]));
 }
 
 function validateConfig(config: GameConfig): void {
   const ids = new Set(config.players.map((p) => p.id));
   if (ids.size !== config.players.length) throw new RuleError("Player ids must be unique");
   if (config.players.length < 2) throw new RuleError("A game needs at least 2 players");
-  if (config.companies.length < 2) throw new RuleError("A game needs at least 2 companies");
+  if (config.companies.length < 2) throw new RuleError("A game needs at least 2 teams");
   if (config.rounds.length < 1) throw new RuleError("A game needs at least 1 round");
   for (const p of config.players) {
     const unknown = p.statuses?.find((s) => !STATUSES.includes(s));
@@ -135,42 +85,31 @@ function validateConfig(config: GameConfig): void {
   }
   const seen = new Set<string>();
   for (const c of config.companies) {
-    if (c.members.length === 0) throw new RuleError(`Company ${c.name} has no players`);
-    if (c.ceoId !== undefined && !c.members.includes(c.ceoId)) {
-      throw new RuleError(`The CEO of ${c.name} is not a member`);
-    }
+    if (c.members.length === 0) throw new RuleError(`Team ${c.name} has no players`);
     for (const id of c.members) {
-      if (!ids.has(id)) throw new RuleError(`Company ${c.name} has an unknown member ${id}`);
-      if (seen.has(id)) throw new RuleError(`Player ${id} is in more than one company`);
+      if (!ids.has(id)) throw new RuleError(`Team ${c.name} has an unknown member ${id}`);
+      if (seen.has(id)) throw new RuleError(`Player ${id} is in more than one team`);
       seen.add(id);
     }
   }
-  if (seen.size !== ids.size) throw new RuleError("Every player must be in a company");
+  if (seen.size !== ids.size) throw new RuleError("Every player must be in a team");
 }
 
 function emptyRecord(state: State): RoundRecord {
   return {
     type: currentType(state),
     activityName: state.config.rounds[state.round]?.activity ?? null,
-    activityMode: state.activityModes[state.round] ?? "individual",
     activity: null,
     companyPlaces: {},
-    companyScores: {},
-    moves: null,
-    holderDeltas: {},
-    marketMark: null,
-    payouts: {},
-    businessOutcomes: [],
-    startValues: Object.fromEntries(allCompanies(state).map((c) => [c.id, companyValue(state, c)])),
-    revenue: {},
-    growth: {},
+    doomPull: {},
+    bets: {},
     fired: [],
-    coups: [],
-    drafted: [],
+    startCash: Object.fromEntries(allCompanies(state).map((c) => [c.id, c.cash])),
   };
 }
 
-function enterRoundStart(state: State): void {
+/** A new round opens on the screen before the game, with the doomscroll break first. */
+function enterRound(state: State): void {
   state.rounds[state.round] = emptyRecord(state);
   state.moments.push({
     kind: "roundStart",
@@ -178,12 +117,7 @@ function enterRoundStart(state: State): void {
     round: state.round,
     screen: state.screen,
   });
-
-  // Doomscrollers from earlier rounds scroll through a reel together.
-  const scrollers = activePlayers(state).filter((p) => {
-    const doom = p.statuses.doomscroller;
-    return doom !== undefined && doom.since < state.round;
-  });
+  const scrollers = activePlayers(state).filter((p) => hasOldStatus(state, p.id, "doomscroller"));
   if (scrollers.length > 0) {
     state.moments.push({
       kind: "doomscroll",
@@ -192,147 +126,29 @@ function enterRoundStart(state: State): void {
       screen: state.screen,
     });
   }
-
-  // Hush money paid last round is in today's paper.
-  for (const p of activePlayers(state)) {
-    if (p.hushRound !== state.round - 1) continue;
-    const company = companyOf(state, p.id);
-    if (company?.ceoId === p.id) company.scandalCeoId = p.id;
-    state.moments.push({
-      kind: "scandal",
-      playerId: p.id,
-      companyId: company?.id ?? null,
-      round: state.round,
-      screen: state.screen,
-    });
-  }
-
-  // Secret baby: only a CEO, at most once per player, more likely every round it misses.
-  for (const company of allCompanies(state)) {
-    if (company.ceoId === null) continue;
-    const ceo = getPlayer(state, company.ceoId);
-    if (ceo.hadBaby) continue;
-    if (rng(state.seed, "baby", state.round, ceo.id).chance(babyChance(state, ceo.id))) {
-      startBaby(state, ceo.id);
-    } else {
-      ceo.babyChance += state.balance.baby.step;
-    }
-  }
-}
-
-/** A CEO's chance of a secret baby this round. A sugar baby makes it much likelier. */
-export function babyChance(state: State, playerId: string): number {
-  const p = getPlayer(state, playerId);
-  return p.babyChance + (p.statuses.sugarBaby?.level ?? 0) * state.balance.baby.sugarBaby;
-}
-
-export function startBaby(state: State, playerId: string): void {
-  const p = getPlayer(state, playerId);
-  p.hadBaby = true;
-  p.babyChance = state.balance.baby.chance;
-  state.pendingBabies.push(playerId);
-  state.moments.push({
-    kind: "secretBaby",
-    playerId,
-    round: state.round,
-    screen: state.screen,
-    gmOnly: true,
-  });
 }
 
 /** Moves to the next screen and runs what that screen resolves. */
 export function advance(state: State): void {
   if (state.screen === "end") throw new RuleError("The game is over");
-  if (state.screen === "decisions") placeUnplaced(state);
-  const index = SCREENS.indexOf(state.screen);
-  const next = SCREENS[index + 1];
+  const next = SCREENS[SCREENS.indexOf(state.screen) + 1];
   if (next === undefined) {
     if (state.round + 1 >= state.roundTypes.length) {
       settle(state);
       return;
     }
     state.round++;
-    state.screen = "roundStart";
-    enterRoundStart(state);
+    state.screen = "decisions";
+    enterRound(state);
     return;
   }
   state.screen = next;
-  if (next === "market") resolveMarket(state);
   if (next === "recap") resolveRecap(state);
-  if (next === "standings") resolveStandings(state);
 }
 
-/** Places 1 to this get a trophy in an activity. */
-const TROPHY_PLACES = 3;
-
-/** Standings screen: each company's growth, tier changes; timed statuses run down. */
-export function resolveStandings(state: State): void {
-  const record = currentRecord(state);
-
-  for (const c of allCompanies(state)) {
-    const start = record.startValues[c.id] ?? 0;
-    const value = companyValue(state, c);
-    record.growth[c.id] = start > 0 ? (value - start) / start : value > start ? 1 : 0;
-  }
-
-  for (const company of allCompanies(state)) {
-    const tier = tierFor(state, companyValue(state, company));
-    if (tier !== company.tier) {
-      const up = TIERS.indexOf(tier) > TIERS.indexOf(company.tier);
-      state.moments.push({
-        kind: "tierChange",
-        companyId: company.id,
-        from: company.tier,
-        to: tier,
-        round: state.round,
-        screen: state.screen,
-      });
-      company.tier = tier;
-      if (up && company.ceoId !== null) {
-        state.pendingSpins.push({
-          playerId: company.ceoId,
-          trigger: { kind: "tierUp", companyId: company.id, tier },
-        });
-      }
-    }
-  }
-
-  for (const p of activePlayers(state)) {
-    for (const [id, status] of Object.entries(p.statuses)) {
-      if (status.roundsLeft === null) continue;
-      status.roundsLeft--;
-      if (status.roundsLeft <= 0) delete p.statuses[id as keyof typeof p.statuses];
-    }
-  }
-}
-
-/**
- * End of game: every company sells its positions and side businesses. The founder stake
- * stays, counted in the company's value at its final price.
- */
+/** The end: the team with the most cash wins. */
 export function settle(state: State): void {
-  for (const company of allCompanies(state)) {
-    const positions = stockIds(state).reduce(
-      (sum, s) => sum + longValue(state, company, s) + shortValue(company, s),
-      0,
-    );
-    addCash(state, company.id, "settlement", positions, "stocks");
-    addCash(
-      state,
-      company.id,
-      "settlement",
-      company.businesses.reduce((sum, b) => sum + businessValue(state, b), 0),
-      "businesses",
-    );
-    company.holdings = {};
-    company.shorts = {};
-    company.businesses = [];
-  }
   state.pendingSpins = [];
-  state.pendingBabies = [];
-  state.pendingCeos = [];
-  placeUnplaced(state);
-  state.coup = null;
   state.screen = "end";
   state.moments.push({ kind: "gameOver", round: state.round, screen: "end" });
 }
@@ -344,93 +160,38 @@ function placesBy(values: Map<string, number>): Map<string, number> {
 }
 
 /**
- * Activity placings. Team: the GM places companies, and everyone who played shares the
- * company's place. Individual: the GM places players; a gym arc climbs a place; companies
- * are placed by their players' average place. The top three get a trophy.
+ * The GM places the teams. Each doomscroller pulls their team one place down; then the
+ * teams are placed again. Every player of the first and the last team spins.
  */
 export function recordActivity(
   state: State,
-  mode: ActivityMode,
   placings: Record<string, number>,
   sittingOut: string[],
 ): void {
   const record = currentRecord(state);
   const n = Object.keys(placings).length;
-  const activity = record.activityName ? `: ${record.activityName}` : "";
-
-  let companyPlaces: Map<string, number>;
-  /** Players who took part, with the place that counts for them. */
-  const players = new Map<string, number>();
-
-  if (mode === "team") {
-    companyPlaces = new Map(Object.entries(placings));
-    for (const [companyId, place] of companyPlaces) {
-      for (const p of members(state, companyId)) {
-        if (!sittingOut.includes(p.id)) players.set(p.id, place);
-      }
-    }
-  } else {
-    for (const [id, place] of Object.entries(placings)) {
-      const p = getPlayer(state, id);
-      const gym = p.statuses.gym ? 1 : 0;
-      players.set(id, Math.min(n, Math.max(1, place - gym)));
-    }
-    const averages = new Map<string, number>();
-    for (const company of allCompanies(state)) {
-      const places = members(state, company.id).flatMap((p) => players.get(p.id) ?? []);
-      if (places.length > 0) {
-        averages.set(company.id, places.reduce((a, b) => a + b, 0) / places.length);
-      }
-    }
-    companyPlaces = placesBy(averages);
+  const pulled = new Map<string, number>();
+  for (const [companyId, place] of Object.entries(placings)) {
+    const pull = members(state, companyId).filter((p) =>
+      hasOldStatus(state, p.id, "doomscroller"),
+    ).length;
+    if (pull > 0) record.doomPull[companyId] = pull;
+    // A pulled team lands behind the team it moves down to, not level with it.
+    pulled.set(companyId, place + pull + (pull > 0 ? 0.5 / (n + 1) : 0));
   }
+  const places = placesBy(pulled);
+  for (const [companyId, place] of places) record.companyPlaces[companyId] = place;
+  record.activity = { name: record.activityName, placings, sittingOut };
 
-  const entrants = companyPlaces.size;
-  for (const [companyId, place] of companyPlaces) {
-    record.companyPlaces[companyId] = place;
-    record.companyScores[companyId] =
-      entrants > 1 ? Math.max(0, (entrants - place) / (entrants - 1)) : 1;
-  }
-  record.activity = { name: record.activityName, mode, placings, sittingOut };
-
-  for (const [id, place] of players) {
-    if (place > TROPHY_PLACES) continue;
-    getPlayer(state, id).trophies.push({
-      round: state.round,
-      name: `${ordinal(place)} place${activity}`,
-    });
-  }
-  for (let place = 1; place <= TROPHY_PLACES; place++) {
-    const winners = [...players].filter(([, pl]) => pl === place).map(([id]) => id);
-    if (winners.length === 0) continue;
-    state.moments.push({
-      kind: "trophy",
-      name: `${ordinal(place)} place`,
-      winners,
-      cash: 0,
-      round: state.round,
-      screen: state.screen,
-    });
-  }
-
-  // Last place spins the failure wheel, first place the success wheel. A losing team
-  // spins everyone who played; a winning team spins its CEO.
-  const placesUsed = [...(mode === "team" ? companyPlaces : players).values()];
-  const first = Math.min(...placesUsed);
-  const last = Math.max(...placesUsed);
+  const used = [...places.values()];
+  const first = Math.min(...used);
+  const last = Math.max(...used);
   if (last <= first) return;
-  for (const [id, place] of players) {
-    if (place === last) state.pendingSpins.push({ playerId: id, trigger: { kind: "lastPlace" } });
-  }
-  const winners =
-    mode === "team"
-      ? [...companyPlaces].flatMap(([companyId, place]) => {
-          const ceo = state.companies[companyId]?.ceoId;
-          return place === first && ceo ? [ceo] : [];
-        })
-      : [...players].filter(([, place]) => place === first).map(([id]) => id);
-  for (const id of winners) {
-    state.pendingSpins.push({ playerId: id, trigger: { kind: "firstPlace" } });
+  for (const [companyId, place] of places) {
+    if (place !== first && place !== last) continue;
+    const trigger =
+      place === first ? { kind: "firstPlace" as const } : { kind: "lastPlace" as const };
+    for (const p of members(state, companyId)) state.pendingSpins.push({ playerId: p.id, trigger });
   }
 }
 

@@ -1143,21 +1143,48 @@
   animation: bounce-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-.machine.result-x0 .machine-result {
+.machine.result-loss .machine-result {
   color: var(--bad);
 }
 
-.machine.result-x2 .machine-result,
-.machine.result-x1 .machine-result {
+.machine.result-win .machine-result {
   color: var(--good);
 }
 
-.machine.result-x5 {
+.machine.result-jackpot {
   animation: jackpot 0.4s ease-in-out 4;
 }
 
-.machine.result-x5 .machine-result {
+.machine.result-jackpot .machine-result {
   color: var(--tier-gold);
+}
+
+/* The machine with its pay table beside it. */
+.machine-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+}
+
+.paytable {
+  border-collapse: collapse;
+  font-size: 1.3em;
+}
+
+.paytable td {
+  padding: 0.25em 0.6em;
+  border-bottom: 1px solid #ffffff1a;
+}
+
+.paytable td:nth-child(3),
+.paytable td:nth-child(4) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.paytable tr.hit {
+  background: #d9b45a33;
+  outline: 2px solid var(--accent);
 }
 
 .highlights.waiting {
@@ -1494,12 +1521,17 @@
   font-size: 0.75em;
 }
 
-.wheel-tag.failure {
+.wheel-tag.winners {
   background: #5a2020;
 }
 
-.wheel-tag.success {
+.wheel-tag.losers,
+.wheel-tag.fired {
   background: #20502c;
+}
+
+.wheel-tag.gm {
+  background: #3a3a4a;
 }
 
 .reel-strip {

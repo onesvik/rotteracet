@@ -7,8 +7,6 @@ export interface DraftCompany {
   id: string;
   name: string;
   members: string[];
-  /** Picked by the company at the table. Defaults to the first member. */
-  ceoId?: string;
   /** The company's own ticker. Empty: made from the name. */
   ticker?: string;
 }
@@ -136,20 +134,6 @@ export function draftProblems(draft: SetupDraft): string[] {
   return [...new Set(problems)];
 }
 
-/** The company's CEO: the one picked, if still a member, else the first member. */
-export function ceoOf(company: DraftCompany): string | undefined {
-  return company.ceoId !== undefined && company.members.includes(company.ceoId)
-    ? company.ceoId
-    : company.members[0];
-}
-
-export function setCeo(draft: SetupDraft, companyId: string, playerId: string): SetupDraft {
-  return {
-    ...draft,
-    companies: draft.companies.map((c) => (c.id === companyId ? { ...c, ceoId: playerId } : c)),
-  };
-}
-
 export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
   const byId = new Map(profiles.map((p) => [p.id, p]));
   return {
@@ -165,19 +149,16 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
       };
     }),
     companies: draft.companies.map((c) => {
-      const ceoId = ceoOf(c);
       const ticker = tickerOf(c);
       return {
         id: c.id,
         name: c.name.trim(),
         members: c.members,
-        ...(ceoId === undefined ? {} : { ceoId }),
         ...(ticker ? { ticker } : {}),
       };
     }),
     rounds: draft.rounds.map((r) => ({
       type: r.type,
-      mode: r.mode ?? "individual",
       ...(r.activity?.trim() ? { activity: r.activity.trim() } : {}),
     })),
     startingCash: draft.startingCash,
@@ -216,7 +197,6 @@ export function draftFromParty(party: Party, ids: ReadonlyMap<string, string>): 
       id: `c${i + 1}`,
       name: c.name ?? "",
       members: c.members.map(id),
-      ...(c.ceo === undefined ? {} : { ceoId: id(c.ceo) }),
       ...(c.ticker === undefined ? {} : { ticker: cleanTicker(c.ticker) }),
     })),
   };

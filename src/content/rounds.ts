@@ -1,62 +1,35 @@
-import type { ActivityMode, Office, RoundConfig, RoundType, Screen, Tier } from "../engine/types";
+import type { RoundConfig, RoundType, Screen } from "../engine/types";
 
 export const roundTypes: Record<RoundType, { emoji: string; label: string; about: string }> = {
-  standard: { emoji: "📅", label: "Standard", about: "A normal quarter at the office." },
-  recession: {
+  standard: { emoji: "📅", label: "Standard", about: "Bet, play, get paid." },
+  layoffs: {
     emoji: "📉",
-    label: "Recession",
-    about:
-      "Revenue is down. Every company must fire someone, and the fired go to a draft: the company worth least picks first.",
-  },
-  bullMarket: {
-    emoji: "🐂",
-    label: "Bull market",
-    about: "Hype: the activity decides much more revenue, and stocks swing twice as hard.",
+    label: "Layoffs",
+    about: "Every team must fire someone before the activity, to a team of its choice.",
   },
   final: {
     emoji: "🏁",
     label: "Final round",
-    about: "Double revenue. Then everything is sold.",
+    about: "Double prize money. Then the team with the most cash wins.",
   },
 };
 
 export const screens: Record<Screen, { emoji: string; label: string }> = {
-  roundStart: { emoji: "🗞️", label: "Round start" },
+  decisions: { emoji: "🤝", label: "Before the game" },
   activity: { emoji: "🏆", label: "Activity" },
-  decisions: { emoji: "🤝", label: "Decisions" },
-  market: { emoji: "📈", label: "Market" },
-  recap: { emoji: "💸", label: "Recap" },
-  standings: { emoji: "🏅", label: "Standings" },
+  recap: { emoji: "💸", label: "Results" },
   end: { emoji: "🏁", label: "End of game" },
-};
-
-export const offices: Record<Office, { emoji: string; label: string }> = {
-  garage: { emoji: "🚗", label: "Garage" },
-  office: { emoji: "🏢", label: "Office" },
-  tower: { emoji: "🏙️", label: "Tower" },
-};
-
-export const activityModes: Record<ActivityMode, { emoji: string; label: string }> = {
-  team: { emoji: "👥", label: "Team" },
-  individual: { emoji: "👤", label: "Individual" },
-};
-
-export const tiers: Record<Tier, { emoji: string; label: string }> = {
-  startup: { emoji: "🌱", label: "Startup" },
-  scaleup: { emoji: "🚀", label: "Scaleup" },
-  corporation: { emoji: "🏛️", label: "Corporation" },
-  unicorn: { emoji: "🦄", label: "Unicorn" },
 };
 
 const STANDARD_EVENING: RoundType[] = [
   "standard",
   "standard",
   "standard",
-  "recession",
+  "standard",
+  "layoffs",
   "standard",
   "standard",
   "standard",
-  "bullMarket",
   "standard",
   "final",
 ];
@@ -64,15 +37,14 @@ const STANDARD_EVENING: RoundType[] = [
 const SHORT_EVENING: RoundType[] = [
   "standard",
   "standard",
-  "recession",
+  "layoffs",
   "standard",
-  "bullMarket",
+  "standard",
   "final",
 ];
 
-/** Individual and team activities take turns, starting with an individual one. */
 function plan(types: RoundType[]): RoundConfig[] {
-  return types.map((type, i) => ({ type, mode: i % 2 === 1 ? "team" : "individual" }));
+  return types.map((type) => ({ type }));
 }
 
 export const roundPresets: { label: string; rounds: () => RoundConfig[] }[] = [

@@ -10,12 +10,11 @@ export interface PartyPlayer {
   statuses?: StatusId[];
 }
 
-/** A company in party.json. Name, ticker and CEO can wait until the day. */
+/** A team in party.json. Name and ticker can wait until the day. */
 export interface PartyCompany {
   members: string[];
   name?: string;
   ticker?: string;
-  ceo?: string;
 }
 
 /** party/party.json: everything that can be set up before the party. */
@@ -120,15 +119,10 @@ export function parseParty(
           if (placed.has(m)) problems.push(`${m} is in more than one company`);
           placed.add(m);
         }
-        const ceo = c.ceo === undefined ? null : playerName(c.ceo, `${where} CEO`);
-        if (ceo !== null && !members.includes(ceo)) {
-          problems.push(`${where}: the CEO ${ceo} is not a member`);
-        }
         companies.push({
           members,
           ...(typeof c.name === "string" && c.name.trim() ? { name: c.name.trim() } : {}),
           ...(typeof c.ticker === "string" && c.ticker.trim() ? { ticker: c.ticker.trim() } : {}),
-          ...(ceo !== null ? { ceo } : {}),
         });
       }
       for (const p of players) {
@@ -149,15 +143,9 @@ export function parseParty(
           problems.push(`${where}: type must be one of ${ROUND_TYPES.join(", ")}`);
           continue;
         }
-        const mode = r.mode ?? "individual";
-        if (mode !== "individual" && mode !== "team") {
-          problems.push(`${where}: mode must be individual or team`);
-          continue;
-        }
         if (!optionalString(r.activity)) problems.push(`${where}: activity must be text`);
         rounds.push({
           type: r.type as RoundType,
-          mode: mode,
           ...(typeof r.activity === "string" && r.activity.trim()
             ? { activity: r.activity.trim() }
             : {}),

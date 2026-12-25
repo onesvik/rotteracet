@@ -23,7 +23,6 @@ async function profiledConfig() {
     companies: config.companies.map((c) => ({
       ...c,
       members: c.members.map((m) => ids.get(m) ?? m),
-      ceoId: c.ceoId === undefined ? undefined : ids.get(c.ceoId),
     })),
   };
 }
@@ -92,7 +91,7 @@ describe("saves", () => {
     if (!saved) throw new Error("missing");
     await saves.saveActions(session.id, {
       ...saved.game,
-      actions: [...saved.game.actions, { type: "closeVote" }],
+      actions: [...saved.game.actions, { type: "spin" }],
     });
     const loaded = await saves.loadGame(session.id);
     expect(loaded?.skipped).toBe(1);

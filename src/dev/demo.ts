@@ -1,13 +1,17 @@
-import { castVotes, companyDecisions, coupCall, STYLES } from "../../sim/bots";
 import {
   allCompanies,
   check,
+  cureCost,
   demoConfig,
+  firable,
+  fireDestinations,
+  members,
   newGame,
   nextAutoAction,
   replay,
   rng,
   step,
+  STATUSES,
   type Action,
   type Game,
   type GameConfig,
@@ -16,8 +20,8 @@ import {
 
 /**
  * The demo game, played by bots up to a round and screen, so the UI can be checked at
- * any point of a game. Stops on arrival: spins and decisions waiting there are left for
- * the GM.
+ * any point of a game. Teams now and then fire or cure a member with a habit; the auto GM
+ * does the rest. Stops on arrival: spins waiting there are left for the GM.
  */
 export function playDemo(
   seed: string,
@@ -28,15 +32,10 @@ export function playDemo(
   const game = newGame(config, seed);
   const state = replay(game);
   const actions: Action[] = [];
-  const r = rng(seed, "demo");
-  const styles = Object.fromEntries(allCompanies(state).map((c) => [c.id, r.pick(STYLES)]));
   const play = (action: Action) => {
     if (check(state, action) !== null) return;
     step(state, action);
     actions.push(action);
-  };
-  const spinAll = () => {
-    while (state.pendingSpins.length > 0) play({ type: "spin" });
   };
 
   let decided = -1;
@@ -48,19 +47,21 @@ export function playDemo(
       state.pendingSpins.length === 0
     ) {
       decided = state.round;
+      const r = rng(seed, "demo", state.round);
       for (const company of allCompanies(state)) {
-        const coup = coupCall(state, company.id, r);
-        if (coup && check(state, coup) === null) {
-          play(coup);
-          castVotes(state, r).forEach(play);
-          play({ type: "closeVote" });
-          spinAll();
+        const habit = members(state, company.id).find((p) => Object.keys(p.statuses).length > 0);
+        if (!habit) continue;
+        const to = r.pick([...fireDestinations(state, company), null]);
+        if (to && firable(state, company).length > 0 && r.chance(0.5)) {
+          play({ type: "fire", companyId: company.id, playerId: habit.id, to: to.id });
+        } else {
+          const status = STATUSES.find((s) => habit.statuses[s]);
+          if (status && company.cash >= cureCost(state, status) && r.chance(0.4)) {
+            play({ type: "treat", playerId: habit.id, status });
+          }
         }
       }
-      for (const company of allCompanies(state)) {
-        companyDecisions(state, company.id, styles[company.id] ?? "balanced", r).forEach(play);
-        spinAll();
-      }
+      continue;
     }
     const action = nextAutoAction(state);
     if (!action) break;

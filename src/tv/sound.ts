@@ -109,13 +109,13 @@ export function reveal(tier: SlotTier): void {
   }
 }
 
-/** A side business blowing up. */
+/** Something blowing up. */
 export function explosion(): void {
   noise(0, 1.2, 0.6);
   tone(70, 0, 0.8, { type: "sine", volume: 0.4 });
 }
 
-/** Something happened: a new CEO, a hire, a firing. */
+/** Something happened: a hire, a firing. */
 export function sting(good: boolean): void {
   if (good) {
     tone(NOTES.C5, 0, 0.25, { type: "triangle" });

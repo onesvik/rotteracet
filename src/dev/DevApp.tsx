@@ -11,10 +11,8 @@ const ROUNDS = demoConfig().rounds.length;
 /** Which windows the page shows. The GM always runs, hidden or not: it feeds the others. */
 const LAYOUTS = {
   "gm-tv": "GM + TV",
-  "gm-menu": "GM + menu",
   gm: "GM only",
   tv: "TV only",
-  menu: "Menu only",
 } as const;
 type Layout = keyof typeof LAYOUTS;
 
@@ -50,7 +48,7 @@ export function DevApp() {
   };
 
   const showGm = layout.startsWith("gm");
-  const other = layout === "gm" ? null : layout.endsWith("menu") ? "menu" : "tv";
+  const other = layout === "gm" ? null : "tv";
   return (
     <main className={`dev ${showGm && other ? "" : "single"}`}>
       <div className="dev-bar">
@@ -112,7 +110,7 @@ export function DevApp() {
         <span className="muted">Plays the demo with bots up to there and opens it in the GM.</span>
       </div>
       <iframe title="Game master" src="#/gm" hidden={!showGm} />
-      {other && <iframe key={other} title={other === "tv" ? "TV" : "Menu"} src={`#/${other}`} />}
+      {other && <iframe title="TV" src="#/tv" />}
     </main>
   );
 }

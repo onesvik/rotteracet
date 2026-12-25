@@ -16,11 +16,11 @@ function normalize(stored: Profile): Profile {
 }
 
 /**
- * Saves from before the company pivot had personal money and levels; their balance has no
- * offices. They stay listed but cannot be played.
+ * Saves from before the slim-down (stocks, offices, CEOs) have no prize money in their
+ * balance. They stay listed but cannot be played.
  */
 export function isOldRules(game: Game): boolean {
-  return !("offices" in game.balance);
+  return !("firstPrize" in game.balance);
 }
 
 export function newId(): string {

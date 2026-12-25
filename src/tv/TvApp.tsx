@@ -8,16 +8,7 @@ import { Overlay } from "./Overlay";
 import { RecapTv } from "./Recap";
 import { beatMs, buildRecap, type RecapModel } from "./recapBeats";
 import { updateQueue, type Queue, type Show } from "./queue";
-import {
-  ActivityTv,
-  DecisionsTv,
-  EndTv,
-  LeaderboardTv,
-  MarketTv,
-  revealSteps,
-  RoundStartTv,
-  StandingsTv,
-} from "./screens";
+import { ActivityTv, DecisionsTv, EndTv, LeaderboardTv, revealSteps } from "./screens";
 import { onSoundChange, soundReady, unlockSound } from "./sound";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
@@ -35,9 +26,6 @@ interface Feed {
   state: State;
   paused: boolean;
 }
-
-/** Time between reveal steps, per screen. */
-const REVEAL_MS: Partial<Record<State["screen"], number>> = { market: 1800 };
 
 const screenKey = (state: State) => `${state.seed}:${state.round}:${state.screen}`;
 
@@ -106,30 +94,20 @@ export function TvApp() {
       () => {
         setReveal((r) => ({ key, count: (r.key === key ? r.count : 0) + 1 }));
       },
-      revealed === 0
-        ? 800
-        : recap
-          ? beatMs(recap.beats[revealed - 1])
-          : (REVEAL_MS[state.screen] ?? 2000),
+      revealed === 0 ? 800 : recap ? beatMs(recap.beats[revealed - 1]) : 2000,
     );
     return () => {
       clearTimeout(timer);
     };
   }, [state, key, revealed, total, recap]);
 
-  // Overlays wait while the market or recap is still revealing, and while paused.
+  // Overlays wait while the recap is still revealing, and while paused.
   const show: Show | undefined = queue?.shows[0];
   const held = !feed || feed.paused || revealed < total;
   const current = show && !held ? show : undefined;
   useEffect(() => {
     overlayRef.current = current !== undefined;
   });
-
-  // Lets the menu window show wheel results as soon as they are no longer a secret.
-  const played = queue && queue.shows.length === 0 ? queue.seen : null;
-  useEffect(() => {
-    if (played !== null) channelRef.current?.post({ type: "played", moments: played });
-  }, [played]);
 
   const done = useCallback((at: number) => {
     setQueue((q) => (q ? { ...q, shows: q.shows.filter((s) => s.at !== at) } : q));
@@ -178,18 +156,12 @@ function Screen({
 }) {
   const { state } = feed;
   switch (state.screen) {
-    case "roundStart":
-      return <RoundStartTv state={state} />;
     case "activity":
       return <ActivityTv state={state} />;
     case "decisions":
       return <DecisionsTv game={feed.game} state={state} />;
-    case "market":
-      return <MarketTv state={state} revealed={revealed} />;
     case "recap":
       return recap && <RecapTv model={recap} state={state} revealed={revealed} />;
-    case "standings":
-      return <StandingsTv state={state} />;
     case "end":
       return <EndTv state={state} />;
   }

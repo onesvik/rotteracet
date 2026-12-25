@@ -4,14 +4,14 @@ import { playDemo } from "../dev/demo";
 import { buildRecap, valueAfter } from "./recapBeats";
 
 describe("recap beats", () => {
-  it("add up from the round's start to company value now, in every round", () => {
+  it("add up from the round's start to the team's cash now, in every round", () => {
     for (let round = 0; round < 10; round++) {
       const game = playDemo("recap", round, "recap");
       const state = replay(game);
       expect(state.screen).toBe("recap");
       const model = buildRecap(game, state);
       expect(model.start.round).toBe(round);
-      expect(model.start.screen).toBe("roundStart");
+      expect(model.start.screen).toBe("decisions");
       const end = valueAfter(model, model.beats.length);
       for (const [id, value] of Object.entries(model.to)) {
         expect(Math.round(end[id] ?? 0)).toBe(Math.round(value));
@@ -19,10 +19,10 @@ describe("recap beats", () => {
     }
   });
 
-  it("plays the market first", () => {
+  it("pays the prizes first", () => {
     const game = playDemo("recap", 3, "recap");
     const model = buildRecap(game, replay(game));
-    expect(model.beats[0]?.kind).toBe("stocks");
+    expect(model.beats[0]?.kind).toBe("prize");
   });
 });
 

@@ -18,8 +18,7 @@ import { Leaderboard } from "./Leaderboard";
 import { Pending } from "./Pending";
 import { Activity } from "./screens/Activity";
 import { Decisions } from "./screens/Decisions";
-import { End, Market, Recap, Standings } from "./screens/Results";
-import { RoundStart } from "./screens/RoundStart";
+import { End, Recap } from "./screens/Results";
 
 export function Game({
   session,
@@ -110,7 +109,7 @@ export function Game({
   const index = state.screen === "end" ? SCREENS.length : SCREENS.indexOf(state.screen);
   const lastRound = state.round + 1 >= state.roundTypes.length;
   const nextLabel =
-    state.screen === "standings"
+    state.screen === "recap"
       ? lastRound
         ? "Finish the game"
         : "Next round"
@@ -302,18 +301,12 @@ function ScreenPanel({
   onExit: () => void;
 }) {
   switch (screen) {
-    case "roundStart":
-      return <RoundStart live={live} />;
     case "activity":
       return <Activity live={live} />;
     case "decisions":
       return <Decisions live={live} />;
-    case "market":
-      return <Market />;
     case "recap":
       return <Recap />;
-    case "standings":
-      return <Standings />;
     case "end":
       return <End onExit={onExit} />;
   }
