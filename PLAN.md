@@ -113,6 +113,8 @@ Firing is how a team gets rid of a bad habit: the status goes with the player.
 - **The firing team picks where the player goes.** The receiving team has no say.
 - Limits: every team keeps at least two players, and team sizes may differ by at most two
   after the move (the GM only sees destinations that keep that).
+- The fired player spins the wheel at once, with odds pushed toward good: a fired
+  alcoholic may well go to therapy and arrive clean. Dumping a habit is a gamble.
 - The player keeps their statuses, so the new team pays for them from the next results.
 - **Layoff round**: every team must fire one player before the activity can start. Each
   picks the destination as usual; the limits are checked one firing at a time.
@@ -121,27 +123,45 @@ The team decides who to fire however it likes. The GM only enters the result.
 
 ## Wheel
 
-One wheel. After the podium, **every player in the winning team and in the losing team**
-spins (all tied teams at first or last place). Teams in the middle do not spin.
+One wheel, spun by three kinds of player:
 
-- **Winners** spin with odds pushed toward bad habits: success goes to your head.
-- **Losers** spin with odds pushed toward nothing: the wheel goes easy on them.
+- **Winners**: after the podium, every player in the winning team (all teams tied first).
+  Odds pushed toward bad habits: success goes to your head.
+- **Losers**: every player in the losing team (all teams tied last). Odds pushed toward
+  good: the wheel goes easy on them.
+- **Fired**: the fired player, right after the firing. Odds pushed further toward good.
 
-| Slot            | Effect                                                                                        | Base | Winners | Losers |
-| --------------- | --------------------------------------------------------------------------------------------- | ---- | ------- | ------ |
-| 😐 Nothing      | Nothing happens.                                                                              | 40%  | 20%     | 60%    |
-| 🍾 Alcoholic    | −$30 every round.                                                                             | 15%  | 20%     | 10%    |
-| 💅 Sugar baby   | −$50 every round.                                                                             | 15%  | 20%     | 10%    |
-| 📱 Doomscroller | The team places one lower in every activity. Starts the doomscroll break.                     | 15%  | 20%     | 10%    |
-| 🎰 Gambler      | A slot machine spin for the team in every results screen (see [Slot machine](#slot-machine)). | 15%  | 20%     | 10%    |
+Teams in the middle do not spin.
+
+| Slot            | Effect                                                                                        | Winners | Losers | Fired |
+| --------------- | --------------------------------------------------------------------------------------------- | ------- | ------ | ----- |
+| 😐 Nothing      | Nothing happens.                                                                              | 20%     | 45%    | 40%   |
+| 🧘 Therapy      | Cures one of the player's statuses (the most expensive). With none, the next bad slot misses. | 0%      | 15%    | 40%   |
+| 🍾 Alcoholic    | −$30 every round.                                                                             | 20%     | 10%    | 5%    |
+| 💅 Sugar baby   | −$50 every round.                                                                             | 20%     | 10%    | 5%    |
+| 📱 Doomscroller | The team places one lower in every activity. Starts the doomscroll break.                     | 20%     | 10%    | 5%    |
+| 🎰 Gambler      | A slot machine spin for the team in every results screen (see [Slot machine](#slot-machine)). | 20%     | 10%    | 5%    |
 
 - A player never lands on a status they already have: those slots drop out of their spin,
-  and the rest scale up. A player with all four only lands on nothing.
+  and the rest scale up.
 - Statuses last until cured or until the game ends. They follow the player to a new team.
-- **Cure**: $100 from the team's cash, on the screen before the activity, any time.
 - New statuses cost from the next results screen; the doomscroll pull counts from the next
   activity.
 - Spins use the seeded random generator, so undo and replay give the same result.
+
+**Cure**: on the screen before the activity, a team can pay to cure a member's status. The
+price is about three rounds of what the habit costs, shown on the player's card, so the
+rule of thumb is "more than three rounds left, cure it":
+
+| Status          | Costs a round            | Cure |
+| --------------- | ------------------------ | ---- |
+| 🍾 Alcoholic    | $30                      | $100 |
+| 💅 Sugar baby   | $50                      | $150 |
+| 📱 Doomscroller | One place (about $100)   | $250 |
+| 🎰 Gambler      | About $15, but it swings | $50  |
+
+Firing is free and hands the habit to a rival, so curing is for when firing is not an
+option (already fired this round, the size limits) or the team wants to keep the player.
 
 **The reel**: a strip of slot cards races past a marker and stops on the result, about five
 seconds, one row per player, stacked (up to 6 at once, more in batches). A short status
@@ -279,7 +299,7 @@ The slim-down, one PR each:
 
 1. This plan.
 2. Engine: cash only, team activities, bets, firing with a destination, layoff rounds, the
-   one wheel, the four statuses, the slot table. Remove stocks, offices, tiers, side
+   one wheel with therapy, the four statuses and their cures, the slot table. Remove stocks, offices, tiers, side
    businesses, taxes, debt interest, CEOs, coups, the secret baby, individual activities,
    trophies and the success wheel. New balance and simulation.
 3. GM window: setup without CEOs and modes, the three round screens, the new force panel.
