@@ -1,8 +1,8 @@
 # Company stocks — plan
 
-Status: **built** (2026-12-10). Agreed on 2026-12-09. The rules now live in `PLAN.md`
-(Round flow, Stocks, Market screen, Balancing); this document keeps the reasoning, and the
-tuning notes at the end.
+Status: **superseded** (2026-12-25). The slim-down in `PLAN.md` removed stocks; the cash
+chart is all that is left of them. Agreed on 2026-12-09 and built on 2026-12-10; this
+document keeps the reasoning and the tuning notes for the history.
 
 ## Why change
 
