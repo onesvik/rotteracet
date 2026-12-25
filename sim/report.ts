@@ -1,124 +1,74 @@
-import type { GameStats } from "./simulate";
-import { STYLES } from "./bots";
+import type { Balance } from "../src/engine/balance";
+import type { GameStats, Team } from "./simulate";
 
-const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length === 0
-    ? 0
-    : s.length % 2
-      ? (s[mid] ?? 0)
-      : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2;
-};
 const pct = (x: number) => `${Math.round(x * 100)}%`;
-const k = (x: number) => `$${Math.round(x / 1000)}k`;
+const avg = (xs: number[]) => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length);
+
+/** How often a team with this trait wins the games it plays. */
+function winRate(stats: GameStats[], has: (t: Team) => boolean): number {
+  let played = 0;
+  let won = 0;
+  for (const g of stats) {
+    g.teams.forEach((t, i) => {
+      if (!has(t)) return;
+      played++;
+      if (i === g.winner) won++;
+    });
+  }
+  return played === 0 ? 0 : won / played;
+}
 
 export interface Summary {
   games: number;
-  gamesWithDebtAfter3: number;
-  leaderAfter5Wins: number;
-  /** The same, in games with 3 or more companies. */
-  leaderAfter5WinsBig: number;
-  winnerValue: number;
-  medianValue: number;
-  lastValue: number;
-  taxShare: number;
-  officeWinRate: number;
-  /** What the office win rate would be if moving made no difference. */
-  officeFairShare: number;
-  /** Of the companies that were ever in a CEO crisis, how many won. */
-  crisisWinRate: number;
+  /** In games with 3 or more teams. */
+  leaderAtHalfWins: number;
+  firesWin: number;
+  keepsWin: number;
+  smartWin: number;
+  neverWin: number;
+  strongWin: number;
+  weakWin: number;
+  /** Share of the money teams earned that came from prizes, not bets. */
+  prizeShare: number;
 }
 
 export function summarize(stats: GameStats[]): Summary {
   const big = stats.filter((s) => s.companies >= 3);
-  const movers = stats.reduce((sum, s) => sum + s.officeMoves, 0);
-  const moverWins = stats.reduce((sum, s) => sum + s.officeWinners, 0);
-  const revenue = stats.reduce((sum, s) => sum + s.revenue, 0);
+  const prize = stats.reduce((s, g) => s + g.prize, 0);
+  const betProfit = stats.reduce((s, g) => s + Math.max(0, g.betWins - g.betStakes), 0);
   return {
     games: stats.length,
-    gamesWithDebtAfter3: stats.filter((s) => s.inDebtAfter3 > 0).length / stats.length,
-    leaderAfter5Wins: stats.filter((s) => s.leaderAfter5Won).length / stats.length,
-    leaderAfter5WinsBig: big.length ? big.filter((s) => s.leaderAfter5Won).length / big.length : 0,
-    winnerValue: median(stats.map((s) => s.values[0] ?? 0)),
-    medianValue: median(stats.map((s) => median(s.values))),
-    lastValue: median(stats.map((s) => s.values.at(-1) ?? 0)),
-    taxShare: revenue > 0 ? stats.reduce((sum, s) => sum + s.taxPaid, 0) / revenue : 0,
-    officeWinRate: movers > 0 ? moverWins / movers : 0,
-    officeFairShare:
-      movers > 0 ? stats.reduce((sum, g) => sum + g.officeMoves / g.companies, 0) / movers : 0,
-    crisisWinRate:
-      stats.reduce((sum, s) => sum + (s.crisisWon ? 1 : 0), 0) /
-      Math.max(
-        1,
-        stats.reduce((sum, s) => sum + s.crisisCompanies, 0),
-      ),
+    leaderAtHalfWins: big.filter((s) => s.leaderAtHalfWon).length / Math.max(1, big.length),
+    firesWin: winRate(stats, (t) => t.firer === "fires"),
+    keepsWin: winRate(stats, (t) => t.firer === "keeps"),
+    smartWin: winRate(stats, (t) => t.bettor === "smart"),
+    neverWin: winRate(stats, (t) => t.bettor === "never"),
+    strongWin: winRate(stats, (t) => t.strong),
+    weakWin: winRate(stats, (t) => !t.strong),
+    prizeShare: prize / Math.max(1, prize + betProfit),
   };
 }
 
-export function report(stats: GameStats[]): string {
-  const s = summarize(stats);
-  const n = stats.length;
-  const per = (f: (g: GameStats) => number) =>
-    (stats.reduce((sum, g) => sum + f(g), 0) / n).toFixed(1);
-  const rounds = stats[0]?.valueByRound.length ?? 0;
-  const curve = Array.from({ length: rounds }, (_, r) =>
-    median(stats.map((g) => median(g.valueByRound[r] ?? []))),
-  );
-  const styleWins = STYLES.map((style) => {
-    const wins = stats.filter((g) => g.winnerStyle === style).length;
-    return `${style} ${pct(wins / n)}`;
-  });
-  const bought = stats.reduce((sum, g) => sum + g.businessesBought, 0);
-  const total = (f: (g: GameStats) => number) => stats.reduce((sum, g) => sum + f(g), 0);
-  const cellNames = [...new Set(stats.flatMap((g) => g.cells))].sort();
-  const cellLine = cellNames
-    .map((cell) => {
-      const played = stats.filter((g) => g.cells.includes(cell)).length;
-      const won = stats.filter((g) => g.winnerCell === cell).length;
-      return `${cell} ${pct(won / played)}`;
-    })
-    .join(" · ");
-  const stockLine = `  stocks: ${pct(total((g) => g.stockGains) / total((g) => g.growth))} of all growth · ${pct(
-    total((g) => g.winnerStockGains) / total((g) => g.winnerGrowth),
-  )} of the winner's · ${pct(total((g) => g.stockGains) / total((g) => g.stockBought))} return on money put in · decide the winner in ${pct(
-    stats.filter((g) => g.stocksDecide).length / n,
-  )} of games`;
-  const bankrupt = stats.reduce((sum, g) => sum + g.bankruptcies, 0);
+/** The slot machine's expected payout per spin. */
+export function slotValue(balance: Balance): number {
+  const weight = balance.slots.reduce((s, o) => s + o.weight, 0);
+  return balance.slots.reduce((s, o) => s + (o.amount * o.weight) / weight, 0);
+}
 
-  return [
-    `Games: ${n} (${per((g) => g.players)} players in ${per((g) => g.companies)} companies on average)`,
-    "",
-    "Targets",
-    `  Games with a company in debt after round 3: ${pct(s.gamesWithDebtAfter3)}   (target: ~0%)`,
-    `  Leader after round 5 wins: ${pct(s.leaderAfter5Wins)}, with 3+ companies ${pct(s.leaderAfter5WinsBig)}   (target: under 60% with 3)`,
-    `  A company that moved office wins: ${pct(s.officeWinRate)}   (chance: ${pct(s.officeFairShare)})`,
-    `  A company that hit a CEO crisis wins: ${pct(s.crisisWinRate)}`,
-    "",
-    "Company value (median game)",
-    `  winner ${k(s.winnerValue)} · median ${k(s.medianValue)} · last ${k(s.lastValue)}`,
-    `  median value by round: ${curve.map(k).join(" → ")}`,
-    `  in debt at the end: ${per((g) => g.inDebtAtEnd)} companies per game`,
-    "",
-    "Drama per game",
-    `  spins ${per((g) => g.spins)} in ${per((g) => g.reels)} reels · statuses at the end ${per((g) => g.statusesAtEnd)} · coups ${per((g) => g.coups)} (passed ${per((g) => g.coupsPassed)}) · fired ${per((g) => g.fired)} · drafted ${per((g) => g.transfers)}`,
-    `  spins by trigger: ${Object.entries(
-      stats.reduce<Record<string, number>>((acc, g) => {
-        for (const [kind, count] of Object.entries(g.spinsByTrigger))
-          acc[kind] = (acc[kind] ?? 0) + count;
-        return acc;
-      }, {}),
-    )
-      .map(([kind, count]) => `${kind} ${(count / n).toFixed(1)}`)
-      .join(" · ")}`,
-    `  businesses bought ${per((g) => g.businessesBought)} · bankrupt ${pct(bought ? bankrupt / bought : 0)} of them · office moves ${per((g) => g.officeMoves)}`,
-    `  CEOs: crisis ${per((g) => g.crisisRounds)} company-rounds · fresh starts ${per((g) => g.freshStarts)} · Forbes covers ${per((g) => g.forbesCovers)}, paid ${k(stats.reduce((sum, g) => sum + g.forbesPaid, 0) / n)}`,
-    `  tax: ${pct(s.taxShare)} of revenue (corporate + wealth)`,
-    stockLine,
-    ...(cellNames.length > 0 ? [`  wins by skill (activities/money game): ${cellLine}`] : []),
-    `  activities: ${pct(total((g) => g.activitySpread) / total((g) => g.activitySpread + g.otherSpread))} of the gap between companies · best at activities wins ${pct(
-      stats.filter((g) => g.bestAtActivitiesWon).length / n,
-    )} · decide the winner in ${pct(stats.filter((g) => g.activitiesDecide).length / n)} of games`,
-    `  winner style: ${styleWins.join(" · ")}`,
-  ].join("\n");
+export function report(stats: GameStats[], balance: Balance): string {
+  const s = summarize(stats);
+  const fair = avg(stats.map((g) => 1 / g.companies));
+  const lines = [
+    `${s.games} games, ${avg(stats.map((g) => g.players)).toFixed(1)} players and ${avg(stats.map((g) => g.companies)).toFixed(1)} teams on average`,
+    `Fair share of wins: ${pct(fair)}`,
+    `Leader after half the rounds wins (3+ teams): ${pct(s.leaderAtHalfWins)}`,
+    `Wins: fires ${pct(s.firesWin)} · keeps ${pct(s.keepsWin)} · bets smart ${pct(s.smartWin)} · never bets ${pct(s.neverWin)}`,
+    `Wins: strong ${pct(s.strongWin)} · weak ${pct(s.weakWin)} (only with skills)`,
+    `Money from prizes vs bet profit: ${pct(s.prizeShare)} prizes`,
+    `Per game: prize $${Math.round(avg(stats.map((g) => g.prize)))}, bets won $${Math.round(avg(stats.map((g) => g.betWins)))} for $${Math.round(avg(stats.map((g) => g.betStakes)))} staked, statuses −$${Math.round(avg(stats.map((g) => g.statusCosts)))}, slots $${Math.round(avg(stats.map((g) => g.slots)))}, cures −$${Math.round(avg(stats.map((g) => g.cures)))}`,
+    `Per game: ${avg(stats.map((g) => g.fired)).toFixed(1)} firings, ${avg(stats.map((g) => g.spins)).toFixed(1)} spins, ${avg(stats.map((g) => g.statusesAtEnd)).toFixed(1)} statuses at the end`,
+    `Cash at the end: winner $${Math.round(avg(stats.map((g) => g.cash[0] ?? 0)))}, last $${Math.round(avg(stats.map((g) => g.cash.at(-1) ?? 0)))}`,
+    `Slot machine: $${slotValue(balance).toFixed(1)} a spin on average`,
+  ];
+  return lines.join("\n");
 }

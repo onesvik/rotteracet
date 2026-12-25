@@ -86,9 +86,6 @@ export function Home({
         <a className="button big" href="#/tv" target="rotteracet-tv">
           📺 Open the TV window
         </a>
-        <a className="button big" href="#/menu" target="rotteracet-menu">
-          📋 Open the menu window
-        </a>
       </div>
       {message && <p className="note">{message}</p>}
       {party && (

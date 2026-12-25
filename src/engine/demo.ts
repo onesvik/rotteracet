@@ -4,28 +4,23 @@ const ROUNDS: RoundType[] = [
   "standard",
   "standard",
   "standard",
-  "recession",
+  "standard",
+  "layoffs",
   "standard",
   "standard",
   "standard",
-  "bullMarket",
   "standard",
   "final",
 ];
 
-/** Every other activity is a team activity. */
 function demoRounds(): RoundConfig[] {
-  return ROUNDS.map((type, i) => ({
-    type,
-    activity: `Activity ${i + 1}`,
-    mode: i % 2 === 1 ? "team" : "individual",
-  }));
+  return ROUNDS.map((type, i) => ({ type, activity: `Activity ${i + 1}` }));
 }
 
 const PARTY = "🐶 🐼 🐨 🐯 🦁 🐮 🐷 🐵 🐔".split(" ");
 const PARTY_NAMES = ["Ida", "Jonas", "Maja", "Lars", "Ingrid", "Henrik", "Silje", "Magnus", "Tuva"];
 
-/** Fifteen players in three companies of five: the biggest party the TV is built for. */
+/** Fifteen players in three teams of five: the biggest party the TV is built for. */
 export function partyConfig(): GameConfig {
   const { players, companies, ...rest } = demoConfig();
   const extra = PARTY_NAMES.map((name, i) => ({
@@ -42,12 +37,12 @@ export function partyConfig(): GameConfig {
         ...c,
         members: [...c.members, ...ids.slice(i * 2, i * 2 + 2)],
       })),
-      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4), ceoId: "henrik" },
+      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4) },
     ],
   };
 }
 
-/** Six players in two companies over a standard 10-round evening. */
+/** Six players in two teams over a standard 10-round evening. */
 export function demoConfig(): GameConfig {
   return {
     players: [
@@ -59,10 +54,10 @@ export function demoConfig(): GameConfig {
       { id: "sara", name: "Sara", avatar: "🐱" },
     ],
     companies: [
-      { id: "rats", name: "Rat Capital", members: ["kari", "ola", "per"], ceoId: "kari" },
-      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara"], ceoId: "nora" },
+      { id: "rats", name: "Rat Capital", members: ["kari", "ola", "per"] },
+      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara"] },
     ],
     rounds: demoRounds(),
-    startingCash: 100_000,
+    startingCash: 1_000,
   };
 }

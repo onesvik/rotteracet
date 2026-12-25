@@ -1,21 +1,16 @@
 import type { ReactNode } from "react";
-import { offices } from "../content/rounds";
 import { statusInfo } from "../content/wheel";
-import { members, type State, type StatusId } from "../engine";
+import { members, STATUSES, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { CompanyName } from "../ui/CompanyName";
 
 export function StatusIcons({ state, id }: { state: State; id: string }) {
   const p = state.players[id];
   if (!p) return null;
-  const entries = Object.entries(p.statuses) as [StatusId, { level: number }][];
   return (
     <span className="tv-statuses">
-      {entries.map(([s, v]) => (
-        <span key={s}>
-          {statusInfo[s].emoji}
-          {v.level > 1 && <sub>{v.level}</sub>}
-        </span>
+      {STATUSES.filter((s) => p.statuses[s]).map((s) => (
+        <span key={s}>{statusInfo[s].emoji}</span>
       ))}
     </span>
   );
@@ -44,10 +39,7 @@ export function PlayerCard({
           <div className="tv-name">
             {p.name} <StatusIcons state={state} id={id} />
           </div>
-          <div className="tv-sub">
-            {company ? company.name : "Between jobs"}
-            {company?.ceoId === id && " · 👑 CEO"}
-          </div>
+          <div className="tv-sub">{company ? company.name : "Between jobs"}</div>
         </div>
       </div>
       {children}
@@ -55,24 +47,20 @@ export function PlayerCard({
   );
 }
 
-/** One member on a company card: avatar, name, crown and statuses. */
+/** One member on a team card: avatar, name and statuses. */
 export function Member({ state, id }: { state: State; id: string }) {
   const p = state.players[id];
   if (!p) return null;
-  const ceo = p.companyId !== null && state.companies[p.companyId]?.ceoId === id;
   return (
-    <span className={`tv-member ${ceo ? "ceo" : ""}`}>
+    <span className="tv-member">
       <Avatar avatar={p.avatar} size="1.5em" />
-      <span>
-        {ceo && "👑 "}
-        {p.name}
-      </span>
+      <span>{p.name}</span>
       <StatusIcons state={state} id={id} />
     </span>
   );
 }
 
-/** A company as the TV shows it: tier, name, office and members. */
+/** A team as the TV shows it: name, ticker and members. */
 export function CompanyCard({
   state,
   id,
@@ -92,10 +80,6 @@ export function CompanyCard({
         <h3>
           <CompanyName company={c} />
         </h3>
-        <span className="muted">
-          {offices[c.office].emoji} {offices[c.office].label}
-          {c.revenueBoost > 0 && " · 📣"}
-        </span>
       </header>
       {children}
       <div className="tv-members">

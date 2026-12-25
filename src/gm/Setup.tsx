@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
-import { activityModes, roundPresets, roundTypes } from "../content/rounds";
-import { ROUND_TYPES, type ActivityMode, type RoundType } from "../engine";
+import { roundPresets, roundTypes } from "../content/rounds";
+import { ROUND_TYPES, type RoundType } from "../engine";
 import { party } from "../party";
 import { newId, saves, type Profile } from "../storage";
 import { Avatar } from "../ui/Avatar";
 import { loadParty } from "./loadParty";
 import { ProfileForm } from "./ProfileForm";
 import {
-  ceoOf,
   cleanTicker,
   draftProblems,
   emptyDraft,
   movePlayer,
-  setCeo,
   MIN_COMPANIES,
   setCompanyCount,
   shuffleCompanies,
@@ -182,7 +180,7 @@ export function Setup({
       </Card>
 
       <Card
-        title="Companies (👑 picks the CEO)"
+        title="Teams"
         actions={
           <>
             <div className="segmented" role="group" aria-label="Number of companies">
@@ -224,8 +222,8 @@ export function Setup({
               <div className="row">
                 <input
                   className="grow"
-                  aria-label="Company name"
-                  placeholder={`Company ${c.id.slice(1)} name`}
+                  aria-label="Team name"
+                  placeholder={`Team ${c.id.slice(1)} name`}
                   value={c.name}
                   onChange={(e) => {
                     setCompany(c.id, { name: e.target.value });
@@ -244,17 +242,6 @@ export function Setup({
               <ul className="plain">
                 {c.members.map((id) => (
                   <li key={id} className="row">
-                    <button
-                      type="button"
-                      className={`ceo-pick ${ceoOf(c) === id ? "on" : ""}`}
-                      aria-pressed={ceoOf(c) === id}
-                      title="CEO"
-                      onClick={() => {
-                        setDraft(setCeo(draft, c.id, id));
-                      }}
-                    >
-                      👑
-                    </button>
                     <span className="grow">
                       <Avatar avatar={byId.get(id)?.avatar ?? "?"} /> {byId.get(id)?.name}
                     </span>
@@ -267,7 +254,7 @@ export function Setup({
                     >
                       {draft.companies.map((x) => (
                         <option key={x.id} value={x.id}>
-                          {x.name || `Company ${x.id.slice(1)}`}
+                          {x.name || `Team ${x.id.slice(1)}`}
                         </option>
                       ))}
                     </select>
@@ -306,19 +293,6 @@ export function Setup({
                 {ROUND_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {roundTypes[t].emoji} {roundTypes[t].label}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Activity type"
-                value={r.mode ?? "individual"}
-                onChange={(e) => {
-                  setRound(i, { mode: e.target.value as ActivityMode });
-                }}
-              >
-                {(["individual", "team"] as const).map((m) => (
-                  <option key={m} value={m}>
-                    {activityModes[m].emoji} {activityModes[m].label}
                   </option>
                 ))}
               </select>

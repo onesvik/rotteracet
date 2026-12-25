@@ -1,6 +1,7 @@
 import type { BeatKind } from "../content/recap";
 import {
   allCompanies,
+  BEFORE_RESULTS,
   companyValue,
   recapSteps,
   replay,
@@ -10,7 +11,7 @@ import {
 } from "../engine";
 
 /** Steps that come after the slot machines. */
-const TAIL: BeatKind[] = ["wealthTax", "interest", "wheel", "corrections"];
+const TAIL: BeatKind[] = ["corrections"];
 
 /** One recap step as the TV plays it. */
 export interface Beat {
@@ -29,7 +30,7 @@ export interface RecapModel {
   /** The state when this round started. */
   start: State;
   beats: Beat[];
-  /** Value per company when the round started, and after all beats. */
+  /** Cash per team when the results start (after bets and cures), and after all beats. */
   from: Record<string, number>;
   to: Record<string, number>;
 }
@@ -54,17 +55,22 @@ export function roundStartState(game: Game, round: number): State {
 }
 
 /**
- * The recap as beats whose value changes add up exactly: value at the round's start, plus
- * every beat, is value now. Whatever no step explains (trades, hush money) lands in a last
- * "other" beat.
+ * The results as beats whose cash changes add up exactly: cash when the results start
+ * (the round's start, less the bets and cures paid before the activity), plus every beat,
+ * is cash now. Whatever no step explains lands in an "other" beat.
  */
 export function buildRecap(game: Game, state: State): RecapModel {
   const start = roundStartState(game, state.round);
   const ids = allCompanies(state).map((c) => c.id);
+  const paidBefore = (id: string) =>
+    state.ledger
+      .filter((e) => e.round === state.round && e.companyId === id)
+      .filter((e) => BEFORE_RESULTS.includes(e.kind))
+      .reduce((sum, e) => sum + e.amount, 0);
   const from = Object.fromEntries(
     ids.map((id) => {
       const c = start.companies[id];
-      return [id, c ? companyValue(start, c) : 0];
+      return [id, (c ? companyValue(start, c) : 0) + paidBefore(id)];
     }),
   );
   const to = Object.fromEntries(
@@ -84,7 +90,7 @@ export function buildRecap(game: Game, state: State): RecapModel {
   if (spins.length > 0) {
     const entries = spins.map((m) => ({
       companyId: m.companyId,
-      amount: m.stake * (m.multiplier - 1),
+      amount: m.amount,
       playerIds: [m.playerId],
     }));
     const at = beats.findIndex((b) => TAIL.includes(b.kind));

@@ -11,8 +11,7 @@ describe("end highlights", () => {
     expect(state.screen).toBe("end");
     const highlights = endHighlights(state);
     const titles = highlights.map((h) => h.title);
-    expect(titles).toEqual(expect.arrayContaining(["Best quarter", "Worst quarter"]));
-    expect(titles).toContain("Most trophies");
+    expect(titles).toEqual(expect.arrayContaining(["Most activity wins", "Wheel regular"]));
     for (const h of highlights) {
       expect(h.text).not.toMatch(/undefined|NaN/);
     }

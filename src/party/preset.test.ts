@@ -10,17 +10,14 @@ describe("party.json", () => {
         name: "Julebord",
         startingCash: 100_000,
         players,
-        companies: [{ members: ["ann", "Bo"], ceo: "Bo" }, { members: ["Cy"] }],
-        rounds: [{ type: "standard", mode: "team", activity: " Stafett " }, { type: "final" }],
+        companies: [{ members: ["ann", "Bo"] }, { members: ["Cy"] }],
+        rounds: [{ type: "standard", activity: " Stafett " }, { type: "final" }],
       },
       ["ann.jpg"],
     );
     expect(problems).toEqual([]);
-    expect(party?.companies?.[0]).toEqual({ members: ["Ann", "Bo"], ceo: "Bo" });
-    expect(party?.rounds).toEqual([
-      { type: "standard", mode: "team", activity: "Stafett" },
-      { type: "final", mode: "individual" },
-    ]);
+    expect(party?.companies?.[0]).toEqual({ members: ["Ann", "Bo"] });
+    expect(party?.rounds).toEqual([{ type: "standard", activity: "Stafett" }, { type: "final" }]);
   });
 
   it("gives a test player every status", () => {
@@ -28,14 +25,14 @@ describe("party.json", () => {
       {
         players: [
           { name: "Ann", statuses: "all" },
-          { name: "Bo", statuses: ["gym"] },
+          { name: "Bo", statuses: ["gambler"] },
         ],
       },
       [],
     );
     expect(problems).toEqual([]);
-    expect(party?.players[0]?.statuses).toHaveLength(8);
-    expect(party?.players[1]?.statuses).toEqual(["gym"]);
+    expect(party?.players[0]?.statuses).toHaveLength(4);
+    expect(party?.players[1]?.statuses).toEqual(["gambler"]);
     expect(parseParty({ players: [{ name: "Cy", statuses: ["vegan"] }] }, []).party).toBeNull();
   });
 
@@ -47,7 +44,7 @@ describe("party.json", () => {
     const { party, problems } = parseParty(
       {
         players: [...players, { name: "ann" }],
-        companies: [{ members: ["Ann", "Zed"] }, { members: ["Bo", "Ann"], ceo: "Cy" }],
+        companies: [{ members: ["Ann", "Zed"] }, { members: ["Bo", "Ann"] }],
         rounds: [{ type: "party" }],
       },
       [],
@@ -58,9 +55,8 @@ describe("party.json", () => {
       "ann is listed twice",
       "Company 1: Zed is not in players",
       "Ann is in more than one company",
-      "Company 2: the CEO Cy is not a member",
       "Cy is in no company",
-      "Round 1: type must be one of standard, recession, bullMarket, final",
+      "Round 1: type must be one of standard, layoffs, final",
     ]);
   });
 });

@@ -45,7 +45,6 @@ export function Doomscroll({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const share = Math.round(state.balance.statuses.doomscroll * 100);
   return (
     <div className="doomscroll">
       {reel && (
@@ -63,18 +62,16 @@ export function Doomscroll({
           {moment.playerIds.map((id) => {
             const p = state.players[id];
             if (!p) return null;
-            const level = p.statuses.doomscroller?.level ?? 1;
             const company = companyOf(state, id);
             return (
               <li key={id}>
                 <Avatar avatar={p.avatar} size="2em" /> <strong>{p.name}</strong> scrolls instead of
-                working: −{share * level}% revenue
-                {company ? ` for ${company.name}` : ""}.
+                playing{company ? `: ${company.name} drops one place` : ""}.
               </li>
             );
           })}
         </ul>
-        <p className="muted">Digital detox on the options board stops it.</p>
+        <p className="muted">A cure before the game stops it.</p>
       </div>
     </div>
   );

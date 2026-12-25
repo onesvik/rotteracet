@@ -1,17 +1,7 @@
 import { SCREENS, type Action, type Game, type State } from "../engine";
 
-/** What companies order on the decisions screen, and coups. Votes and GM powers are not. */
-const ORDERS = [
-  "buyStock",
-  "sellStock",
-  "buyBusiness",
-  "sellBusiness",
-  "moveOffice",
-  "treat",
-  "fire",
-  "draftPick",
-  "stageCoup",
-] as const;
+/** What teams order before the activity. GM powers are not orders. */
+const ORDERS = ["bet", "fire", "treat"] as const;
 export type Order = Extract<Action, { type: (typeof ORDERS)[number] }>;
 
 const isOrder = (action: Action): action is Order =>
@@ -30,9 +20,8 @@ export function ordersIn(game: Game, round: number): Order[] {
   return orders;
 }
 
-/** Whose card an order belongs on: the company that made it. */
+/** Whose card an order belongs on: the team that made it. */
 export function orderedBy(order: Order, state: State): string | null {
   if ("companyId" in order) return order.companyId;
-  const playerId = "challengerId" in order ? order.challengerId : order.playerId;
-  return state.players[playerId]?.companyId ?? null;
+  return state.players[order.playerId]?.companyId ?? null;
 }

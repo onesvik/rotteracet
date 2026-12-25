@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import type { Moment, State } from "../engine";
+import { slotCombos } from "../content/wheel";
+import type { Moment, SlotCombo, State } from "../engine";
 import { Avatar } from "../ui/Avatar";
-import { money, signedMoney } from "../ui/format";
+import { signedMoney } from "../ui/format";
 import { SLOT_MS } from "./recapBeats";
 import { RESULT_INDEX, slotFaces, slotStrip } from "./slotFaces";
 import { clunk, reveal, tick } from "./sound";
@@ -14,7 +15,13 @@ const SYMBOL_EM = 1.6;
 const STOP_MS = [1400, 2000, 2700];
 const RESULT_MS = 3000;
 
-/** Every gambling addict's forced spin, one after another. */
+/** How a combination looks when it lands: lost, won, or the jackpot. */
+function outcome(combo: SlotCombo, amount: number): "loss" | "win" | "jackpot" {
+  if (combo === "jackpot") return "jackpot";
+  return amount > 0 ? "win" : "loss";
+}
+
+/** Every gambler's spin, one after another. */
 export function SlotMachines({
   state,
   spins,
@@ -45,7 +52,7 @@ export function SlotMachines({
 
 function Machine({ state, spin }: { state: State; spin: SlotsMoment }) {
   const p = state.players[spin.playerId];
-  const faces = slotFaces(state.seed, spin.round, spin.playerId, spin.multiplier);
+  const faces = slotFaces(state.seed, spin.round, spin.playerId, spin.combo);
   const strips = faces.map((face, i) => slotStrip(state.seed, spin.round, spin.playerId, i, face));
   const [rolling, setRolling] = useState(false);
   const [done, setDone] = useState(false);
@@ -64,15 +71,8 @@ function Machine({ state, spin }: { state: State; spin: SlotsMoment }) {
       ),
       setTimeout(() => {
         setDone(true);
-        reveal(
-          spin.multiplier >= 5
-            ? "gold"
-            : spin.multiplier >= 2
-              ? "pink"
-              : spin.multiplier >= 1
-                ? "blue"
-                : "grey",
-        );
+        const result = outcome(spin.combo, spin.amount);
+        reveal(result === "jackpot" ? "gold" : result === "win" ? "pink" : "grey");
       }, RESULT_MS),
     ];
     return () => {
@@ -82,45 +82,57 @@ function Machine({ state, spin }: { state: State; spin: SlotsMoment }) {
     };
   }, [spin]);
 
-  const net = spin.stake * (spin.multiplier - 1);
+  const kind = outcome(spin.combo, spin.amount);
+  const label = slotCombos[spin.combo].label;
   const result =
-    spin.multiplier >= 5
-      ? `JACKPOT! ${signedMoney(net)}`
-      : spin.multiplier >= 2
-        ? `Win! ${signedMoney(net)}`
-        : spin.multiplier >= 1
-          ? "Money back"
-          : `Lost ${money(spin.stake)}`;
+    kind === "jackpot"
+      ? `${label}! ${signedMoney(spin.amount)}`
+      : `${label}: ${signedMoney(spin.amount)}`;
+  const total = state.balance.slots.reduce((sum, c) => sum + c.weight, 0);
 
   return (
-    <div className={`machine ${done ? `result-x${spin.multiplier}` : ""}`}>
-      <div className="machine-head">
-        {p && <Avatar avatar={p.avatar} size="1.6em" />}
-        <strong>{p?.name}</strong>
-        <span className="muted">
-          bets {money(spin.stake)} of {state.companies[spin.companyId]?.name}&apos;s money
-        </span>
-      </div>
-      <div className="machine-reels">
-        {strips.map((strip, i) => (
-          <div key={i} className="slot-reel">
-            <div
-              className="slot-strip"
-              style={{
-                transform: rolling
-                  ? `translateY(-${(RESULT_INDEX - 0.3) * SYMBOL_EM}em)`
-                  : "translateY(0)",
-                transitionDuration: `${STOP_MS[i] ?? 2000}ms`,
-              }}
-            >
-              {strip.map((symbol, j) => (
-                <span key={j}>{symbol}</span>
-              ))}
+    <div className="machine-wrap">
+      <div className={`machine ${done ? `result-${kind}` : ""}`}>
+        <div className="machine-head">
+          {p && <Avatar avatar={p.avatar} size="1.6em" />}
+          <strong>{p?.name}</strong>
+          <span className="muted">
+            plays with {state.companies[spin.companyId]?.name}&apos;s money
+          </span>
+        </div>
+        <div className="machine-reels">
+          {strips.map((strip, i) => (
+            <div key={i} className="slot-reel">
+              <div
+                className="slot-strip"
+                style={{
+                  transform: rolling
+                    ? `translateY(-${(RESULT_INDEX - 0.3) * SYMBOL_EM}em)`
+                    : "translateY(0)",
+                  transitionDuration: `${STOP_MS[i] ?? 2000}ms`,
+                }}
+              >
+                {strip.map((symbol, j) => (
+                  <span key={j}>{symbol}</span>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <div className={`machine-result ${done ? "shown" : ""}`}>{done ? result : "…"}</div>
       </div>
-      <div className={`machine-result ${done ? "shown" : ""}`}>{done ? result : "…"}</div>
+      <table className="paytable">
+        <tbody>
+          {state.balance.slots.map((c) => (
+            <tr key={c.combo} className={done && c.combo === spin.combo ? "hit" : ""}>
+              <td>{slotCombos[c.combo].reels}</td>
+              <td>{slotCombos[c.combo].label}</td>
+              <td className={c.amount > 0 ? "good" : "bad"}>{signedMoney(c.amount)}</td>
+              <td className="muted">{Math.round((c.weight / total) * 100)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

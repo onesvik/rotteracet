@@ -6,6 +6,7 @@ import {
   replay,
   step,
   newGame,
+  reelWeights,
   type Moment,
 } from "../engine";
 import { MOMENT_MS, REEL_ROWS, showsFrom, playTimes, updateQueue, type SpinMoment } from "./queue";
@@ -15,89 +16,69 @@ const spin = (playerId: string): Moment => ({
   kind: "spin",
   playerId,
   trigger: { kind: "lastPlace" },
-  wheel: "failure",
   slot: "alcoholic",
   habit: "downs 12 beers a day",
+  cured: null,
   immune: false,
-  amount: 0,
   round: 0,
   screen: "activity",
 });
-const trophy: Moment = {
-  kind: "trophy",
-  name: "1st place",
-  winners: ["a"],
-  cash: 1,
+const bet: Moment = {
+  kind: "bet",
+  companyId: "a",
+  on: "b",
+  stake: 100,
   round: 0,
-  screen: "activity",
+  screen: "decisions",
 };
-const baby: Moment = {
-  kind: "secretBaby",
+const hidden: Moment = {
+  kind: "joined",
+  companyId: "c",
   playerId: "a",
+  from: null,
+  reason: "gm",
   round: 0,
-  screen: "roundStart",
+  screen: "decisions",
   gmOnly: true,
+};
+const fired: Moment = {
+  kind: "fired",
+  companyId: "c",
+  playerId: "b",
+  to: "a",
+  round: 0,
+  screen: "decisions",
 };
 
 describe("TV queue", () => {
   it("keeps wheel results secret until the last reel has stopped", () => {
-    expect(playTimes([trophy, baby], 0)).toEqual({ reelsStop: 0, end: 0 });
+    expect(playTimes([bet, hidden], 0)).toEqual({ reelsStop: 0, end: 0 });
     const one = playTimes([spin("a")], 0);
     expect(one.reelsStop).toBeGreaterThan(5_000);
     expect(one.end).toBeGreaterThan(one.reelsStop);
     expect(playTimes([spin("a"), spin("b")], 0).reelsStop).toBeGreaterThan(one.reelsStop);
     expect(playTimes([spin("a")], 1).reelsStop).toBe(0);
-    const fired: Moment = {
-      kind: "fired",
-      companyId: "c",
-      playerId: "b",
-      by: "a",
-      round: 0,
-      screen: "decisions",
-    };
     expect(playTimes([fired], 0)).toEqual({ reelsStop: 0, end: MOMENT_MS });
     expect(playTimes([fired, spin("b")], 0).reelsStop).toBe(MOMENT_MS + one.reelsStop);
   });
 
   it("stacks spins in a row into reels of at most six rows", () => {
-    const moments = [trophy, ...Array.from({ length: REEL_ROWS + 1 }, (_, i) => spin(`p${i}`))];
+    const moments = [bet, ...Array.from({ length: REEL_ROWS + 1 }, (_, i) => spin(`p${i}`))];
     const shows = showsFrom(moments, 0);
     expect(shows.map((s) => (s.kind === "reel" ? s.spins.length : 0))).toEqual([REEL_ROWS, 1]);
   });
 
   it("never shows GM-only moments, and splits reels around other moments", () => {
-    const fired: Moment = {
-      kind: "fired",
-      companyId: "c",
-      playerId: "b",
-      by: "a",
-      round: 0,
-      screen: "decisions",
-    };
-    const shows = showsFrom([baby, spin("a"), fired, spin("b")], 0);
+    const shows = showsFrom([hidden, spin("a"), fired, spin("b")], 0);
     expect(shows.map((s) => s.kind)).toEqual(["reel", "moment", "reel"]);
   });
 
-  it("shows a new CEO on its own only when the company picked one, not after a coup", () => {
-    const ceo = (by: "coup" | "pick"): Moment => ({
-      kind: "newCeo",
-      companyId: "c",
-      playerId: "a",
-      by,
-      crisis: false,
-      round: 0,
-      screen: "decisions",
-    });
-    expect(showsFrom([ceo("coup")], 0)).toEqual([]);
-    expect(showsFrom([ceo("pick")], 0)).toHaveLength(1);
-  });
-
   it("skips history, queues new moments, and drops undone ones", () => {
-    let queue = updateQueue(null, [trophy, spin("a")]);
+    let queue = updateQueue(null, [bet, spin("a")]);
     expect(queue.shows).toEqual([]);
-    queue = updateQueue(queue, [trophy, spin("a"), spin("b"), spin("c")]);
+    queue = updateQueue(queue, [bet, spin("a"), spin("b"), spin("c")]);
     expect(queue.shows).toHaveLength(1);
-    queue = updateQueue(queue, [trophy, spin("a")]);
+    queue = updateQueue(queue, [bet, spin("a")]);
     expect(queue.shows).toEqual([]);
     expect(queue.seen).toBe(2);
   });
@@ -118,7 +99,7 @@ describe("reel strip", () => {
     expect(strip.cards).toHaveLength(STRIP_LENGTH);
     expect(strip.cards[STOP_INDEX]).toBe(moment.slot);
     expect(buildStrip(defaultBalance, state.seed, index, moment)).toEqual(strip);
-    const wheelSlots = Object.keys(defaultBalance.wheel.weights[moment.wheel]);
+    const wheelSlots = reelWeights(defaultBalance, moment.trigger).map((w) => w.value);
     expect(strip.cards.every((c) => wheelSlots.includes(c) || c === moment.slot)).toBe(true);
   });
 
@@ -130,13 +111,15 @@ describe("reel strip", () => {
 });
 
 describe("slot machine faces", () => {
-  it("shows three of a kind for a win and never for a loss", async () => {
+  it("shows each combination", async () => {
     const { slotFaces, slotStrip, RESULT_INDEX } = await import("./slotFaces");
-    expect(slotFaces("s", 0, "a", 5)).toEqual(["🐀", "🐀", "🐀"]);
-    expect(slotFaces("s", 0, "a", 1)).toEqual(["🍒", "🍒", "🍒"]);
+    expect(slotFaces("s", 0, "a", "jackpot")).toEqual(["🐀", "🐀", "🐀"]);
+    expect(slotFaces("s", 0, "a", "cherries")).toEqual(["🍒", "🍒", "🍒"]);
     for (let i = 0; i < 200; i++) {
-      const [a, b, c] = slotFaces("s", i, "a", 0);
-      expect(a === b && b === c).toBe(false);
+      const [a, b, c] = slotFaces("s", i, "a", "none");
+      expect(new Set([a, b, c]).size).toBe(3);
+      const [d, e, f] = slotFaces("s", i, "a", "pair");
+      expect(d === e && e !== f).toBe(true);
     }
     expect(slotStrip("s", 0, "a", 2, "💎")[RESULT_INDEX]).toBe("💎");
   });
