@@ -58,11 +58,11 @@ All money is in whole dollars.
 Three screens per round. All input goes through the GM: the teams shout what they want, the
 GM enters it.
 
-| #   | Screen          | TV shows                                                                   | GM does                                          |
-| --- | --------------- | -------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1   | Before the game | Round banner, the activity up next, the cash chart, the odds, team cards   | Activity name; enter bets, firings and cures     |
-| 2   | Activity        | The activity, then the podium, then the spins                              | Enter the placings (ties allowed), run the spins |
-| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart | Next round                                       |
+| #   | Screen          | TV shows                                                                        | GM does                                          |
+| --- | --------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | Before the game | Round banner, the activity up next, the cash chart, team cards, the bets placed | Activity name; enter bets, firings and cures     |
+| 2   | Activity        | The activity, then the podium, then the spins                                   | Enter the placings (ties allowed), run the spins |
+| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart      | Next round                                       |
 
 After the final round comes the end screen (see [End of game](#end-of-game)).
 
@@ -96,13 +96,14 @@ Every activity is a team activity (relays, flip cup, quizzes in teams).
 
 Before the activity, each team may bet on **one other team** to win it.
 
-- **Stakes**: $50, $100 or $200, from the team's cash when the bet is placed.
-- **Odds** come from the standings before the round: the team with the most cash pays 1.5×,
-  the team with the least pays 4×, the rest evenly between (rounded to 0.5). Shown big on
-  the TV next to each team, so the table can shout bets without doing sums.
+- **Stake**: any amount the team chooses, up to its cash. It leaves the cash when the bet
+  is placed.
+- **Payout**: a winning bet pays back **3× the stake** (2× with only two teams, where the
+  only bet is on the opponent). No odds to read: "if they win, you get three times back".
 - A bet wins if its team places first (after the doomscroll pull; a shared first place
-  counts). It pays stake × odds. A losing bet is gone.
-- Never on your own team.
+  counts). A losing bet is gone. Paid in the results.
+- Never on your own team. So when the leader wins, everyone who bet on it catches up a
+  little.
 
 ## Firing
 
@@ -212,7 +213,7 @@ undo and replay work, and on the TV it looks like a natural one.
   import, and the profiles.
 - Setup and round planner.
 - The GM side of each round screen. Before the activity: tap a team, then one tap per
-  order (bet on X for $50/$100/$200, fire Y to Z, cure a status), with the round's orders
+  order (bet an amount on X, fire Y to Z, cure a status), with the round's orders
   listed to read back.
 - Always available: undo (Ctrl+Z), the history, pause the TV, edit or remove a player, end
   the game early, the force panel.
@@ -265,7 +266,8 @@ Targets:
 
 - The leader after half the rounds wins well under 100% of games (under 60% with 3–4 teams).
 - Firing a player with a status pays off for the firing team in most games.
-- A team that bets well wins clearly more often than one that never bets.
+- A team that bets well wins clearly more often than one that never bets, and betting
+  does not outweigh the activities (prize money stays the larger share of the growth).
 - The slot machine's expected value stays below zero.
 
 `sim/balance.test.ts` fails the build if a change breaks a target. The numbers live in
@@ -281,7 +283,7 @@ The slim-down, one PR each:
    businesses, taxes, debt interest, CEOs, coups, the secret baby, individual activities,
    trophies and the success wheel. New balance and simulation.
 3. GM window: setup without CEOs and modes, the three round screens, the new force panel.
-4. TV window: the three screens, the cash chart, the odds, the slot table. Remove the menu
+4. TV window: the three screens, the cash chart, the slot table. Remove the menu
    window.
 5. Playtest, then retune.
 
