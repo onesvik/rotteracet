@@ -33,7 +33,7 @@ company, and the GM enters a few orders per company instead of one per player.
 The GM configures each game:
 
 - **Players**: pick existing profiles or create new ones.
-- **Companies**: how many, names, tickers (e.g. `$RAT`, shown next to the name; made from
+- **Companies**: how many (2 or more; every company needs a player), names, tickers (e.g. `$RAT`, shown next to the name; made from
   the name when left blank) and who plays in which (manual or random). Sizes start
   even, differing by at most one (15 players in 3 companies is 5–5–5). During the game
   they may drift at most two apart (`maxSizeGap` in the balance), so firing is possible

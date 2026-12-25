@@ -13,6 +13,7 @@ import {
   emptyDraft,
   movePlayer,
   setCeo,
+  MIN_COMPANIES,
   setCompanyCount,
   shuffleCompanies,
   tickerOf,
@@ -184,19 +185,27 @@ export function Setup({
         title="Companies (👑 picks the CEO)"
         actions={
           <>
-            <div className="segmented">
-              {[2, 3, 4].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={draft.companies.length === n ? "on" : ""}
-                  onClick={() => {
-                    setDraft(setCompanyCount(draft, n));
-                  }}
-                >
-                  {n}
-                </button>
-              ))}
+            <div className="segmented" role="group" aria-label="Number of companies">
+              <button
+                type="button"
+                aria-label="Fewer companies"
+                disabled={draft.companies.length <= MIN_COMPANIES}
+                onClick={() => {
+                  setDraft(setCompanyCount(draft, draft.companies.length - 1));
+                }}
+              >
+                −
+              </button>
+              <span className="count">{draft.companies.length}</span>
+              <button
+                type="button"
+                aria-label="More companies"
+                onClick={() => {
+                  setDraft(setCompanyCount(draft, draft.companies.length + 1));
+                }}
+              >
+                +
+              </button>
             </div>
             <button
               type="button"

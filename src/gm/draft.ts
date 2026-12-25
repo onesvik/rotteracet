@@ -62,6 +62,9 @@ export function togglePlayer(draft: SetupDraft, playerId: string): SetupDraft {
   };
 }
 
+/** A game needs at least two companies; there is no upper limit but the players. */
+export const MIN_COMPANIES = 2;
+
 export function setCompanyCount(draft: SetupDraft, count: number): SetupDraft {
   const companies = Array.from({ length: count }, (_, i) => {
     const existing = draft.companies[i];
@@ -103,7 +106,12 @@ export function cleanTicker(text: string): string {
 /** The ticker the company gets: its own, or the first letters of its name's first word. */
 export function tickerOf(company: DraftCompany): string {
   const own = cleanTicker(company.ticker ?? "");
-  return own || cleanTicker(company.name.trim().split(/\s+/)[0] ?? "").slice(0, 4);
+  if (own) return own;
+  const words = company.name.trim().split(/\s+/);
+  const base = cleanTicker(words[0] ?? "").slice(0, 4);
+  // "Company 13" becomes $COM13, so numbered names never share a ticker.
+  const number = words.length > 1 ? (/^\d+$/.exec(words.at(-1) ?? "")?.[0] ?? "") : "";
+  return number ? `${base.slice(0, Math.max(1, 5 - number.length))}${number}` : base;
 }
 
 /** Why the game cannot start yet. Empty when it can. */

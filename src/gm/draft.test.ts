@@ -8,6 +8,7 @@ import {
   movePlayer,
   setCompanyCount,
   shuffleCompanies,
+  tickerOf,
   toConfig,
   togglePlayer,
 } from "./draft";
@@ -48,6 +49,17 @@ describe("game setup", () => {
     expect(shuffled.companies.map((c) => c.members.length)).toEqual([2, 2, 1]);
     expect(shuffleCompanies(draft, "x")).toEqual(shuffled);
     expect(shuffled.companies.flatMap((c) => c.members).sort()).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
+  it("makes as many companies as asked, past the named ones", () => {
+    const ids = Array.from({ length: 15 }, (_, i) => `p${i}`);
+    const draft = setCompanyCount(withPlayers(ids), 14);
+    expect(draft.companies).toHaveLength(14);
+    const tickers = draft.companies.map(tickerOf);
+    expect(draft.companies.at(-1)?.name).toBe("Company 14");
+    expect(tickers.at(-1)).toBe("COM14");
+    expect(new Set(tickers).size).toBe(14);
+    expect(draftProblems(draft)).toEqual([]);
   });
 
   it("flags an empty company and builds a config the engine accepts", () => {
