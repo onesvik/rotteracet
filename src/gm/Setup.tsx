@@ -31,6 +31,9 @@ export function Setup({
 }) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [draft, setDraft] = useState<SetupDraft>(emptyDraft);
+  /** The player being dragged between teams, and the team under the pointer. */
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [loading, setLoading] = useState(fromParty && party !== null);
 
@@ -220,7 +223,27 @@ export function Setup({
       >
         <div className="grid">
           {draft.companies.map((c) => (
-            <div key={c.id} className="company-draft">
+            <div
+              key={c.id}
+              className={`company-draft ${dragging && over === c.id ? "drop-over" : ""}`}
+              onDragOver={(e) => {
+                if (!dragging) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                setOver(c.id);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragging && !c.members.includes(dragging)) {
+                  setDraft(movePlayer(draft, dragging, c.id));
+                }
+                setDragging(null);
+                setOver(null);
+              }}
+            >
               <div className="row">
                 <input
                   className="grow"
@@ -241,27 +264,28 @@ export function Setup({
                   }}
                 />
               </div>
-              <ul className="plain">
+              <ul className="plain team-drop">
                 {c.members.map((id) => (
-                  <li key={id} className="row">
-                    <span className="grow">
-                      <Avatar avatar={byId.get(id)?.avatar ?? "?"} /> {byId.get(id)?.name}
-                    </span>
-                    <select
-                      aria-label="Move to"
-                      value={c.id}
-                      onChange={(e) => {
-                        setDraft(movePlayer(draft, id, e.target.value));
-                      }}
-                    >
-                      {draft.companies.map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name || `Team ${x.id.slice(1)}`}
-                        </option>
-                      ))}
-                    </select>
+                  <li
+                    key={id}
+                    className={`draggable ${dragging === id ? "dragging" : ""}`}
+                    draggable
+                    title="Drag to another team"
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", id);
+                      e.dataTransfer.effectAllowed = "move";
+                      setDragging(id);
+                    }}
+                    onDragEnd={() => {
+                      setDragging(null);
+                      setOver(null);
+                    }}
+                  >
+                    <span aria-hidden>⠿</span>
+                    <Avatar avatar={byId.get(id)?.avatar ?? "?"} /> {byId.get(id)?.name}
                   </li>
                 ))}
+                {c.members.length === 0 && <li className="muted small">Drag players here</li>}
               </ul>
             </div>
           ))}
