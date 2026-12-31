@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { allCompanies, currentRecord, hasOldStatus, members, prizeFor } from "../../engine";
+import {
+  allCompanies,
+  currentRecord,
+  hasOldStatus,
+  members,
+  plannedActivity,
+  prizeFor,
+} from "../../engine";
 import { money } from "../../ui/format";
 import { useGame } from "../context";
 import { Card, CompanyName, PlayerChips } from "../widgets";
@@ -16,18 +23,34 @@ export function Activity({ live }: { live: boolean }) {
 }
 
 /** The activity's name, set before it is played. */
-export function ActivityName({ upNext = false }: { upNext?: boolean }) {
+export function ActivityName() {
+  return (
+    <Card title="Activity">
+      <ActivityInput />
+    </Card>
+  );
+}
+
+/**
+ * Names this round's activity, or the next round's (`next`). Suggests the evening's
+ * activities. Give it a `key` per round, so it starts from that round's name.
+ */
+export function ActivityInput({ next = false }: { next?: boolean }) {
   const { state, dispatch } = useGame();
-  const record = currentRecord(state);
-  const saved = record.activityName ?? "";
+  const round = next ? state.round + 1 : state.round;
+  const saved = (next ? plannedActivity(state, round) : currentRecord(state).activityName) ?? "";
   const [name, setName] = useState(saved);
   const save = () => {
-    if (name.trim() !== saved) dispatch({ type: "setActivityName", name });
+    if (name.trim() === saved) return;
+    dispatch({ type: "setActivityName", name, ...(next ? { round } : {}) });
   };
+  const list = state.config.activities ?? [];
   return (
-    <Card title={upNext ? "Activity up next" : "Activity"}>
+    <>
       <input
+        aria-label={next ? "Next activity" : "Activity"}
         placeholder="e.g. Beer pong"
+        list="evening-activities"
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -37,7 +60,12 @@ export function ActivityName({ upNext = false }: { upNext?: boolean }) {
           if (e.key === "Enter") save();
         }}
       />
-    </Card>
+      <datalist id="evening-activities">
+        {list.map((a) => (
+          <option key={a} value={a} />
+        ))}
+      </datalist>
+    </>
   );
 }
 

@@ -47,6 +47,23 @@ export function currentType(state: State) {
   return state.roundTypes[state.round] ?? "standard";
 }
 
+/**
+ * The activity a round gets when it starts: the one the GM named, the planned one, or the
+ * first of the evening's activities not played yet.
+ */
+export function plannedActivity(state: State, round: number): string | null {
+  const named = state.activityNames[round] ?? state.config.rounds[round]?.activity;
+  if (named !== undefined) return named.trim() || null;
+  const played = new Set(
+    state.rounds.flatMap((r, i) =>
+      i < round && r.activityName ? [r.activityName.trim().toLowerCase()] : [],
+    ),
+  );
+  return (
+    state.config.activities?.find((a) => a.trim() && !played.has(a.trim().toLowerCase())) ?? null
+  );
+}
+
 /** A team's value is its cash. Kept as its own name so the screens read the same. */
 export function companyValue(_state: State, company: CompanyState): number {
   return company.cash;

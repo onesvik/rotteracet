@@ -40,7 +40,11 @@ export function reduce(state: State, action: Action): void {
     }
 
     case "setActivityName":
-      currentRecord(state).activityName = action.name.trim() || null;
+      if (action.round !== undefined && action.round > state.round) {
+        state.activityNames[action.round] = action.name.trim();
+      } else {
+        currentRecord(state).activityName = action.name.trim() || null;
+      }
       return;
     case "recordActivity":
       recordActivity(state, action.placings, action.sittingOut ?? []);

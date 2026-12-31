@@ -11,6 +11,7 @@ import {
 import { money, quarter, signedMoney } from "../../ui/format";
 import { useGame } from "../context";
 import { Card, CompanyName, ConfirmButton } from "../widgets";
+import { ActivityInput } from "./Activity";
 
 /** The GM picks what the next round is, or ends the game here. */
 export function NextRound() {
@@ -55,6 +56,10 @@ export function NextRound() {
         ))}
       </div>
       <p className="muted small">{roundTypes[type].about}</p>
+      <label>
+        Activity
+        <ActivityInput key={next} next />
+      </label>
     </Card>
   );
 }

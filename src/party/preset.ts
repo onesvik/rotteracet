@@ -23,6 +23,8 @@ export interface Party {
   startingCash?: number;
   players: PartyPlayer[];
   companies?: PartyCompany[];
+  /** The evening's activities, in order. */
+  activities?: string[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -130,6 +132,15 @@ export function parseParty(
     }
   }
 
+  let activities: string[] | undefined;
+  if (raw.activities !== undefined) {
+    if (!Array.isArray(raw.activities) || !raw.activities.every((a) => typeof a === "string")) {
+      problems.push("activities must be a list of names");
+    } else {
+      activities = raw.activities.map((a: string) => a.trim()).filter(Boolean);
+    }
+  }
+
   if (problems.length > 0) return { party: null, problems };
   return {
     party: {
@@ -137,6 +148,7 @@ export function parseParty(
       ...(typeof raw.startingCash === "number" ? { startingCash: raw.startingCash } : {}),
       players,
       ...(companies ? { companies } : {}),
+      ...(activities?.length ? { activities } : {}),
     },
     problems,
   };

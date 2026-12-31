@@ -17,6 +17,8 @@ export interface SetupDraft {
   /** Chosen profile ids, in seating order. */
   playerIds: string[];
   companies: DraftCompany[];
+  /** The evening's activities, in order; rounds take them as they start. */
+  activities: string[];
   startingCash: number;
   /** Statuses a player starts with, by profile id. Only party.json sets them. */
   statuses?: Record<string, StatusId[]>;
@@ -31,7 +33,8 @@ export function emptyDraft(): SetupDraft {
       name: companyNames[i] ?? `Company ${i + 1}`,
       members: [],
     })),
-    startingCash: 100_000,
+    activities: [],
+    startingCash: 1_000,
   };
 }
 
@@ -131,6 +134,7 @@ export function draftProblems(draft: SetupDraft): string[] {
 }
 
 export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
+  const activities = draft.activities.map((a) => a.trim()).filter(Boolean);
   const byId = new Map(profiles.map((p) => [p.id, p]));
   return {
     players: draft.playerIds.map((id) => {
@@ -155,6 +159,7 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
     }),
     // The GM picks each round as the game goes.
     rounds: [],
+    ...(activities.length ? { activities } : {}),
     startingCash: draft.startingCash,
   };
 }
@@ -174,6 +179,7 @@ export function draftFromParty(party: Party, ids: ReadonlyMap<string, string>): 
     ...base,
     name: party.name ?? "",
     playerIds: party.players.map((p) => id(p.name)),
+    activities: party.activities ?? [],
     startingCash: party.startingCash ?? base.startingCash,
     ...(party.players.some((p) => p.statuses)
       ? {

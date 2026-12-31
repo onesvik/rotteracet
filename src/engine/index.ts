@@ -19,6 +19,7 @@ export {
   hasOldStatus,
   leaderboard,
   members,
+  plannedActivity,
   prizeFor,
   RuleError,
   statusCost,

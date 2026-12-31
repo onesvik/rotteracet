@@ -3,7 +3,7 @@ import type { Action } from "./actions";
 import { nextAutoAction } from "./autoplay";
 import { demoConfig, partyConfig } from "./demo";
 import { act, newGame, replay, undo } from "./game";
-import { cashHistory, leaderboard, members } from "./queries";
+import { cashHistory, currentRecord, leaderboard, members } from "./queries";
 import { recapSteps } from "./recap";
 import { advanceBlockers, availableActions, check, fireDestinations } from "./rules";
 import type { Game, GameConfig, Screen, State, StatusId } from "./types";
@@ -300,6 +300,21 @@ describe("GM powers", () => {
     );
     r = run(r, { type: "setRoundType", round: 4, roundType: "standard" });
     expect(r.state.roundTypes[4]).toBe("standard");
+  });
+
+  it("give each round the next activity on the list, unless the GM names it", () => {
+    const config = { ...threeTeams(), rounds: [], activities: ["Beer pong", "Flip cup", "Quiz"] };
+    const play: Action[] = [advance, placings(["rats", "moles", "pigeons"]), spin, advance];
+    let r = start(config);
+    expect(currentRecord(r.state).activityName).toBe("Beer pong");
+    // Swapped for the quiz: beer pong is still to play, so it comes next.
+    r = run(r, { type: "setActivityName", name: "Quiz" }, ...play, advance);
+    expect(currentRecord(r.state).activityName).toBe("Beer pong");
+    r = run(r, ...play, { type: "setActivityName", name: "Stafett", round: 2 }, advance);
+    expect(currentRecord(r.state).activityName).toBe("Stafett");
+    r = run(r, ...play, advance);
+    expect(currentRecord(r.state).activityName).toBe("Flip cup");
+    expect(check(r.state, { type: "setActivityName", name: "X", round: 9 })).toMatch(/next one/);
   });
 
   it("pick each next round as the game goes, until a final round", () => {

@@ -65,6 +65,11 @@ export interface GameConfig {
    * picks the next one's type, and a round without a plan is standard.
    */
   rounds: RoundConfig[];
+  /**
+   * The evening's activities, in order. Each new round gets the first one not played yet,
+   * unless the GM names it.
+   */
+  activities?: string[];
   /** Each team's starting cash, whatever its size. */
   startingCash: number;
 }
@@ -191,6 +196,8 @@ export interface State {
   round: number;
   screen: Screen;
   roundTypes: RoundType[];
+  /** Activity names the GM gave a round before it started, by round. "" means none. */
+  activityNames: Record<number, string>;
   playerOrder: string[];
   companyOrder: string[];
   players: Record<string, PlayerState>;

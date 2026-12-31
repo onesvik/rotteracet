@@ -16,7 +16,8 @@ export type Action =
   /** Pays to cure a member's status. */
   | { type: "treat"; playerId: string; status: StatusId }
   // Activity
-  | { type: "setActivityName"; name: string }
+  /** Names this round's activity, or the next round's when `round` says so. */
+  | { type: "setActivityName"; name: string; round?: number }
   | {
       type: "recordActivity";
       /** Place per company, 1 = first. Ties share a place. */

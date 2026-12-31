@@ -126,9 +126,20 @@ export function Setup({
             <NumberInput
               value={draft.startingCash}
               min={0}
-              step={10_000}
+              step={100}
               onChange={(startingCash) => {
                 setDraft({ ...draft, startingCash });
+              }}
+            />
+          </label>
+          <label>
+            Activities, one per line (each round gets the next one not played yet)
+            <textarea
+              rows={6}
+              placeholder={"Beer pong\nFlip cup"}
+              value={draft.activities.join("\n")}
+              onChange={(e) => {
+                setDraft({ ...draft, activities: e.target.value.split("\n") });
               }}
             />
           </label>
