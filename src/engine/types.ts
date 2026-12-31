@@ -2,7 +2,7 @@ import type { Action } from "./actions";
 import type { Balance } from "./balance";
 
 /**
- * A round's screens. `decisions` is "before the game" (bets, firings, cures), `recap` is the
+ * A round's screens. `decisions` is "Trading" (bets, firings, cures), `recap` is the
  * results. The code says company where the game says team.
  */
 export const SCREENS = ["decisions", "activity", "recap"] as const;

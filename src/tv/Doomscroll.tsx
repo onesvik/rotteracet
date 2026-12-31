@@ -71,7 +71,7 @@ export function Doomscroll({
             );
           })}
         </ul>
-        <p className="muted">A cure before the game stops it.</p>
+        <p className="muted">A cure during trading stops it.</p>
       </div>
     </div>
   );

@@ -380,11 +380,6 @@
   font-weight: 900;
 }
 
-.story .chart {
-  height: 3em;
-  margin: 0;
-}
-
 .scandal-box {
   padding: 0.6em 0.9em;
   background: var(--ink);
@@ -507,22 +502,118 @@
   border-radius: 0.5em;
 }
 
-/* Decisions */
+/* Trading: the activity up next on top, the teams and the orders, the rules below. */
+.trading,
+.tv-body > .trading {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  min-height: 100%;
+}
 
-/* Three columns: the stocks, the companies, and what is being ordered. */
-.floor {
+.trading-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5em;
+  padding: 0.6em 1.2em;
+  border: 2px solid var(--accent);
+  border-radius: 0.8em;
+  background: var(--surface);
+}
+
+.trading-banner > div > strong {
+  font-size: 2.2em;
+  line-height: 1.1;
+}
+
+.trading-banner .rule-box {
+  max-width: 28em;
+  margin: 0;
+}
+
+.trading-body {
   display: grid;
-  grid-template-columns: 15em minmax(0, 1fr) 16em;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 22em;
   gap: 1.2em;
 }
 
-.floor-side,
-.floor-main {
+.trading-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22em, 1fr));
+  align-content: start;
+  gap: 0.8em;
+}
+
+.trading-teams .tv-company {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.trading-teams .tv-company header {
+  margin: 0;
+}
+
+.trading-cash {
+  font-size: 2em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.trading-teams .tags {
+  margin: 0;
+}
+
+.trading-teams .tags:empty {
+  display: none;
+}
+
+.trading-orders {
   display: flex;
   flex-direction: column;
   gap: 0.6em;
   min-width: 0;
 }
+
+.trading-orders .just-in p {
+  font-size: 1.3em;
+}
+
+.trading-orders .order-feed {
+  font-size: 1em;
+}
+
+.how-it-works {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr);
+  gap: 0.8em;
+  font-size: 0.85em;
+}
+
+.how-it-works ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2em 1em;
+  margin: 0.2em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rules-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3em 1.6em;
+  margin: 0;
+  padding: 0.5em 1em;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75em;
+}
+
+/* Decisions */
 
 .floor-label {
   margin: 0;
@@ -562,83 +653,10 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 
-/* A company on the floor: name and money on the left, people and what they may do on the
-   right. The cards share the column's height. */
-.floor .tv-companies {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.floor .tv-company {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 15em) minmax(0, 1fr);
-  grid-template-areas:
-    "head members"
-    "money members"
-    "money tags";
-  align-content: center;
-  gap: 0.3em 1.2em;
-  padding: 0.7em 1em;
-}
-
-.floor .tv-company header {
-  grid-area: head;
-  margin: 0;
-}
-
-/* The office is in the money line instead. */
-.floor .tv-company header > .muted {
-  display: none;
-}
-
-.floor-money {
-  display: flex;
-  flex-direction: column;
-  grid-area: money;
-  align-self: start;
-  font-variant-numeric: tabular-nums;
-}
-
-.floor-money strong {
-  font-size: 1.5em;
-  line-height: 1.1;
-}
-
-.floor-money small {
-  font-size: 0.7em;
-}
-
-.floor .tv-members {
-  grid-area: members;
-  align-self: end;
-  margin: 0;
-}
-
-.floor .tags {
-  grid-area: tags;
-  align-self: start;
-  margin: 0;
-}
-
-.floor-box .chart {
-  height: 2.2em;
-  margin: 0.2em 0;
-}
-
 .tv-root .stock-about {
   color: var(--muted);
   font-size: 0.7em;
   line-height: 1.25;
-}
-
-.shared-box {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3em;
-  margin-top: auto;
-  font-size: 0.8em;
 }
 
 .just-in {
@@ -674,13 +692,6 @@
   border-bottom: 1px solid var(--line);
 }
 
-.floor .draft {
-  flex-direction: column;
-  align-items: flex-start;
-  margin: 0;
-  font-size: 0.9em;
-}
-
 .rule-box {
   margin-top: auto;
   border-color: transparent;
@@ -692,18 +703,6 @@
 
 .rule-box strong {
   color: var(--accent);
-}
-
-.next-box {
-  margin-top: auto;
-}
-
-.rule-box + .next-box {
-  margin-top: 0;
-}
-
-.next-box strong {
-  font-size: 1.3em;
 }
 
 .companies {
@@ -970,12 +969,6 @@
   list-style: none;
   color: var(--muted);
   font-size: 0.85em;
-}
-
-.chart {
-  width: 100%;
-  height: 4em;
-  margin: 0.4em 0;
 }
 
 .holders,
@@ -1810,7 +1803,8 @@
   }
 
   .spread,
-  .floor,
+  .trading-body,
+  .how-it-works,
   .evening,
   .highlights,
   .panels,
@@ -1820,11 +1814,6 @@
 
   .page {
     min-height: 0;
-  }
-
-  .floor .tv-company {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "head" "money" "members" "tags";
   }
 }
 

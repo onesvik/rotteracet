@@ -8,7 +8,7 @@ export type Action =
   // Flow
   | { type: "advance" }
   | { type: "endGame" }
-  // Before the game: what each team shouts
+  // Trading: what each team shouts
   /** Bets `amount` of the company's cash on another company winning the activity. */
   | { type: "bet"; companyId: string; on: string; amount: number }
   /** Fires a member to a company the firing company picks. */

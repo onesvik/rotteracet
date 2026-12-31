@@ -15,7 +15,7 @@ export const roundTypes: Record<RoundType, { emoji: string; label: string; about
 };
 
 export const screens: Record<Screen, { emoji: string; label: string }> = {
-  decisions: { emoji: "🤝", label: "Before the game" },
+  decisions: { emoji: "🤝", label: "Trading" },
   activity: { emoji: "🏆", label: "Activity" },
   recap: { emoji: "💸", label: "Results" },
   end: { emoji: "🏁", label: "End of game" },
