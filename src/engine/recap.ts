@@ -1,6 +1,6 @@
 import type { LedgerKind, State } from "./types";
 
-export type RecapStepKind = "prize" | "bets" | "status" | "slots" | "corrections";
+export type RecapStepKind = "prize" | "bets" | "wheel" | "gym" | "status" | "slots" | "corrections";
 
 export interface RecapEntry {
   companyId: string;
@@ -43,6 +43,10 @@ export function recapSteps(state: State, round: number): RecapStep[] {
   const steps: RecapStep[] = [
     { kind: "prize", note: null, entries: fromLedger(["prize"]) },
     { kind: "bets", note: null, entries: fromLedger(["betWin", "betRefund"]) },
+    ...[...new Set(ledger.filter((e) => e.kind === "wheel").map((e) => e.note ?? ""))].map(
+      (note) => ({ kind: "wheel" as const, note, entries: fromLedger(["wheel"], note) }),
+    ),
+    { kind: "gym", note: null, entries: fromLedger(["gym"]) },
     ...[...new Set(ledger.filter((e) => e.kind === "status").map((e) => e.note ?? ""))].map(
       (note) => ({ kind: "status" as const, note, entries: fromLedger(["status"], note) }),
     ),

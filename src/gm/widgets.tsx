@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { activePlayers, type State } from "../engine";
+import { activePlayers, isCeo, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
 
 export function Card({
@@ -32,6 +32,7 @@ export function PlayerName({ state, id }: { state: State; id: string }) {
   return (
     <span className="player-name">
       <Avatar avatar={p.avatar} /> {p.name}
+      {isCeo(state, id) && <span title="CEO"> 👑</span>}
     </span>
   );
 }

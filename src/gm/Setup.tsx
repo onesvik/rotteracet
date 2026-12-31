@@ -14,6 +14,7 @@ import {
   shuffleCompanies,
   tickerOf,
   toConfig,
+  toggleCeo,
   togglePlayer,
   type SetupDraft,
 } from "./draft";
@@ -282,7 +283,19 @@ export function Setup({
                     }}
                   >
                     <span aria-hidden>⠿</span>
-                    <Avatar avatar={byId.get(id)?.avatar ?? "?"} /> {byId.get(id)?.name}
+                    <Avatar avatar={byId.get(id)?.avatar ?? "?"} />
+                    <span className="grow">{byId.get(id)?.name}</span>
+                    <button
+                      type="button"
+                      className={`ceo-toggle ${c.ceo === id ? "on" : ""}`}
+                      aria-pressed={c.ceo === id}
+                      title={c.ceo === id ? "CEO (tap to undo)" : "Make CEO"}
+                      onClick={() => {
+                        setDraft(toggleCeo(draft, id));
+                      }}
+                    >
+                      👑{c.ceo === id ? " CEO" : ""}
+                    </button>
                   </li>
                 ))}
                 {c.members.length === 0 && <li className="muted small">Drag players here</li>}

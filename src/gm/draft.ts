@@ -9,6 +9,8 @@ export interface DraftCompany {
   members: string[];
   /** The company's own ticker. Empty: made from the name. */
   ticker?: string;
+  /** The CEO the team chose. None: the GM picks one when the game starts. */
+  ceo?: string;
 }
 
 /** The setup form before it becomes a game config. */
@@ -67,7 +69,7 @@ export function setCompanyCount(draft: SetupDraft, count: number): SetupDraft {
   const companies = Array.from({ length: count }, (_, i) => {
     const existing = draft.companies[i];
     return existing
-      ? { ...existing, members: [] as string[] }
+      ? { ...withoutCeo(existing), members: [] as string[] }
       : { id: `c${i + 1}`, name: companyNames[i] ?? `Company ${i + 1}`, members: [] };
   });
   // Re-deal everyone in seating order.
@@ -78,7 +80,7 @@ export function setCompanyCount(draft: SetupDraft, count: number): SetupDraft {
 /** Deals the players into the companies at random, as evenly as possible. */
 export function shuffleCompanies(draft: SetupDraft, seed: string): SetupDraft {
   const order = rng(seed, "teams").shuffle(draft.playerIds);
-  const companies = draft.companies.map((c) => ({ ...c, members: [] as string[] }));
+  const companies = draft.companies.map((c) => ({ ...withoutCeo(c), members: [] as string[] }));
   order.forEach((id, i) => companies[i % companies.length]?.members.push(id));
   return { ...draft, companies };
 }
@@ -88,7 +90,29 @@ export function movePlayer(draft: SetupDraft, playerId: string, companyId: strin
     ...draft,
     companies: draft.companies.map((c) => {
       const members = c.members.filter((id) => id !== playerId);
-      return { ...c, members: c.id === companyId ? [...members, playerId] : members };
+      const ceo = c.ceo === playerId && c.id !== companyId ? undefined : c.ceo;
+      return {
+        ...withoutCeo(c),
+        members: c.id === companyId ? [...members, playerId] : members,
+        ...(ceo ? { ceo } : {}),
+      };
+    }),
+  };
+}
+
+function withoutCeo(c: DraftCompany): DraftCompany {
+  const rest = { ...c };
+  delete rest.ceo;
+  return rest;
+}
+
+/** Makes a player the CEO of their company, or takes the post away again. */
+export function toggleCeo(draft: SetupDraft, playerId: string): SetupDraft {
+  return {
+    ...draft,
+    companies: draft.companies.map((c) => {
+      if (!c.members.includes(playerId)) return c;
+      return c.ceo === playerId ? withoutCeo(c) : { ...c, ceo: playerId };
     }),
   };
 }
@@ -155,6 +179,7 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
         name: c.name.trim(),
         members: c.members,
         ...(ticker ? { ticker } : {}),
+        ...(c.ceo && c.members.includes(c.ceo) ? { ceo: c.ceo } : {}),
       };
     }),
     // The GM picks each round as the game goes.
@@ -197,6 +222,7 @@ export function draftFromParty(party: Party, ids: ReadonlyMap<string, string>): 
       name: c.name ?? "",
       members: c.members.map(id),
       ...(c.ticker === undefined ? {} : { ticker: cleanTicker(c.ticker) }),
+      ...(c.ceo === undefined ? {} : { ceo: id(c.ceo) }),
     })),
   };
 }

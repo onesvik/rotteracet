@@ -10,13 +10,13 @@ describe("party.json", () => {
         name: "Julebord",
         startingCash: 100_000,
         players,
-        companies: [{ members: ["ann", "Bo"] }, { members: ["Cy"] }],
+        companies: [{ members: ["ann", "Bo"], ceo: "bo" }, { members: ["Cy"] }],
         activities: [" Stafett ", "", "Quiz"],
       },
       ["ann.jpg"],
     );
     expect(problems).toEqual([]);
-    expect(party?.companies?.[0]).toEqual({ members: ["Ann", "Bo"] });
+    expect(party?.companies?.[0]).toEqual({ members: ["Ann", "Bo"], ceo: "Bo" });
     expect(party?.activities).toEqual(["Stafett", "Quiz"]);
   });
 

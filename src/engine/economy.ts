@@ -3,6 +3,7 @@ import {
   allCompanies,
   betPayout,
   currentRecord,
+  gymPays,
   hasOldStatus,
   members,
   prizeFor,
@@ -46,6 +47,11 @@ export function resolveRecap(state: State): void {
         if (hasOldStatus(state, p.id, status)) {
           addCash(state, company.id, "status", -statusCost(state, status), status, p.id);
         }
+      }
+    }
+    for (const p of staff) {
+      if (gymPays(state, p.id)) {
+        addCash(state, company.id, "gym", balance.wheel.gym.perRound, "gym", p.id);
       }
     }
     for (const p of staff) {

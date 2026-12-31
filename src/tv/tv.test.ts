@@ -15,6 +15,7 @@ import { buildStrip, reelEase, STOP_INDEX, STRIP_LENGTH } from "./reel";
 const spin = (playerId: string): Moment => ({
   kind: "spin",
   playerId,
+  companyId: "a",
   trigger: { kind: "lastPlace" },
   slot: "alcoholic",
   habit: "downs 12 beers a day",
@@ -66,6 +67,13 @@ describe("TV queue", () => {
     const moments = [bet, ...Array.from({ length: REEL_ROWS + 1 }, (_, i) => spin(`p${i}`))];
     const shows = showsFrom(moments, 0);
     expect(shows.map((s) => (s.kind === "reel" ? s.spins.length : 0))).toEqual([REEL_ROWS, 1]);
+  });
+
+  it("gives the winners and each losing team a reel of their own", () => {
+    const winner: Moment = { ...(spin("w") as SpinMoment), trigger: { kind: "firstPlace" } };
+    const other: Moment = { ...(spin("x") as SpinMoment), companyId: "b" };
+    const shows = showsFrom([winner, spin("a"), spin("b"), other], 0);
+    expect(shows.map((s) => (s.kind === "reel" ? s.spins.length : 0))).toEqual([1, 2, 1]);
   });
 
   it("never shows GM-only moments, and splits reels around other moments", () => {

@@ -90,12 +90,48 @@ export const slots: Record<SlotId, SlotInfo> = {
       "bets on which pigeon leaves first",
     ],
   },
+  gym: {
+    emoji: "💪",
+    label: "Gym arc",
+    kind: "good",
+    tier: "purple",
+    phrase: "started a gym arc",
+    habits: [
+      "posts every leg day on LinkedIn",
+      "brings a protein shake to every meeting",
+      "takes the stairs to the 40th floor",
+    ],
+  },
+  viral: {
+    emoji: "💼",
+    label: "Viral post",
+    kind: "good",
+    tier: "pink",
+    phrase: "went viral on LinkedIn",
+    habits: [
+      "wrote what a toddler taught them about B2B sales",
+      "posted a crying selfie about layoffs",
+      "liked the post from three other accounts",
+    ],
+  },
+  lottery: {
+    emoji: "🎟️",
+    label: "Lottery",
+    kind: "good",
+    tier: "gold",
+    phrase: "won the lottery",
+    habits: [
+      "used the team's birthdays as numbers",
+      "bought the ticket with the team card",
+      "found the ticket in an old jacket",
+    ],
+  },
 };
 
 export const statusInfo: Record<StatusId, { emoji: string; label: string; effect: string }> = {
   alcoholic: { ...slots.alcoholic, effect: "−$30 every round" },
   sugarBaby: { ...slots.sugarBaby, effect: "−$50 every round" },
-  doomscroller: { ...slots.doomscroller, effect: "One place lower in every activity" },
+  doomscroller: { ...slots.doomscroller, effect: "−$40 every round" },
   gambler: { ...slots.gambler, effect: "A slot machine spin every round" },
 };
 

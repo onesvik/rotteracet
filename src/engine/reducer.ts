@@ -4,8 +4,8 @@ import * as drama from "./drama";
 import { advance, recordActivity, settle } from "./flow";
 import { addCash, cureCost, currentRecord, getPlayer } from "./queries";
 import { rng } from "./rng";
-import type { State, StatusId } from "./types";
-import { applySlot, cure, resolveSpin } from "./wheel";
+import { SPIN_GROUPS, type State, type StatusId } from "./types";
+import { applySlot, cure, groupOf, resolveSpin } from "./wheel";
 
 /** Applies a checked action to a state, in place. */
 export function reduce(state: State, action: Action): void {
@@ -54,7 +54,11 @@ export function reduce(state: State, action: Action): void {
       return;
 
     case "spin":
-      // Every waiting spin at once, in order; the TV stacks them as rows.
+      // Every waiting spin at once: the winners first, then the losers, the fired and the
+      // game master's. The TV plays each team's spins as one reel.
+      state.pendingSpins.sort(
+        (a, b) => SPIN_GROUPS.indexOf(groupOf(a.trigger)) - SPIN_GROUPS.indexOf(groupOf(b.trigger)),
+      );
       for (let spin = state.pendingSpins.shift(); spin; spin = state.pendingSpins.shift()) {
         resolveSpin(state, spin);
       }
@@ -95,6 +99,9 @@ export function reduce(state: State, action: Action): void {
     case "removePlayer":
       drama.removePlayer(state, action.playerId);
       return;
+    case "setCeo":
+      drama.setCeo(state, action.companyId, action.playerId);
+      return;
   }
 }
 
@@ -111,6 +118,7 @@ function forceStatus(
   state.moments.push({
     kind: "spin",
     playerId,
+    companyId: getPlayer(state, playerId).companyId,
     trigger: { kind: "gm", text: trigger },
     slot: status,
     habit: r.pick(slots[status].habits),

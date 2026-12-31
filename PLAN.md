@@ -39,8 +39,10 @@ else is gone; it lives in the git history before this change.
 
 - **Players**: pick existing profiles or create new ones.
 - **Teams**: how many (2 or more; every team needs a player), names, tickers (e.g. `$RAT`,
-  made from the name when left blank) and who plays in which (manual or random). Sizes start
-  even, differing by at most one.
+  made from the name when left blank) and who plays in which (drag players between teams,
+  or deal at random). Sizes start even, differing by at most one.
+- **CEOs**: each team chooses its 👑 CEO; the GM taps the crown. A team without one gets
+  asked when the game starts.
 - **Rounds**: none planned. The game goes round by round: the first is standard, and on
   each round's results the GM picks the next one's type (see [Round types](#round-types)).
 - **Activities**: optionally the evening's activities in order (one per line, or
@@ -64,13 +66,14 @@ GM enters it.
 | --- | -------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
 | 1   | Trading  | The activity up next on top, team cards with cash, the orders, the rules (in full in round 1, then one line) | Enter bets, firings and cures                            |
 | 2   | Activity | The activity, then the podium, then the spins                                                                | Enter the placings (ties allowed), run the spins         |
-| 3   | Results  | Money landing on the team cards one effect at a time, then the new order                                     | Pick the next round's type and activity, or end the game |
+| 3   | Results  | Standings as rows: each effect lands on the teams, then the rows move to their new places and show who rose  | Pick the next round's type and activity, or end the game |
 
 After a final round, or when the GM ends the game on the results, comes the end screen
 (see [End of game](#end-of-game)).
 
-A round where any player is a 📱 doomscroller starts with the doomscroll break: the TV plays
-a reel from the party folder in a phone's reels feed, none twice until all have played.
+When any player is a 📱 doomscroller, the results end with the doomscroll break: the TV plays
+a reel from the party folder in a phone's reels feed, none twice until all have played, and
+then the doomscrollers' cost lands.
 
 ## Round types
 
@@ -91,9 +94,6 @@ Every activity is a team activity (relays, flip cup, quizzes in teams).
 - The GM places the teams, ties allowed.
 - **Prize money**: first place $300, last place $0, the places between evenly spread
   (rounded to $10). Ties share the higher place's prize. The final round pays double.
-- **Doomscrollers** pull their team down: after the GM's placings, each team moves one
-  place down per doomscroller in it, and the teams are re-sorted (a tie goes to the GM's
-  order). The podium shows the placings after the pull, with the 📱 that caused it.
 
 ## Bets
 
@@ -103,8 +103,7 @@ Before the activity, each team may bet on **one other team** to win it.
   is placed.
 - **Payout**: a winning bet pays back **3× the stake** (2× with only two teams, where the
   only bet is on the opponent). No odds to read: "if they win, you get three times back".
-- A bet wins if its team places first (after the doomscroll pull; a shared first place
-  counts). A losing bet is gone. Paid in the results.
+- A bet wins if its team places first (a shared first place counts). A losing bet is gone. Paid in the results.
 - Never on your own team. So when the leader wins, everyone who bet on it catches up a
   little.
 
@@ -112,17 +111,22 @@ Before the activity, each team may bet on **one other team** to win it.
 
 Firing is how a team gets rid of a bad habit: the status goes with the player.
 
-- On the screen before the activity, a team may fire **one player per round**. It is free.
-- **The firing team picks where the player goes.** The receiving team has no say.
+- During trading, a team may fire **one player per round**. It is free. Either the **CEO
+  fires** an employee, or the rest of the team stages a **coup** and fires the CEO.
+- After a coup the team picks a new CEO at once, and the GM taps who. Nothing moves on
+  until every team has a CEO. A player who joins a team is never its CEO by default.
+- **The team in last place (least cash when the round started) picks where the player
+  goes**; while every team is level, the GM does. The receiving team has no say.
 - Limits: every team keeps at least two players, and team sizes may differ by at most two
   after the move (the GM only sees destinations that keep that).
 - The fired player spins the wheel at once, with odds pushed toward good: a fired
   alcoholic may well go to therapy and arrive clean. Dumping a habit is a gamble.
 - The player keeps their statuses, so the new team pays for them from the next results.
-- **Layoff round**: every team must fire one player before the activity can start. Each
-  picks the destination as usual; the limits are checked one firing at a time.
+- **Layoff round**: every team must fire one player before the activity can start. The
+  team in last place picks each destination as usual; the limits are checked one firing at a
+  time.
 
-The team decides who to fire however it likes. The GM only enters the result.
+The team decides however it likes. The GM only enters the result.
 
 ## Wheel
 
@@ -136,20 +140,28 @@ One wheel, spun by three kinds of player:
 
 Teams in the middle do not spin.
 
-| Slot            | Effect                                                                                        | Winners | Losers | Fired |
-| --------------- | --------------------------------------------------------------------------------------------- | ------- | ------ | ----- |
-| 😐 Nothing      | Nothing happens.                                                                              | 20%     | 45%    | 40%   |
-| 🧘 Therapy      | Cures one of the player's statuses (the most expensive). With none, the next bad slot misses. | 0%      | 15%    | 40%   |
-| 🍾 Alcoholic    | −$30 every round.                                                                             | 20%     | 10%    | 5%    |
-| 💅 Sugar baby   | −$50 every round.                                                                             | 20%     | 10%    | 5%    |
-| 📱 Doomscroller | The team places one lower in every activity. Starts the doomscroll break.                     | 20%     | 10%    | 5%    |
-| 🎰 Gambler      | A slot machine spin for the team in every results screen (see [Slot machine](#slot-machine)). | 20%     | 10%    | 5%    |
+Nothing is always 40%. The rest goes by group, and the milder an effect, good or bad, the
+likelier it is: the gambler and the doomscroller come up most, the lottery least. The game
+master's own spins (Force) use the GM column.
 
-- A player never lands on a status they already have: those slots drop out of their spin,
-  and the rest scale up.
+| Slot            | Effect                                                                                        | Winners | Losers | Fired | GM  |
+| --------------- | --------------------------------------------------------------------------------------------- | ------- | ------ | ----- | --- |
+| 😐 Nothing      | Nothing happens.                                                                              | 40%     | 40%    | 40%   | 40% |
+| 🎰 Gambler      | A slot machine spin for the team in every results screen (see [Slot machine](#slot-machine)). | 20%     | 14%    | 7%    | 16% |
+| 📱 Doomscroller | −$40 every round, after the doomscroll break.                                                 | 18%     | 12%    | 6%    | 14% |
+| 🍾 Alcoholic    | −$30 every round.                                                                             | 12%     | 8%     | 4%    | 10% |
+| 💅 Sugar baby   | −$50 every round.                                                                             | 10%     | 6%     | 3%    | 8%  |
+| 💪 Gym arc      | +$30 in each of the next three results. Follows the player.                                   | 0%      | 7%     | 13%   | 4%  |
+| 🧘 Therapy      | Cures one of the player's statuses (the most expensive). With none, the next bad slot misses. | 0%      | 6%     | 13%   | 4%  |
+| 💼 Viral post   | +$100 to the team at once.                                                                    | 0%      | 5%     | 9%    | 3%  |
+| 🎟️ Lottery      | +$150 to the team at once.                                                                    | 0%      | 2%     | 5%    | 1%  |
+
+Over 7 rounds with 15 players that is about 30 bad habits and 10 good results.
+
+- A player never lands on a status they already have, or a second gym arc: those slots drop
+  out of their spin, and the rest scale up.
 - Statuses last until cured or until the game ends. They follow the player to a new team.
-- New statuses cost from the next results screen; the doomscroll pull counts from the next
-  activity.
+- New statuses cost from the next results screen.
 - Spins use the seeded random generator, so undo and replay give the same result.
 
 **Cure**: on the screen before the activity, a team can pay to cure a member's status. The
@@ -158,16 +170,18 @@ rule of thumb is "more than three rounds left, cure it":
 
 | Status          | Costs a round            | Cure |
 | --------------- | ------------------------ | ---- |
-| 🍾 Alcoholic    | $30                      | $100 |
+| 🍾 Alcoholic    | $30                      | $90  |
 | 💅 Sugar baby   | $50                      | $150 |
-| 📱 Doomscroller | One place (about $100)   | $250 |
-| 🎰 Gambler      | About $15, but it swings | $50  |
+| 📱 Doomscroller | $40                      | $120 |
+| 🎰 Gambler      | About $15, but it swings | $45  |
 
 Firing is free and hands the habit to a rival, so curing is for when firing is not an
 option (already fired this round, the size limits) or the team wants to keep the player.
 
-**The reel**: a strip of slot cards races past a marker and stops on the result, about five
-seconds, one row per player, stacked (up to 6 at once, more in batches). A short status
+**The reel**: the winners spin first, then the losers, each team in a reel of its own; a
+fired player gets one alone. The title shows ("Winners: {team}"), the players slide in one by
+one, a drumroll, then all the reels start together: a strip of slot cards races past a
+marker and stops on the result, about five seconds, the rows stopping one after another. A short status
 story follows: "{team} won. **Ola** is now **an alcoholic** and keeps a beer in every
 jacket." Texts use the player's name, never he or she.
 
@@ -227,6 +241,7 @@ undo and replay work, and on the TV it looks like a natural one.
 | Round type            | This or next round  | Standard, layoffs or final.                              |
 | Money                 | One or more teams   | A correction, shown in the results as ⚖️ GM.             |
 | Move a player         | One player          | For when the table agrees on something the rules do not. |
+| CEO                   | One team            | Make any member the CEO.                                 |
 
 ## Screens
 

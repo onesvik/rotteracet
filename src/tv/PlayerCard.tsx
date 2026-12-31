@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { statusInfo } from "../content/wheel";
-import { members, STATUSES, type State } from "../engine";
+import { gymActive, isCeo, members, STATUSES, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { CompanyName } from "../ui/CompanyName";
 
@@ -12,6 +12,7 @@ export function StatusIcons({ state, id }: { state: State; id: string }) {
       {STATUSES.filter((s) => p.statuses[s]).map((s) => (
         <span key={s}>{statusInfo[s].emoji}</span>
       ))}
+      {gymActive(state, id) && <span>💪</span>}
     </span>
   );
 }
@@ -52,9 +53,12 @@ export function Member({ state, id }: { state: State; id: string }) {
   const p = state.players[id];
   if (!p) return null;
   return (
-    <span className="tv-member">
+    <span className={`tv-member ${isCeo(state, id) ? "ceo" : ""}`}>
       <Avatar avatar={p.avatar} size="1.5em" />
-      <span>{p.name}</span>
+      <span>
+        {isCeo(state, id) && "👑 "}
+        {p.name}
+      </span>
       <StatusIcons state={state} id={id} />
     </span>
   );

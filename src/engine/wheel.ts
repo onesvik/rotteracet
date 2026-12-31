@@ -1,6 +1,6 @@
 import { slots } from "../content/wheel";
 import type { Balance } from "./balance";
-import { getPlayer } from "./queries";
+import { addCash, gymActive, getPlayer } from "./queries";
 import { rng } from "./rng";
 import type { PendingSpin, SlotId, SpinGroup, State, StatusId, Trigger } from "./types";
 import { STATUSES } from "./types";
@@ -33,10 +33,9 @@ export function slotWeights(
     SlotId,
     number,
   ][];
-  return weights.map(([slot, weight]) => ({
-    value: slot,
-    weight: slot in p.statuses ? 0 : weight,
-  }));
+  const held = (slot: SlotId) =>
+    slot in p.statuses || (slot === "gym" && gymActive(state, playerId));
+  return weights.map(([slot, weight]) => ({ value: slot, weight: held(slot) ? 0 : weight }));
 }
 
 /** The odds the TV reel draws its passing cards from: the group's weights. */
@@ -73,6 +72,7 @@ export function resolveSpin(state: State, spin: PendingSpin): void {
   state.moments.push({
     kind: "spin",
     playerId: p.id,
+    companyId: p.companyId,
     trigger: spin.trigger,
     slot,
     habit: r.pick(slots[slot].habits),
@@ -106,6 +106,13 @@ export function applySlot(state: State, playerId: string, slot: SlotId): StatusI
     case "doomscroller":
     case "gambler":
       giveStatus(state, playerId, slot);
+      return null;
+    case "gym":
+      p.gym = { since: state.round };
+      return null;
+    case "viral":
+    case "lottery":
+      if (p.companyId) addCash(state, p.companyId, "wheel", state.balance.wheel[slot], slot, p.id);
       return null;
   }
 }

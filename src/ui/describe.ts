@@ -17,7 +17,18 @@ export function describeAction(action: Action, state: State): string {
     case "bet":
       return `${company(action.companyId)} bets ${money(action.amount)} on ${company(action.on)}`;
     case "fire":
-      return `${company(action.companyId)} fires ${name(action.playerId)} to ${company(action.to)}`;
+      // Described after it happened, so the coup is in the moments, not in who is CEO now.
+      return state.moments.some(
+        (m) =>
+          m.kind === "fired" &&
+          m.coup &&
+          m.playerId === action.playerId &&
+          m.companyId === action.companyId,
+      )
+        ? `${company(action.companyId)} ousts CEO ${name(action.playerId)} to ${company(action.to)}`
+        : `${company(action.companyId)} fires ${name(action.playerId)} to ${company(action.to)}`;
+    case "setCeo":
+      return `${name(action.playerId)} becomes CEO of ${company(action.companyId)}`;
     case "treat":
       return `${TREATMENT[action.status]} for ${name(action.playerId)}`;
     case "setActivityName":

@@ -1,6 +1,6 @@
 import type { RecapStepKind } from "../engine/recap";
-import type { StatusId } from "../engine/types";
-import { statusInfo } from "./wheel";
+import type { SlotId, StatusId } from "../engine/types";
+import { slots, statusInfo } from "./wheel";
 
 /** The results' steps on the TV: the engine's, plus cash changes no step covers. */
 export type BeatKind = RecapStepKind | "other";
@@ -8,6 +8,8 @@ export type BeatKind = RecapStepKind | "other";
 export const recapLabels: Record<BeatKind, { emoji: string; label: string }> = {
   prize: { emoji: "🏆", label: "Prize money" },
   bets: { emoji: "🎲", label: "Bets that won" },
+  wheel: { emoji: "🎡", label: "Wheel" },
+  gym: { emoji: "💪", label: "Gym arc" },
   status: { emoji: "🍾", label: "Status" },
   slots: { emoji: "🎰", label: "Slot machine" },
   corrections: { emoji: "⚖️", label: "GM" },
@@ -27,6 +29,10 @@ export function recapLabel(kind: BeatKind, note: string | null) {
       emoji: statusInfo[status].emoji,
       label: statusSteps[status] ?? statusInfo[status].label,
     };
+  }
+  if (kind === "wheel" && note && note in slots) {
+    const slot = slots[note as SlotId];
+    return { emoji: slot.emoji, label: slot.label };
   }
   return recapLabels[kind];
 }

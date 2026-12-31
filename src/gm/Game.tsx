@@ -108,12 +108,11 @@ export function Game({
   const shown = looking ?? state.screen;
   const index = state.screen === "end" ? SCREENS.length : SCREENS.indexOf(state.screen);
   const type = state.roundTypes[state.round] ?? "standard";
-  const nextType = state.roundTypes[state.round + 1] ?? "standard";
   const nextLabel =
     state.screen === "recap"
       ? type === "final"
         ? "Finish the game"
-        : `Next round: ${roundTypes[nextType].emoji} ${roundTypes[nextType].label}`
+        : "Start the next round"
       : `Next: ${screens[SCREENS[index + 1] ?? "end"].label}`;
   const activity = over ? null : currentRecord(state).activityName;
 
@@ -128,7 +127,7 @@ export function Game({
                 {over
                   ? "Game over"
                   : `${quarter(state.round)} · Round ${state.round + 1} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
-                {activity ? ` · ${activity}` : ""}
+                {activity && shown !== "activity" ? ` · ${activity}` : ""}
               </small>
             </div>
             {!over && (
@@ -154,6 +153,7 @@ export function Game({
                 type="button"
                 className="primary next"
                 disabled={!available.canAdvance}
+                title={available.blockers.join(" · ") || undefined}
                 onClick={() => {
                   setLook(null);
                   dispatch({ type: "advance" });
@@ -192,39 +192,55 @@ export function Game({
             >
               ⚡ Force
             </button>
-            <span className="tools-group" aria-label="TV">
-              <span className="muted small">TV</span>
-              <span className="segmented">
+            {paused && (
+              <button
+                type="button"
+                className="on"
+                title="The TV shows the logo and the leaderboard"
+                onClick={() => {
+                  setPaused(false);
+                }}
+              >
+                ▶️ Resume TV
+              </button>
+            )}
+            <details className="tv-menu">
+              <summary title="Control the TV window">⋯</summary>
+              <div
+                className="tv-menu-items"
+                onClick={(e) => {
+                  e.currentTarget.closest("details")?.removeAttribute("open");
+                }}
+              >
                 <button
                   type="button"
-                  className={paused ? "on" : ""}
-                  title="Pause the TV: it shows the logo and the leaderboard"
                   onClick={() => {
                     setPaused(!paused);
                   }}
                 >
-                  {paused ? "▶️ Resume" : "⏸️ Pause"}
+                  {paused ? "▶️ Resume the TV" : "⏸️ Pause the TV"}
+                  <small>Shows the logo and the leaderboard</small>
                 </button>
                 <button
                   type="button"
-                  title="TV: skip the animation or show the next step"
                   onClick={() => {
                     broadcast({ type: "cue", cue: "next" });
                   }}
                 >
                   ⏭️ Next step
+                  <small>Skip the animation, or show the next line</small>
                 </button>
                 <button
                   type="button"
-                  title="TV: show everything on this screen"
                   onClick={() => {
                     broadcast({ type: "cue", cue: "all" });
                   }}
                 >
                   ⏩ Show all
+                  <small>Everything on this screen at once</small>
                 </button>
-              </span>
-            </span>
+              </div>
+            </details>
             <button
               type="button"
               className="tools-home"
@@ -235,13 +251,6 @@ export function Game({
             </button>
           </div>
         </div>
-        {!over && available.blockers.length > 0 && (
-          <div className="blockers">
-            {available.blockers.map((b) => (
-              <span key={b}>⛔ {b}</span>
-            ))}
-          </div>
-        )}
         {looking && (
           <div className="blockers look">
             👀 Looking back at {screens[looking].label}. Nothing here can change.{" "}
@@ -255,13 +264,13 @@ export function Game({
             </button>
           </div>
         )}
-        {/* The live decisions screen has its own three panes, the companies among them. */}
-        <div className={`gm-body ${shown === "decisions" && !looking ? "wide" : ""}`}>
+        {/* Only the results need the standings beside them. */}
+        <div className={`gm-body ${shown === "recap" ? "" : "wide"}`}>
           <main className="gm-main">
             {!looking && <Pending />}
             <ScreenPanel screen={shown} live={!looking} onExit={onExit} />
           </main>
-          {(shown !== "decisions" || looking) && (
+          {shown === "recap" && (
             <aside className="gm-side">
               <Leaderboard state={state} />
             </aside>

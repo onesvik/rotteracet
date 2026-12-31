@@ -2,18 +2,43 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { slots, statusInfo, triggerText } from "../content/wheel";
 import { groupOf, type SpinGroup, type State } from "../engine";
 import { Avatar } from "../ui/Avatar";
-import { Doomscroll } from "./Doomscroll";
-import { MOMENT_MS, ROW_DELAY_MS, SPIN_MS, STORY_MS, type Show } from "./queue";
+import {
+  INTRO_DRUM_MS,
+  INTRO_ROW_MS,
+  INTRO_TITLE_MS,
+  introMs,
+  MOMENT_MS,
+  ROW_DELAY_MS,
+  SPIN_MS,
+  STORY_MS,
+  type Show,
+  type SpinMoment,
+} from "./queue";
 import { buildStrip, reelEase, STOP_INDEX } from "./reel";
-import { explosion, reveal, sting, tick } from "./sound";
+import { drumroll, explosion, pop, reveal, rise, sting, tick, whoosh } from "./sound";
 
-/** The tag beside a spinner: why they spin, which sets the odds. */
-const GROUP_TAGS: Record<SpinGroup, string> = {
-  winners: "Winners: bad odds",
-  losers: "Losers: good odds",
-  fired: "Fired: best odds",
-  gm: "Game master",
+/** The odds each group spins with. */
+const GROUP_ODDS: Record<SpinGroup, string> = {
+  winners: "Bad odds",
+  losers: "Good odds",
+  fired: "Best odds",
+  gm: "Normal odds",
 };
+
+/** The reel's headline: who spins, and why. */
+function reelTitle(m: SpinMoment, state: State): string {
+  const team = state.companies[m.companyId ?? ""]?.name ?? "";
+  switch (groupOf(m.trigger)) {
+    case "winners":
+      return `🏆 Winners: ${team}`;
+    case "losers":
+      return `💀 Losers: ${team}`;
+    case "fired":
+      return `🔥 Fired: ${state.players[m.playerId]?.name ?? ""}`;
+    case "gm":
+      return "🎡 The game master spins";
+  }
+}
 
 /** Card width in px, gap included. Matches .reel-card in tv.css. */
 const CARD = 150;
@@ -34,8 +59,6 @@ export function Overlay({
     <div className="overlay">
       {show.kind === "reel" ? (
         <Reel show={show} state={state} skip={skip} onDone={onDone} />
-      ) : show.moment.kind === "doomscroll" ? (
-        <DoomscrollShow show={show} state={state} skip={skip} onDone={onDone} />
       ) : (
         <MomentCard show={show} state={state} skip={skip} onDone={onDone} />
       )}
@@ -53,22 +76,6 @@ function useSkip(skip: number, onSkip: () => void) {
   useEffect(() => {
     if (skip !== first.current) latest.current();
   }, [skip]);
-}
-
-function DoomscrollShow({
-  show,
-  state,
-  skip,
-  onDone,
-}: {
-  show: Extract<Show, { kind: "moment" }>;
-  state: State;
-  skip: number;
-  onDone: () => void;
-}) {
-  useSkip(skip, onDone);
-  if (show.moment.kind !== "doomscroll") return null;
-  return <Doomscroll moment={show.moment} index={show.at} state={state} onDone={onDone} />;
 }
 
 function Reel({
@@ -93,10 +100,42 @@ function Reel({
   const window = useRef<HTMLDivElement>(null);
   const tracks = useRef<(HTMLDivElement | null)[]>([]);
   const [stopped, setStopped] = useState(0);
-  const [phase, setPhase] = useState<"spinning" | "stories">("spinning");
+  const [phase, setPhase] = useState<"intro" | "spinning" | "stories">("intro");
+  const [entered, setEntered] = useState(0);
   const finishNow = useRef(false);
 
+  // The intro: the title, then the spinners slide in one by one, then a drumroll.
   useEffect(() => {
+    if (phase !== "intro") return;
+    pop();
+    const timers = [
+      ...rows.map((_, i) =>
+        setTimeout(
+          () => {
+            setEntered(i + 1);
+            rise(i);
+          },
+          INTRO_TITLE_MS + i * INTRO_ROW_MS,
+        ),
+      ),
+      setTimeout(
+        () => {
+          drumroll((INTRO_DRUM_MS - 150) / 1000);
+        },
+        INTRO_TITLE_MS + rows.length * INTRO_ROW_MS,
+      ),
+      setTimeout(() => {
+        whoosh();
+        setPhase("spinning");
+      }, introMs(rows.length)),
+    ];
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [phase, rows]);
+
+  useEffect(() => {
+    if (phase !== "spinning") return;
     const width = window.current?.clientWidth ?? 1200;
     const start = performance.now();
     const lastCard = rows.map(() => -1);
@@ -139,39 +178,54 @@ function Reel({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [rows]);
+  }, [rows, phase]);
 
   useEffect(() => {
     if (phase !== "stories") return;
-    const timer = setTimeout(onDone, STORY_MS + rows.length * 1000);
+    const timer = setTimeout(onDone, STORY_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [phase, onDone, rows.length]);
+  }, [phase, onDone]);
 
   useSkip(skip, () => {
-    if (phase === "stories" || stopped >= rows.length) onDone();
-    else finishNow.current = true;
+    if (phase === "stories" || stopped >= rows.length) {
+      onDone();
+      return;
+    }
+    finishNow.current = true;
+    setEntered(rows.length);
+    setPhase("spinning");
   });
 
   const nameOf = (id: string) => state.players[id]?.name ?? id;
   const companyOf = (id: string) => state.companies[id]?.name ?? id;
+  const first = rows[0]?.moment;
   return (
     <div className={`reel ${rows.length > 3 ? "compact" : ""}`}>
+      {first && (
+        <header className={`reel-title ${groupOf(first.trigger)}`}>
+          <h2>{reelTitle(first, state)}</h2>
+          <span className={`wheel-tag ${groupOf(first.trigger)}`}>
+            {GROUP_ODDS[groupOf(first.trigger)]}
+          </span>
+        </header>
+      )}
       <div className="reel-window" ref={window}>
         <div className="reel-marker" />
         {rows.map((row, i) => {
           const p = state.players[row.moment.playerId];
           const landed = i < stopped;
           return (
-            <div key={i} className="reel-row">
+            <div key={i} className={`reel-row ${i < entered ? "in" : ""}`}>
               <div className="reel-who">
                 {p && <Avatar avatar={p.avatar} size="1.6em" />}
                 <strong>{p?.name}</strong>
-                <span className="muted">{triggerText(row.moment.trigger, nameOf, companyOf)}</span>
-                <span className={`wheel-tag ${groupOf(row.moment.trigger)}`}>
-                  {GROUP_TAGS[groupOf(row.moment.trigger)]}
-                </span>
+                {groupOf(row.moment.trigger) === "fired" && (
+                  <span className="muted">
+                    {triggerText(row.moment.trigger, nameOf, companyOf)}
+                  </span>
+                )}
               </div>
               <div className="reel-strip">
                 <div
@@ -233,11 +287,27 @@ function describe(show: Extract<Show, { kind: "moment" }>, state: State): CardTe
   const company = (id: string) => state.companies[id]?.name ?? id;
   switch (m.kind) {
     case "fired":
+      if (m.coup) {
+        return {
+          emoji: "🗡️",
+          title: `Coup! ${company(m.companyId)} ousted CEO ${name(m.playerId)}`,
+          text: `${name(m.playerId)} goes to ${company(m.to)}, and spins the wheel.`,
+          tone: "boom",
+          playerId: m.playerId,
+        };
+      }
       return {
         emoji: "🔥",
         title: `${company(m.companyId)} fired ${name(m.playerId)}`,
         text: `${name(m.playerId)} goes to ${company(m.to)}, and spins the wheel.`,
         tone: "bad",
+        playerId: m.playerId,
+      };
+    case "ceo":
+      return {
+        emoji: "👑",
+        title: `${name(m.playerId)} is the new CEO of ${company(m.companyId)}`,
+        tone: "good",
         playerId: m.playerId,
       };
     case "joined":

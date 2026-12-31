@@ -15,6 +15,8 @@ export interface PartyCompany {
   members: string[];
   name?: string;
   ticker?: string;
+  /** A member's name. */
+  ceo?: string;
 }
 
 /** party/party.json: everything that can be set up before the party. */
@@ -116,6 +118,10 @@ export function parseParty(
           problems.push(`${where}: name and ticker must be text`);
         }
         const members = c.members.flatMap((m) => playerName(m, where) ?? []);
+        const ceo = c.ceo === undefined ? undefined : (playerName(c.ceo, where) ?? undefined);
+        if (ceo !== undefined && !members.includes(ceo)) {
+          problems.push(`${where}: the CEO ${ceo} is not a member`);
+        }
         for (const m of members) {
           if (placed.has(m)) problems.push(`${m} is in more than one company`);
           placed.add(m);
@@ -124,6 +130,7 @@ export function parseParty(
           members,
           ...(typeof c.name === "string" && c.name.trim() ? { name: c.name.trim() } : {}),
           ...(typeof c.ticker === "string" && c.ticker.trim() ? { ticker: c.ticker.trim() } : {}),
+          ...(ceo !== undefined ? { ceo } : {}),
         });
       }
       for (const p of players) {
