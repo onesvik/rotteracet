@@ -91,9 +91,8 @@ export function Home({
       {party && (
         <p className="muted">
           🎉 Party folder: {party.players.length} players
-          {party.companies ? `, ${party.companies.length} companies` : ""}
-          {party.rounds ? `, ${party.rounds.length} rounds` : ""}, {partyReels.length} doomscroll
-          reels.
+          {party.companies ? `, ${party.companies.length} companies` : ""}, {partyReels.length}{" "}
+          doomscroll reels.
         </p>
       )}
       {partyProblems.length > 0 && (

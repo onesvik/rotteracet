@@ -301,4 +301,18 @@ describe("GM powers", () => {
     r = run(r, { type: "setRoundType", round: 4, roundType: "standard" });
     expect(r.state.roundTypes[4]).toBe("standard");
   });
+
+  it("pick each next round as the game goes, until a final round", () => {
+    const config = { ...threeTeams(), rounds: [] };
+    let r = start(config);
+    const play: Action[] = [advance, placings(["rats", "moles", "pigeons"]), spin, advance];
+    expect(check(r.state, { type: "setRoundType", round: 2, roundType: "final" })).toMatch(
+      /next one/,
+    );
+    r = run(r, ...play, { type: "setRoundType", round: 1, roundType: "layoffs" }, advance);
+    expect(r.state.round).toBe(1);
+    expect(r.state.roundTypes).toEqual(["standard", "layoffs"]);
+    r = run(r, { type: "setRoundType", round: 1, roundType: "final" }, ...play, advance);
+    expect(r.state.screen).toBe("end");
+  });
 });

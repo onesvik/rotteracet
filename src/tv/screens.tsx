@@ -297,7 +297,7 @@ export function EndTv({ state }: { state: State }) {
           <header>
             <strong>📈 The evening</strong>
             <small className="muted">
-              {quarter(0)} → {quarter(state.roundTypes.length - 1)}
+              {quarter(0)} → {quarter(state.round)}
             </small>
           </header>
           <EndChart state={state} />

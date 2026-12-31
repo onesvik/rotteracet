@@ -11,13 +11,11 @@ describe("party.json", () => {
         startingCash: 100_000,
         players,
         companies: [{ members: ["ann", "Bo"] }, { members: ["Cy"] }],
-        rounds: [{ type: "standard", activity: " Stafett " }, { type: "final" }],
       },
       ["ann.jpg"],
     );
     expect(problems).toEqual([]);
     expect(party?.companies?.[0]).toEqual({ members: ["Ann", "Bo"] });
-    expect(party?.rounds).toEqual([{ type: "standard", activity: "Stafett" }, { type: "final" }]);
   });
 
   it("gives a test player every status", () => {
@@ -45,7 +43,6 @@ describe("party.json", () => {
       {
         players: [...players, { name: "ann" }],
         companies: [{ members: ["Ann", "Zed"] }, { members: ["Bo", "Ann"] }],
-        rounds: [{ type: "party" }],
       },
       [],
     );
@@ -56,7 +53,6 @@ describe("party.json", () => {
       "Company 1: Zed is not in players",
       "Ann is in more than one company",
       "Cy is in no company",
-      "Round 1: type must be one of standard, layoffs, final",
     ]);
   });
 });

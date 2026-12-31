@@ -60,6 +60,10 @@ export interface RoundConfig {
 export interface GameConfig {
   players: PlayerConfig[];
   companies: CompanyConfig[];
+  /**
+   * Rounds planned ahead, for bots and demos. The GM plans none: after each round the GM
+   * picks the next one's type, and a round without a plan is standard.
+   */
   rounds: RoundConfig[];
   /** Each team's starting cash, whatever its size. */
   startingCash: number;

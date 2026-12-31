@@ -1,8 +1,8 @@
 # The party folder
 
-Set up a whole party in advance: players with photos, companies, rounds and the reels for
-doomscroll breaks. On the day, the GM only names the companies, picks their tickers and
-CEOs, and starts.
+Set up a whole party in advance: players with photos, teams and the reels for doomscroll
+breaks. On the day, the GM only names the teams, picks their tickers, and starts. Rounds
+are not planned: the GM picks each next round's type during the game.
 
 1. Copy this folder to `party/` in the repo root: `cp -r party.example party`.
    `party/` is in `.gitignore`. Never commit it, and never put it anywhere else in the repo:
@@ -19,13 +19,12 @@ CEOs, and starts.
 
 Only `players` is required. Everything else can still be changed in the setup.
 
-| Field          | What                                                                                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`         | The game's name.                                                                                                                                     |
-| `startingCash` | Starting cash per company, whole dollars.                                                                                                            |
-| `players`      | `name`, and `photo` (a file in `photos/`) or `emoji`. Neither: a random animal. `statuses`: `"all"` or a list, to try them from round 1.             |
-| `companies`    | 2 or more. `members` by name; optional `name`, `ticker` and `ceo`. Leave `name` out to name it at the table. Without `companies`, deal in the setup. |
-| `rounds`       | `type` (standard, boardMeeting, transferWindow, recession, bullMarket, final), `mode` (individual or team, default individual), `activity`.          |
+| Field          | What                                                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | The game's name.                                                                                                                              |
+| `startingCash` | Starting cash per company, whole dollars.                                                                                                     |
+| `players`      | `name`, and `photo` (a file in `photos/`) or `emoji`. Neither: a random animal. `statuses`: `"all"` or a list, to try them from round 1.      |
+| `companies`    | 2 or more. `members` by name; optional `name` and `ticker`. Leave `name` out to name it at the table. Without `companies`, deal in the setup. |
 
 Photos: jpg, png or webp (not HEIC; convert iPhone photos first). They are cropped square
 and shrunk, so any size works.

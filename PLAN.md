@@ -41,13 +41,13 @@ else is gone; it lives in the git history before this change.
 - **Teams**: how many (2 or more; every team needs a player), names, tickers (e.g. `$RAT`,
   made from the name when left blank) and who plays in which (manual or random). Sizes start
   even, differing by at most one.
-- **Rounds**: how many, and the type of each (see [Round types](#round-types)). Presets
-  fill the planner: "Standard evening (10 rounds)" and "Short evening (6 rounds)".
-- **Activities**: optionally the name per round (free text, e.g. "Flip cup"). The GM can
-  change it until the activity is played.
+- **Rounds**: none planned. The game goes round by round: the first is standard, and on
+  each round's results the GM picks the next one's type (see [Round types](#round-types)).
+- **Activities**: the GM names each round's activity on the screen before it (free text,
+  e.g. "Flip cup"), and can change it until the activity is played.
 - **Starting cash**: the same for every team, $1,000.
 - **Party folder**: `party/` in the repo root (in `.gitignore`, see `party.example/`) holds
-  the players with photos, the teams, the rounds and the doomscroll reels. It only works
+  the players with photos, the teams and the doomscroll reels. It only works
   when the app runs locally (`pnpm dev`); the public site never has it. For a test run, a
   player can start with statuses (`"statuses": "all"`).
 
@@ -62,9 +62,10 @@ GM enters it.
 | --- | --------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
 | 1   | Before the game | Round banner, the activity up next, the cash chart, team cards, the bets placed | Activity name; enter bets, firings and cures     |
 | 2   | Activity        | The activity, then the podium, then the spins                                   | Enter the placings (ties allowed), run the spins |
-| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart      | Next round                                       |
+| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart      | Pick the next round's type, or end the game      |
 
-After the final round comes the end screen (see [End of game](#end-of-game)).
+After a final round, or when the GM ends the game on the results, comes the end screen
+(see [End of game](#end-of-game)).
 
 A round where any player is a 📱 doomscroller starts with the doomscroll break: the TV plays
 a reel from the party folder in a phone's reels feed, none twice until all have played.
@@ -77,8 +78,8 @@ a reel from the party folder in a phone's reels feed, none twice until all have 
 | Layoffs  | Every team must fire one player before the activity (see [Firing](#firing)). |
 | Final    | Double prize money. Then the game ends.                                      |
 
-The presets put one layoff round in the middle (round 5 of 10, round 3 of 6) and the final
-last. The GM can change a later round's type during the game.
+Every round is standard unless the GM picks otherwise on the results before it. The GM can
+still change the current round's type before its activity.
 
 ## Activities
 
@@ -203,7 +204,7 @@ Then the cash chart moves one round on, and the cards reorder by cash with rank 
 
 ## End of game
 
-After the final round's results, the team with the most cash wins. Each player's profile
+After the last round's results, the team with the most cash wins. Each player's profile
 gets the game, and a win if their team won.
 
 The TV shows the winning team and its players, every team's cash over the whole game in one
@@ -221,7 +222,7 @@ undo and replay work, and on the TV it looks like a natural one.
 | Spin the wheel        | One or more players | Base odds.                                               |
 | Pick the wheel result | One player          | The wheel still spins, but lands where the GM chose.     |
 | Cure a status         | One player          | Free.                                                    |
-| Round type            | A later round       | Make it a layoff round or a standard one.                |
+| Round type            | This or next round  | Standard, layoffs or final.                              |
 | Money                 | One or more teams   | A correction, shown in the results as ⚖️ GM.             |
 | Move a player         | One player          | For when the table agrees on something the rules do not. |
 
@@ -231,7 +232,7 @@ undo and replay work, and on the TV it looks like a natural one.
 
 - Start page: resume the newest unfinished game, saved games (open, export, delete),
   import, and the profiles.
-- Setup and round planner.
+- Setup.
 - The GM side of each round screen. Before the activity: tap a team, then one tap per
   order (bet an amount on X, fire Y to Z, cure a status), with the round's orders
   listed to read back.

@@ -20,7 +20,9 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     seed,
     round: 0,
     screen: "decisions",
-    roundTypes: config.rounds.map((r) => (ROUND_TYPES.includes(r.type) ? r.type : "standard")),
+    roundTypes: config.rounds.length
+      ? config.rounds.map((r) => (ROUND_TYPES.includes(r.type) ? r.type : "standard"))
+      : ["standard"],
     playerOrder: config.players.map((p) => p.id),
     companyOrder: config.companies.map((c) => c.id),
     players: {},
@@ -78,7 +80,6 @@ function validateConfig(config: GameConfig): void {
   if (ids.size !== config.players.length) throw new RuleError("Player ids must be unique");
   if (config.players.length < 2) throw new RuleError("A game needs at least 2 players");
   if (config.companies.length < 2) throw new RuleError("A game needs at least 2 teams");
-  if (config.rounds.length < 1) throw new RuleError("A game needs at least 1 round");
   for (const p of config.players) {
     const unknown = p.statuses?.find((s) => !STATUSES.includes(s));
     if (unknown !== undefined) throw new RuleError(`${p.name} has an unknown status ${unknown}`);
@@ -133,11 +134,13 @@ export function advance(state: State): void {
   if (state.screen === "end") throw new RuleError("The game is over");
   const next = SCREENS[SCREENS.indexOf(state.screen) + 1];
   if (next === undefined) {
-    if (state.round + 1 >= state.roundTypes.length) {
+    // The game goes on until a final round is played or the GM ends it.
+    if (currentType(state) === "final") {
       settle(state);
       return;
     }
     state.round++;
+    state.roundTypes[state.round] ??= "standard";
     state.screen = "decisions";
     enterRound(state);
     return;

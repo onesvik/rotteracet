@@ -1,5 +1,5 @@
-import { companyNames, roundPresets } from "../content/rounds";
-import { rng, type GameConfig, type RoundConfig, type StatusId } from "../engine";
+import { companyNames } from "../content/rounds";
+import { rng, type GameConfig, type StatusId } from "../engine";
 import type { Party } from "../party";
 import type { Profile } from "../storage";
 
@@ -17,14 +17,12 @@ export interface SetupDraft {
   /** Chosen profile ids, in seating order. */
   playerIds: string[];
   companies: DraftCompany[];
-  rounds: RoundConfig[];
   startingCash: number;
   /** Statuses a player starts with, by profile id. Only party.json sets them. */
   statuses?: Record<string, StatusId[]>;
 }
 
 export function emptyDraft(): SetupDraft {
-  const preset = roundPresets[0];
   return {
     name: "",
     playerIds: [],
@@ -33,7 +31,6 @@ export function emptyDraft(): SetupDraft {
       name: companyNames[i] ?? `Company ${i + 1}`,
       members: [],
     })),
-    rounds: preset ? preset.rounds() : [{ type: "standard" }],
     startingCash: 100_000,
   };
 }
@@ -116,7 +113,6 @@ export function tickerOf(company: DraftCompany): string {
 export function draftProblems(draft: SetupDraft): string[] {
   const problems: string[] = [];
   if (draft.playerIds.length < 2) problems.push("Pick at least 2 players");
-  if (draft.rounds.length < 1) problems.push("Plan at least 1 round");
   if (!Number.isInteger(draft.startingCash) || draft.startingCash < 0) {
     problems.push("Starting cash must be a whole number");
   }
@@ -157,10 +153,8 @@ export function toConfig(draft: SetupDraft, profiles: Profile[]): GameConfig {
         ...(ticker ? { ticker } : {}),
       };
     }),
-    rounds: draft.rounds.map((r) => ({
-      type: r.type,
-      ...(r.activity?.trim() ? { activity: r.activity.trim() } : {}),
-    })),
+    // The GM picks each round as the game goes.
+    rounds: [],
     startingCash: draft.startingCash,
   };
 }
@@ -180,7 +174,6 @@ export function draftFromParty(party: Party, ids: ReadonlyMap<string, string>): 
     ...base,
     name: party.name ?? "",
     playerIds: party.players.map((p) => id(p.name)),
-    rounds: party.rounds ?? base.rounds,
     startingCash: party.startingCash ?? base.startingCash,
     ...(party.players.some((p) => p.statuses)
       ? {

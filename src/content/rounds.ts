@@ -1,4 +1,4 @@
-import type { RoundConfig, RoundType, Screen } from "../engine/types";
+import type { RoundType, Screen } from "../engine/types";
 
 export const roundTypes: Record<RoundType, { emoji: string; label: string; about: string }> = {
   standard: { emoji: "📅", label: "Standard", about: "Bet, play, get paid." },
@@ -20,37 +20,6 @@ export const screens: Record<Screen, { emoji: string; label: string }> = {
   recap: { emoji: "💸", label: "Results" },
   end: { emoji: "🏁", label: "End of game" },
 };
-
-const STANDARD_EVENING: RoundType[] = [
-  "standard",
-  "standard",
-  "standard",
-  "standard",
-  "layoffs",
-  "standard",
-  "standard",
-  "standard",
-  "standard",
-  "final",
-];
-
-const SHORT_EVENING: RoundType[] = [
-  "standard",
-  "standard",
-  "layoffs",
-  "standard",
-  "standard",
-  "final",
-];
-
-function plan(types: RoundType[]): RoundConfig[] {
-  return types.map((type) => ({ type }));
-}
-
-export const roundPresets: { label: string; rounds: () => RoundConfig[] }[] = [
-  { label: "Standard evening (10 rounds)", rounds: () => plan(STANDARD_EVENING) },
-  { label: "Short evening (6 rounds)", rounds: () => plan(SHORT_EVENING) },
-];
 
 export const companyNames = [
   "Rat Capital",
