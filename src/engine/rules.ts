@@ -198,8 +198,12 @@ function checkOrThrow(state: State, action: Action): string | null {
       return SLOTS.includes(action.slot) ? null : "Unknown wheel slot";
     case "setRoundType":
       if (!ROUND_TYPES.includes(action.roundType)) return "Unknown round type";
-      if (action.round < state.round || action.round >= state.roundTypes.length) {
-        return "Pick this round or a later one";
+      // Any planned round, or the next one: the GM picks it on the results screen.
+      if (
+        action.round < state.round ||
+        action.round >= Math.max(state.roundTypes.length, state.round + 2)
+      ) {
+        return "Pick this round or the next one";
       }
       return action.round === state.round && !deciding(state)
         ? "This round's type can only change before the activity"

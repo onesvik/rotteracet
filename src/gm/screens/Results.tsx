@@ -1,8 +1,63 @@
 import { recapLabel } from "../../content/recap";
-import { allCompanies, currentRecord, leaderboard, recapSteps } from "../../engine";
-import { money, signedMoney } from "../../ui/format";
+import { roundTypes } from "../../content/rounds";
+import {
+  allCompanies,
+  currentRecord,
+  currentType,
+  leaderboard,
+  recapSteps,
+  ROUND_TYPES,
+} from "../../engine";
+import { money, quarter, signedMoney } from "../../ui/format";
 import { useGame } from "../context";
-import { Card, CompanyName } from "../widgets";
+import { Card, CompanyName, ConfirmButton } from "../widgets";
+
+/** The GM picks what the next round is, or ends the game here. */
+export function NextRound() {
+  const { state, dispatch } = useGame();
+  if (currentType(state) === "final") {
+    return (
+      <Card title="🏁 That was the final round">
+        <p className="muted">The game ends when you go on: the team with the most cash wins.</p>
+      </Card>
+    );
+  }
+  const next = state.round + 1;
+  const type = state.roundTypes[next] ?? "standard";
+  return (
+    <Card
+      title={`⏭️ Next round: ${quarter(next)}`}
+      actions={
+        <ConfirmButton
+          className="danger"
+          confirm="End it now"
+          onConfirm={() => {
+            dispatch({ type: "endGame" });
+          }}
+        >
+          🏁 End the game here
+        </ConfirmButton>
+      }
+    >
+      <div className="segmented">
+        {ROUND_TYPES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={t === type ? "on" : ""}
+            aria-pressed={t === type}
+            onClick={() => {
+              if (t !== type) dispatch({ type: "setRoundType", round: next, roundType: t });
+            }}
+          >
+            {roundTypes[t].emoji} {roundTypes[t].label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small">{roundTypes[type].about}</p>
+    </Card>
+  );
+}
 
 /** Each step of the results as a row, each team as a column, and what it all added up to. */
 export function Recap() {

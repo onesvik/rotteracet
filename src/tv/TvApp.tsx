@@ -181,7 +181,7 @@ function TvHeader({ state }: { state: State }) {
   return (
     <header className="tv-header">
       <span>
-        🐀 {quarter(state.round)} · {state.round + 1}/{state.roundTypes.length}
+        🐀 {quarter(state.round)} · Round {state.round + 1}
       </span>
       <ol className="phases" aria-label="This round">
         {SCREENS.map((s, i) => (

@@ -256,7 +256,8 @@ function MovePlayer() {
 function RoundTypeForm() {
   const { state, dispatch } = useGame();
   const first = state.screen === "decisions" ? state.round : state.round + 1;
-  const rounds = Array.from({ length: state.roundTypes.length - first }, (_, i) => first + i);
+  const last = Math.max(state.roundTypes.length, state.round + 2);
+  const rounds = Array.from({ length: last - first }, (_, i) => first + i);
   const [round, setRound] = useState(first);
   const [type, setType] = useState<RoundType>("layoffs");
   if (rounds.length === 0) return <p className="muted small">No rounds left to change.</p>;

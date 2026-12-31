@@ -18,7 +18,7 @@ import { Leaderboard } from "./Leaderboard";
 import { Pending } from "./Pending";
 import { Activity } from "./screens/Activity";
 import { Decisions } from "./screens/Decisions";
-import { End, Recap } from "./screens/Results";
+import { End, NextRound, Recap } from "./screens/Results";
 
 export function Game({
   session,
@@ -107,14 +107,14 @@ export function Game({
     look && look.round === state.round && look.screen !== state.screen ? look.screen : null;
   const shown = looking ?? state.screen;
   const index = state.screen === "end" ? SCREENS.length : SCREENS.indexOf(state.screen);
-  const lastRound = state.round + 1 >= state.roundTypes.length;
+  const type = state.roundTypes[state.round] ?? "standard";
+  const nextType = state.roundTypes[state.round + 1] ?? "standard";
   const nextLabel =
     state.screen === "recap"
-      ? lastRound
+      ? type === "final"
         ? "Finish the game"
-        : "Next round"
+        : `Next round: ${roundTypes[nextType].emoji} ${roundTypes[nextType].label}`
       : `Next: ${screens[SCREENS[index + 1] ?? "end"].label}`;
-  const type = state.roundTypes[state.round] ?? "standard";
   const activity = over ? null : currentRecord(state).activityName;
 
   return (
@@ -126,7 +126,7 @@ export function Game({
             <small className="muted">
               {over
                 ? "Game over"
-                : `${quarter(state.round)} · ${state.round + 1}/${state.roundTypes.length} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
+                : `${quarter(state.round)} · Round ${state.round + 1} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
               {activity ? ` · ${activity}` : ""}
             </small>
           </div>
@@ -306,7 +306,12 @@ function ScreenPanel({
     case "decisions":
       return <Decisions live={live} />;
     case "recap":
-      return <Recap />;
+      return (
+        <>
+          <Recap />
+          {live && <NextRound />}
+        </>
+      );
     case "end":
       return <End onExit={onExit} />;
   }

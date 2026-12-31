@@ -1,4 +1,4 @@
-import { ROUND_TYPES, STATUSES, type RoundConfig, type RoundType, type StatusId } from "../engine";
+import { STATUSES, type StatusId } from "../engine";
 
 /** One player in party.json: a photo from party/photos, or an emoji. */
 export interface PartyPlayer {
@@ -23,7 +23,6 @@ export interface Party {
   startingCash?: number;
   players: PartyPlayer[];
   companies?: PartyCompany[];
-  rounds?: RoundConfig[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -131,29 +130,6 @@ export function parseParty(
     }
   }
 
-  let rounds: RoundConfig[] | undefined;
-  if (raw.rounds !== undefined) {
-    if (!Array.isArray(raw.rounds) || raw.rounds.length === 0) {
-      problems.push("rounds must be a list with at least 1 round");
-    } else {
-      rounds = [];
-      for (const [i, r] of raw.rounds.entries()) {
-        const where = `Round ${i + 1}`;
-        if (!isObject(r) || !ROUND_TYPES.includes(r.type as RoundType)) {
-          problems.push(`${where}: type must be one of ${ROUND_TYPES.join(", ")}`);
-          continue;
-        }
-        if (!optionalString(r.activity)) problems.push(`${where}: activity must be text`);
-        rounds.push({
-          type: r.type as RoundType,
-          ...(typeof r.activity === "string" && r.activity.trim()
-            ? { activity: r.activity.trim() }
-            : {}),
-        });
-      }
-    }
-  }
-
   if (problems.length > 0) return { party: null, problems };
   return {
     party: {
@@ -161,7 +137,6 @@ export function parseParty(
       ...(typeof raw.startingCash === "number" ? { startingCash: raw.startingCash } : {}),
       players,
       ...(companies ? { companies } : {}),
-      ...(rounds ? { rounds } : {}),
     },
     problems,
   };

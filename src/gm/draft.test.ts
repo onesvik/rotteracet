@@ -28,9 +28,8 @@ function withPlayers(ids: string[]) {
 }
 
 describe("game setup", () => {
-  it("starts with the standard evening and two companies", () => {
+  it("starts with two companies", () => {
     const draft = emptyDraft();
-    expect(draft.rounds).toHaveLength(10);
     expect(draft.companies).toHaveLength(2);
     expect(draftProblems(draft)).toContain("Pick at least 2 players");
   });
@@ -67,10 +66,9 @@ describe("game setup", () => {
     draft = movePlayer(draft, "b", "c1");
     expect(draftProblems(draft)).toContain("Mole Industries has no players");
     draft = movePlayer(draft, "b", "c2");
-    draft = { ...draft, rounds: [{ type: "standard", activity: " Beer pong " }] };
     expect(draftProblems(draft)).toEqual([]);
     const config = toConfig(draft, profiles);
-    expect(config.rounds).toEqual([{ type: "standard", activity: "Beer pong" }]);
+    expect(config.rounds).toEqual([]);
     expect(() => newGame(config, "seed")).not.toThrow();
   });
 
@@ -97,7 +95,6 @@ describe("game setup", () => {
           name === "Cy" ? { name, statuses: ["gambler" as const] } : { name },
         ),
         companies: [{ members: ["Ann", "Bo"] }, { members: ["Cy", "Di"], name: "Mus Inc" }],
-        rounds: [{ type: "standard", activity: "Stafett" }],
         startingCash: 50_000,
       },
       ids,
@@ -107,7 +104,6 @@ describe("game setup", () => {
       ["", ["ann", "bo"]],
       ["Mus Inc", ["cy", "di"]],
     ]);
-    expect(draft.rounds).toHaveLength(1);
     expect(draftProblems(draft)).toEqual(["Every company needs a name"]);
     const named = { ...draft, companies: draft.companies.map((c) => ({ ...c, name: "X" })) };
     const players = toConfig(named, ["ann", "bo", "cy", "di"].map(profile)).players;

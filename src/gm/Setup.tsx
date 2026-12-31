@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { roundPresets, roundTypes } from "../content/rounds";
-import { ROUND_TYPES, type RoundType } from "../engine";
 import { party } from "../party";
 import { newId, saves, type Profile } from "../storage";
 import { Avatar } from "../ui/Avatar";
@@ -84,13 +82,6 @@ export function Setup({
       companies: draft.companies.map((c) => (c.id === id ? { ...c, ...change } : c)),
     });
   };
-  const setRound = (i: number, change: Partial<SetupDraft["rounds"][number]>) => {
-    setDraft({
-      ...draft,
-      rounds: draft.rounds.map((r, j) => (j === i ? { ...r, ...change } : r)),
-    });
-  };
-
   const start = async () => {
     setStarting(true);
     try {
@@ -264,66 +255,6 @@ export function Setup({
             </div>
           ))}
         </div>
-      </Card>
-
-      <Card
-        title={`Rounds (${draft.rounds.length})`}
-        actions={roundPresets.map((preset) => (
-          <button
-            key={preset.label}
-            type="button"
-            onClick={() => {
-              setDraft({ ...draft, rounds: preset.rounds() });
-            }}
-          >
-            {preset.label}
-          </button>
-        ))}
-      >
-        <ol className="rounds">
-          {draft.rounds.map((r, i) => (
-            <li key={i} className="row">
-              <select
-                aria-label="Round type"
-                value={r.type}
-                onChange={(e) => {
-                  setRound(i, { type: e.target.value as RoundType });
-                }}
-              >
-                {ROUND_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {roundTypes[t].emoji} {roundTypes[t].label}
-                  </option>
-                ))}
-              </select>
-              <input
-                aria-label="Activity"
-                placeholder="Activity (optional)"
-                value={r.activity ?? ""}
-                onChange={(e) => {
-                  setRound(i, { activity: e.target.value });
-                }}
-              />
-              <button
-                type="button"
-                aria-label="Remove round"
-                onClick={() => {
-                  setDraft({ ...draft, rounds: draft.rounds.filter((_, j) => j !== i) });
-                }}
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ol>
-        <button
-          type="button"
-          onClick={() => {
-            setDraft({ ...draft, rounds: [...draft.rounds, { type: "standard" }] });
-          }}
-        >
-          ➕ Add a round
-        </button>
       </Card>
 
       <footer className="row wrap">
