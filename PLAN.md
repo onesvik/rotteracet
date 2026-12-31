@@ -43,11 +43,13 @@ else is gone; it lives in the git history before this change.
   even, differing by at most one.
 - **Rounds**: none planned. The game goes round by round: the first is standard, and on
   each round's results the GM picks the next one's type (see [Round types](#round-types)).
-- **Activities**: the GM names each round's activity on the screen before it (free text,
-  e.g. "Flip cup"), and can change it until the activity is played.
+- **Activities**: optionally the evening's activities in order (one per line, or
+  `activities` in the party folder). Each new round gets the first one not played yet. The
+  GM names the next round's activity on the results, and can change a round's activity
+  until it is played (free text, with the list as suggestions).
 - **Starting cash**: the same for every team, $1,000.
 - **Party folder**: `party/` in the repo root (in `.gitignore`, see `party.example/`) holds
-  the players with photos, the teams and the doomscroll reels. It only works
+  the players with photos, the teams, the activities and the doomscroll reels. It only works
   when the app runs locally (`pnpm dev`); the public site never has it. For a test run, a
   player can start with statuses (`"statuses": "all"`).
 
@@ -58,11 +60,11 @@ All money is in whole dollars.
 Three screens per round. All input goes through the GM: the teams shout what they want, the
 GM enters it.
 
-| #   | Screen          | TV shows                                                                        | GM does                                          |
-| --- | --------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1   | Before the game | Round banner, the activity up next, the cash chart, team cards, the bets placed | Activity name; enter bets, firings and cures     |
-| 2   | Activity        | The activity, then the podium, then the spins                                   | Enter the placings (ties allowed), run the spins |
-| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart      | Pick the next round's type, or end the game      |
+| #   | Screen          | TV shows                                                                        | GM does                                                  |
+| --- | --------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 1   | Before the game | Round banner, the activity up next, the cash chart, team cards, the bets placed | Activity name; enter bets, firings and cures             |
+| 2   | Activity        | The activity, then the podium, then the spins                                   | Enter the placings (ties allowed), run the spins         |
+| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart      | Pick the next round's type and activity, or end the game |
 
 After a final round, or when the GM ends the game on the results, comes the end screen
 (see [End of game](#end-of-game)).

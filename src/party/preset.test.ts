@@ -11,11 +11,13 @@ describe("party.json", () => {
         startingCash: 100_000,
         players,
         companies: [{ members: ["ann", "Bo"] }, { members: ["Cy"] }],
+        activities: [" Stafett ", "", "Quiz"],
       },
       ["ann.jpg"],
     );
     expect(problems).toEqual([]);
     expect(party?.companies?.[0]).toEqual({ members: ["Ann", "Bo"] });
+    expect(party?.activities).toEqual(["Stafett", "Quiz"]);
   });
 
   it("gives a test player every status", () => {

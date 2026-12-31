@@ -21,7 +21,9 @@ export function describeAction(action: Action, state: State): string {
     case "treat":
       return `${TREATMENT[action.status]} for ${name(action.playerId)}`;
     case "setActivityName":
-      return `Activity: ${action.name}`;
+      return action.round === undefined
+        ? `Activity: ${action.name}`
+        : `${quarter(action.round)} activity: ${action.name}`;
     case "recordActivity":
       return "Record placings";
     case "skipActivity":

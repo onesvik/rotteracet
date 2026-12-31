@@ -7,6 +7,7 @@ import {
   currentType,
   hasOldStatus,
   members,
+  plannedActivity,
   RuleError,
 } from "./queries";
 import type { GameConfig, PlayerState, RoundRecord, State, StatusId } from "./types";
@@ -23,6 +24,7 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
     roundTypes: config.rounds.length
       ? config.rounds.map((r) => (ROUND_TYPES.includes(r.type) ? r.type : "standard"))
       : ["standard"],
+    activityNames: {},
     playerOrder: config.players.map((p) => p.id),
     companyOrder: config.companies.map((c) => c.id),
     players: {},
@@ -99,7 +101,7 @@ function validateConfig(config: GameConfig): void {
 function emptyRecord(state: State): RoundRecord {
   return {
     type: currentType(state),
-    activityName: state.config.rounds[state.round]?.activity ?? null,
+    activityName: plannedActivity(state, state.round),
     activity: null,
     companyPlaces: {},
     doomPull: {},

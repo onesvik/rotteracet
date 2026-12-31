@@ -1,7 +1,7 @@
 # The party folder
 
-Set up a whole party in advance: players with photos, teams and the reels for doomscroll
-breaks. On the day, the GM only names the teams, picks their tickers, and starts. Rounds
+Set up a whole party in advance: players with photos, teams, activities and the reels for
+doomscroll breaks. On the day, the GM only names the teams, picks their tickers, and starts. Rounds
 are not planned: the GM picks each next round's type during the game.
 
 1. Copy this folder to `party/` in the repo root: `cp -r party.example party`.
@@ -25,6 +25,7 @@ Only `players` is required. Everything else can still be changed in the setup.
 | `startingCash` | Starting cash per company, whole dollars.                                                                                                     |
 | `players`      | `name`, and `photo` (a file in `photos/`) or `emoji`. Neither: a random animal. `statuses`: `"all"` or a list, to try them from round 1.      |
 | `companies`    | 2 or more. `members` by name; optional `name` and `ticker`. Leave `name` out to name it at the table. Without `companies`, deal in the setup. |
+| `activities`   | The evening's activities, in order. Each round gets the first one not played yet; the GM can rename it.                                       |
 
 Photos: jpg, png or webp (not HEIC; convert iPhone photos first). They are cropped square
 and shrunk, so any size works.

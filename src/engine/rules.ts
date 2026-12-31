@@ -158,6 +158,12 @@ function checkOrThrow(state: State, action: Action): string | null {
     }
 
     case "setActivityName":
+      if (action.round !== undefined && action.round !== state.round) {
+        if (action.round !== state.round + 1) {
+          return "Name this round's activity or the next one's";
+        }
+        return currentType(state) === "final" ? "The game ends after this round" : null;
+      }
       if (state.screen !== "decisions" && state.screen !== "activity") {
         return "The activity can only change before it is played";
       }
