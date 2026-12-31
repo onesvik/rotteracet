@@ -27,13 +27,13 @@ else is gone; it lives in the git history before this change.
 
 ## Core concepts
 
-| Concept | What it is                                                                                                   |
-| ------- | ------------------------------------------------------------------------------------------------------------ |
-| Profile | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps games played, wins. |
-| Player  | A profile inside one game: their team and their statuses. No money of their own.                             |
-| Team    | A company: name, ticker, players and cash. The team decides everything together; there is no leader.         |
-| Cash    | The team's money, shown as its share price on a chart. Decides the winner. Can go below zero.                |
-| Status  | A bad habit on one player that costs their team. Follows the player when they are fired.                     |
+| Concept | What it is                                                                                                            |
+| ------- | --------------------------------------------------------------------------------------------------------------------- |
+| Profile | A person who has played: name and avatar (emoji or photo). Lives outside games and keeps games played, wins.          |
+| Player  | A profile inside one game: their team and their statuses. No money of their own.                                      |
+| Team    | A company: name, ticker, players and cash. The team decides everything together; there is no leader.                  |
+| Cash    | The team's money, shown as a number during the game and as a chart at the end. Decides the winner. Can go below zero. |
+| Status  | A bad habit on one player that costs their team. Follows the player when they are fired.                              |
 
 ## Game setup
 
@@ -60,11 +60,11 @@ All money is in whole dollars.
 Three screens per round. All input goes through the GM: the teams shout what they want, the
 GM enters it.
 
-| #   | Screen          | TV shows                                                                        | GM does                                                  |
-| --- | --------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| 1   | Before the game | Round banner, the activity up next, the cash chart, team cards, the bets placed | Activity name; enter bets, firings and cures             |
-| 2   | Activity        | The activity, then the podium, then the spins                                   | Enter the placings (ties allowed), run the spins         |
-| 3   | Results         | Money landing on the team cards one effect at a time, then the moved chart      | Pick the next round's type and activity, or end the game |
+| #   | Screen   | TV shows                                                                                                     | GM does                                                  |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| 1   | Trading  | The activity up next on top, team cards with cash, the orders, the rules (in full in round 1, then one line) | Enter bets, firings and cures                            |
+| 2   | Activity | The activity, then the podium, then the spins                                                                | Enter the placings (ties allowed), run the spins         |
+| 3   | Results  | Money landing on the team cards one effect at a time, then the new order                                     | Pick the next round's type and activity, or end the game |
 
 After a final round, or when the GM ends the game on the results, comes the end screen
 (see [End of game](#end-of-game)).
@@ -202,7 +202,7 @@ the GM can skip ahead.
 5. ⚖️ GM corrections.
 
 Bets and cures are paid on the screen before the activity, so they show there, not here.
-Then the cash chart moves one round on, and the cards reorder by cash with rank arrows.
+Then the cards reorder by cash with rank arrows.
 
 ## End of game
 

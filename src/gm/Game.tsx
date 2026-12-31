@@ -120,98 +120,35 @@ export function Game({
   return (
     <GameContext value={context}>
       <div className="gm">
-        <header className="gm-top">
-          <div className="title">
-            <strong>{name}</strong>
-            <small className="muted">
-              {over
-                ? "Game over"
-                : `${quarter(state.round)} · Round ${state.round + 1} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
-              {activity ? ` · ${activity}` : ""}
-            </small>
-          </div>
-          {!over && (
-            <nav className="stepper" aria-label="Screens">
-              {SCREENS.map((s, i) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`${s === shown ? "on" : ""} ${i < index ? "past" : ""}`}
-                  disabled={i > index}
-                  title={i < index ? "Look back (nothing changes)" : undefined}
-                  onClick={() => {
-                    setLook(i < index ? { round: state.round, screen: s } : null);
-                  }}
-                >
-                  {screens[s].emoji} <span>{screens[s].label}</span>
-                </button>
-              ))}
-            </nav>
-          )}
-          <div className="row">
-            <button
-              type="button"
-              disabled={!session.canUndo()}
-              title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : "Nothing to undo"}
-              onClick={undo}
-            >
-              ↩️ Undo
-            </button>
-            <button
-              type="button"
-              className={drawer === "history" ? "on" : ""}
-              onClick={() => {
-                setDrawer(drawer === "history" ? null : "history");
-              }}
-            >
-              📜
-            </button>
-            <button
-              type="button"
-              className={drawer === "force" ? "on" : ""}
-              onClick={() => {
-                setDrawer(drawer === "force" ? null : "force");
-              }}
-            >
-              ⚡ Force
-            </button>
-            <span className="segmented" aria-label="TV">
-              <button
-                type="button"
-                className={paused ? "on" : ""}
-                title="Pause the TV: it shows the logo and the leaderboard"
-                onClick={() => {
-                  setPaused(!paused);
-                }}
-              >
-                {paused ? "▶️ TV" : "⏸️ TV"}
-              </button>
-              <button
-                type="button"
-                title="TV: skip the animation or show the next step"
-                onClick={() => {
-                  broadcast({ type: "cue", cue: "next" });
-                }}
-              >
-                ⏭️
-              </button>
-              <button
-                type="button"
-                title="TV: show everything on this screen"
-                onClick={() => {
-                  broadcast({ type: "cue", cue: "all" });
-                }}
-              >
-                ⏩
-              </button>
-            </span>
-            <button
-              type="button"
-              onClick={onExit}
-              title="Back to the start page (the game is saved)"
-            >
-              🏠
-            </button>
+        <div className="gm-head">
+          <header className="gm-top">
+            <div className="title">
+              <strong>{name}</strong>
+              <small className="muted">
+                {over
+                  ? "Game over"
+                  : `${quarter(state.round)} · Round ${state.round + 1} · ${roundTypes[type].emoji} ${roundTypes[type].label}`}
+                {activity ? ` · ${activity}` : ""}
+              </small>
+            </div>
+            {!over && (
+              <nav className="stepper" aria-label="Screens">
+                {SCREENS.map((s, i) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`${s === shown ? "on" : ""} ${i < index ? "past" : ""}`}
+                    disabled={i > index}
+                    title={i < index ? "Look back (nothing changes)" : undefined}
+                    onClick={() => {
+                      setLook(i < index ? { round: state.round, screen: s } : null);
+                    }}
+                  >
+                    {screens[s].emoji} <span>{screens[s].label}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
             {!over && (
               <button
                 type="button"
@@ -225,8 +162,79 @@ export function Game({
                 {nextLabel} →
               </button>
             )}
+          </header>
+          <div className="gm-tools">
+            <button
+              type="button"
+              disabled={!session.canUndo()}
+              title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : "Nothing to undo"}
+              onClick={undo}
+            >
+              ↩️ Undo
+            </button>
+            <button
+              type="button"
+              className={drawer === "history" ? "on" : ""}
+              title="Everything entered this game, newest first"
+              onClick={() => {
+                setDrawer(drawer === "history" ? null : "history");
+              }}
+            >
+              📜 Log
+            </button>
+            <button
+              type="button"
+              className={drawer === "force" ? "on" : ""}
+              title="Make things happen: statuses, spins, money, players, the round type"
+              onClick={() => {
+                setDrawer(drawer === "force" ? null : "force");
+              }}
+            >
+              ⚡ Force
+            </button>
+            <span className="tools-group" aria-label="TV">
+              <span className="muted small">TV</span>
+              <span className="segmented">
+                <button
+                  type="button"
+                  className={paused ? "on" : ""}
+                  title="Pause the TV: it shows the logo and the leaderboard"
+                  onClick={() => {
+                    setPaused(!paused);
+                  }}
+                >
+                  {paused ? "▶️ Resume" : "⏸️ Pause"}
+                </button>
+                <button
+                  type="button"
+                  title="TV: skip the animation or show the next step"
+                  onClick={() => {
+                    broadcast({ type: "cue", cue: "next" });
+                  }}
+                >
+                  ⏭️ Next step
+                </button>
+                <button
+                  type="button"
+                  title="TV: show everything on this screen"
+                  onClick={() => {
+                    broadcast({ type: "cue", cue: "all" });
+                  }}
+                >
+                  ⏩ Show all
+                </button>
+              </span>
+            </span>
+            <button
+              type="button"
+              className="tools-home"
+              onClick={onExit}
+              title="Back to the start page (the game is saved)"
+            >
+              🏠 Home
+            </button>
           </div>
-        </header>
+        </div>
         {!over && available.blockers.length > 0 && (
           <div className="blockers">
             {available.blockers.map((b) => (

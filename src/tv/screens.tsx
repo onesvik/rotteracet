@@ -20,7 +20,6 @@ import { CompanyName } from "../ui/CompanyName";
 import { describeAction } from "../ui/describe";
 import { money, quarter, signedMoney } from "../ui/format";
 import { orderedBy, ordersIn } from "../ui/orders";
-import { Chart } from "./Chart";
 import { endHighlights } from "./endStats";
 import { CompanyCard } from "./PlayerCard";
 import type { RecapModel } from "./recapBeats";
@@ -125,47 +124,23 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const latest = orders[orders.length - 1];
   const by = latest ? orderedBy(latest, state) : null;
   return (
-    <div className="floor">
-      <aside className="floor-side">
-        <p className="floor-label">How it works</p>
-        <div className="floor-box">
-          <p>
-            <strong>🏆 Prizes</strong>
-          </p>
-          <p className="muted">
-            {prizes(state)
-              .map((p, i) => `${i + 1}. ${money(p)}`)
-              .join(" · ")}
-          </p>
+    <div className="trading">
+      <div className="trading-banner">
+        <div>
+          <p className="floor-label">Up next</p>
+          <strong>🏆 {record.activityName ?? "Activity"}</strong>
         </div>
-        <div className="floor-box">
-          <p>
-            <strong>🎯 Bet on another team</strong>
+        {type !== "standard" && (
+          <p className="rule-box">
+            <strong>
+              {roundTypes[type].emoji} {roundTypes[type].label}:
+            </strong>{" "}
+            {roundTypes[type].about}
           </p>
-          <p className="muted">
-            It wins: {betPayout(state)}× back. It doesn&apos;t: the stake is lost.
-          </p>
-        </div>
-        <div className="floor-box">
-          <p>
-            <strong>🔥 Fire someone</strong>
-          </p>
-          <p className="muted">
-            Free. Pick the team they go to. The fired player spins the wheel, with good odds.
-          </p>
-        </div>
-        <div className="floor-box shared-box">
-          <p>
-            <strong>🩺 Cures</strong>
-          </p>
-          <p className="muted">
-            {STATUSES.map((s) => `${statusInfo[s].emoji} ${money(cureCost(state, s))}`).join(" · ")}
-          </p>
-        </div>
-      </aside>
-      <div className="floor-main">
-        <p className="floor-label">Teams</p>
-        <div className="tv-companies">
+        )}
+      </div>
+      <div className="trading-body">
+        <div className="trading-teams">
           {allCompanies(state).map((c) => {
             const kinds = available.companies[c.id] ?? [];
             const bet = record.bets[c.id];
@@ -179,10 +154,9 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
                 id={c.id}
                 className={c.id === by ? "hit-good" : ""}
               >
-                <div className="floor-money">
-                  <strong className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</strong>
-                </div>
-                <Chart prices={cashHistory(state, c.id)} />
+                <strong className={`trading-cash ${c.cash < 0 ? "bad" : ""}`}>
+                  {money(c.cash)}
+                </strong>
                 <div className="tags">
                   {bet && (
                     <span className="tag">
@@ -196,45 +170,101 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
             );
           })}
         </div>
+        <aside className="trading-orders">
+          <p className="floor-label">Orders</p>
+          {latest ? (
+            <div className="floor-box just-in" key={orders.length}>
+              <small>Just in</small>
+              <p>🧾 {describeAction(latest, state)}</p>
+            </div>
+          ) : (
+            <p className="floor-box muted">Agree in your team, then tell the game master.</p>
+          )}
+          <ol className="order-feed">
+            {orders
+              .slice(-8, -1)
+              .reverse()
+              .map((order, i) => (
+                <li key={orders.length - i}>{describeAction(order, state)}</li>
+              ))}
+          </ol>
+        </aside>
       </div>
-      <aside className="floor-side">
-        <p className="floor-label">Orders</p>
-        {latest ? (
-          <div className="floor-box just-in" key={orders.length}>
-            <small>Just in</small>
-            <p>🧾 {describeAction(latest, state)}</p>
-          </div>
-        ) : (
-          <p className="floor-box muted">Agree in your team, then tell the game master.</p>
-        )}
-        <ol className="order-feed">
-          {orders
-            .slice(-5, -1)
-            .reverse()
-            .map((order, i) => (
-              <li key={orders.length - i}>{describeAction(order, state)}</li>
-            ))}
-        </ol>
-        {type !== "standard" && (
-          <p className="floor-box rule-box">
-            <strong>
-              {roundTypes[type].emoji} {roundTypes[type].label}:
-            </strong>{" "}
-            {roundTypes[type].about}
-          </p>
-        )}
-        <div className="floor-box next-box">
-          <p className="floor-label">Up next</p>
-          <strong>🏆 {record.activityName ?? "Activity"}</strong>
-        </div>
-      </aside>
+      {state.round === 0 ? <HowItWorks state={state} /> : <RulesStrip state={state} />}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
+/** The rules in full, for the first round. */
+function HowItWorks({ state }: { state: State }) {
+  return (
+    <div className="how-it-works">
+      <div className="floor-box">
+        <p>
+          <strong>🏆 Prizes</strong>
+        </p>
+        <p className="muted">
+          {prizes(state)
+            .map((p, i) => `${i + 1}. ${money(p)}`)
+            .join(" · ")}
+        </p>
+      </div>
+      <div className="floor-box">
+        <p>
+          <strong>🎯 Bet on another team</strong>
+        </p>
+        <p className="muted">
+          It wins: {betPayout(state)}× back. It doesn&apos;t: the stake is lost.
+        </p>
+      </div>
+      <div className="floor-box">
+        <p>
+          <strong>🔥 Fire someone</strong>
+        </p>
+        <p className="muted">
+          Free, one a round. Pick the team they go to. The fired player spins the wheel, with good
+          odds.
+        </p>
+      </div>
+      <div className="floor-box">
+        <p>
+          <strong>🩺 Habits and cures</strong>
+        </p>
+        <ul className="plain muted">
+          {STATUSES.map((s) => (
+            <li key={s}>
+              {statusInfo[s].emoji} {statusInfo[s].effect}. Cure {money(cureCost(state, s))}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
-/** Teams by cash, for the pause screen. */
+/** The rules in one line, from the second round on. */
+function RulesStrip({ state }: { state: State }) {
+  return (
+    <p className="rules-strip">
+      <span>
+        🏆{" "}
+        {prizes(state)
+          .map((p, i) => `${i + 1}. ${money(p)}`)
+          .join(" · ")}
+      </span>
+      <span>🎯 Bet pays {betPayout(state)}×</span>
+      <span>🔥 Firing is free</span>
+      <span>
+        🩺{" "}
+        {STATUSES.map(
+          (s) =>
+            `${statusInfo[s].emoji} ${statusInfo[s].effect.replace(" every round", "/round")}, cure ${money(cureCost(state, s))}`,
+        ).join(" · ")}
+      </span>
+    </p>
+  );
+}
+
 export function LeaderboardTv({ state }: { state: State }) {
   return (
     <ol className="standings">

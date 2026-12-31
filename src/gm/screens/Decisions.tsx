@@ -24,7 +24,7 @@ import { Statuses } from "../Leaderboard";
 import { Card, NumberInput, PlayerName } from "../widgets";
 
 /**
- * Before the game: each team agrees and someone shouts what it wants; the GM taps the team
+ * Trading: each team agrees and someone shouts what it wants; the GM taps the team
  * and then the order. A team that says nothing does nothing.
  */
 export function Decisions({ live }: { live: boolean }) {

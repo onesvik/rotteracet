@@ -9,21 +9,41 @@
   font-size: 1.1rem;
 }
 
-.gm-top {
+.gm-head {
   position: sticky;
   top: 0;
   z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  padding: 8px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
 }
 
-.gm-top > .row {
+.gm-top {
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px 4px;
+}
+
+/* The tools: undo, the log, force, the TV remote and home. */
+.gm-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 4px 16px 8px;
+  font-size: 0.9em;
+}
+
+.gm-tools .tools-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.gm-tools .tools-home {
+  margin-left: auto;
 }
 
 .gm-top .title {
@@ -58,15 +78,8 @@
   opacity: 0.35;
 }
 
-/* On a laptop only the current screen keeps its name, so the top bar stays one line. */
-@media (max-width: 1600px) {
+@media (max-width: 900px) {
   .stepper button:not(.on) span {
-    display: none;
-  }
-}
-
-@media (max-width: 1200px) {
-  .stepper span {
     display: none;
   }
 }
@@ -707,8 +720,9 @@ details > summary {
 }
 
 @media (max-width: 600px) {
-  .gm-top {
-    padding: 8px;
+  .gm-top,
+  .gm-tools {
+    padding-inline: 8px;
   }
 
   .gm-body {
