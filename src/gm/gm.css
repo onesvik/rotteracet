@@ -664,6 +664,42 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 6px;
+  border: 1px dashed transparent;
+  border-radius: var(--radius);
+}
+
+.company-draft.drop-over {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.team-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 2.5em;
+}
+
+.team-drop .draggable {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.3em 0.5em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: grab;
+  user-select: none;
+}
+
+.team-drop .draggable .muted,
+.team-drop .draggable > span[aria-hidden] {
+  color: var(--muted);
+}
+
+.team-drop .dragging {
+  opacity: 0.4;
 }
 
 details > summary {
