@@ -1,4 +1,4 @@
-import type { Moment } from "../engine";
+import { groupOf, type Moment } from "../engine";
 
 export type SpinMoment = Extract<Moment, { kind: "spin" }>;
 
@@ -11,10 +11,17 @@ export type Show =
 export const REEL_ROWS = 6;
 
 export const SPIN_MS = 5200;
+/** The reel's intro: the title, each spinner sliding in, then a drumroll. */
+export const INTRO_TITLE_MS = 900;
+export const INTRO_ROW_MS = 450;
+export const INTRO_DRUM_MS = 1300;
+export const introMs = (rows: number): number =>
+  INTRO_TITLE_MS + rows * INTRO_ROW_MS + INTRO_DRUM_MS;
 export const ROW_DELAY_MS = 600;
-export const STORY_MS = 7000;
+/** How long the stories stay after the reels stop. */
+export const STORY_MS = 3000;
 export const MOMENT_MS = 5000;
-/** The longest a doomscroll reel plays before the TV moves on. */
+/** The longest a doomscroll reel plays in the results before the TV moves on. */
 export const DOOMSCROLL_MS = 60_000;
 
 /** Moments that interrupt the screen. The rest show on the screen itself. */
@@ -24,7 +31,7 @@ function isOverlay(m: Moment): boolean {
     case "spin":
     case "fired":
     case "joined":
-    case "doomscroll":
+    case "ceo":
       return true;
     case "roundStart":
     case "slots":
@@ -34,7 +41,18 @@ function isOverlay(m: Moment): boolean {
   }
 }
 
-/** Turns moments into shows. Spins in a row stack into one reel, up to REEL_ROWS each. */
+/**
+ * Which reel a spin plays in: each winning or losing team gets its own, each fired player
+ * too, and the game master's spins share one.
+ */
+export function reelKey(m: SpinMoment): string {
+  const group = groupOf(m.trigger);
+  if (group === "fired") return `fired:${m.playerId}`;
+  if (group === "gm") return "gm";
+  return `${group}:${m.companyId ?? ""}`;
+}
+
+/** Turns moments into shows. Spins in a row of one reel stack, up to REEL_ROWS each. */
 export function showsFrom(moments: readonly Moment[], from: number): Show[] {
   const shows: Show[] = [];
   for (let i = from; i < moments.length; i++) {
@@ -43,7 +61,12 @@ export function showsFrom(moments: readonly Moment[], from: number): Show[] {
     if (m.kind === "spin") {
       const last = shows[shows.length - 1];
       const previous = moments[i - 1];
-      if (last?.kind === "reel" && previous?.kind === "spin" && last.spins.length < REEL_ROWS) {
+      if (
+        last?.kind === "reel" &&
+        previous?.kind === "spin" &&
+        last.spins.length < REEL_ROWS &&
+        reelKey(previous) === reelKey(m)
+      ) {
         last.spins.push({ index: i, moment: m });
       } else {
         shows.push({ kind: "reel", at: i, spins: [{ index: i, moment: m }] });
@@ -85,11 +108,12 @@ export function playTimes(
   let reelsStop = 0;
   for (const show of showsFrom(moments, from)) {
     if (show.kind === "moment") {
-      end += show.moment.kind === "doomscroll" ? DOOMSCROLL_MS : MOMENT_MS;
+      end += MOMENT_MS;
       continue;
     }
-    reelsStop = end + SPIN_MS + (show.spins.length - 1) * ROW_DELAY_MS + 500;
-    end = reelsStop + STORY_MS + show.spins.length * 1000;
+    reelsStop =
+      end + introMs(show.spins.length) + SPIN_MS + (show.spins.length - 1) * ROW_DELAY_MS + 500;
+    end = reelsStop + STORY_MS;
   }
   return { reelsStop, end };
 }

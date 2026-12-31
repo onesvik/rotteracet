@@ -153,3 +153,26 @@ export function clunk(): void {
   tone(140, 0, 0.12, { type: "square", volume: 0.12 });
   noise(0, 0.08, 0.25);
 }
+
+/** A spinner sliding into the reel: each one a step higher than the last. */
+export function rise(step: number): void {
+  const f = NOTES.C5 * 2 ** ((step * 2) / 12);
+  tone(f, 0, 0.12, { type: "triangle", volume: 0.16 });
+  tone(f * 1.5, 0.05, 0.14, { type: "triangle", volume: 0.1 });
+}
+
+/** A snare roll that swells for `seconds`, then a hit. */
+export function drumroll(seconds: number): void {
+  const hits = Math.floor(seconds / 0.045);
+  for (let i = 0; i < hits; i++) noise(i * 0.045, 0.04, 0.08 + (0.3 * i) / hits);
+  noise(seconds, 0.3, 0.5);
+  tone(90, seconds, 0.35, { volume: 0.35 });
+}
+
+/** The reels launching. */
+export function whoosh(): void {
+  [300, 450, 650, 900].forEach((f, i) => {
+    tone(f, i * 0.04, 0.18, { type: "sawtooth", volume: 0.04 });
+  });
+  noise(0, 0.4, 0.3);
+}

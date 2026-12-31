@@ -37,7 +37,7 @@ export function partyConfig(): GameConfig {
         ...c,
         members: [...c.members, ...ids.slice(i * 2, i * 2 + 2)],
       })),
-      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4) },
+      { id: "pigeons", name: "Pigeon Partners", members: ids.slice(4), ceo: ids[4] },
     ],
   };
 }
@@ -54,8 +54,8 @@ export function demoConfig(): GameConfig {
       { id: "sara", name: "Sara", avatar: "🐱" },
     ],
     companies: [
-      { id: "rats", name: "Rat Capital", members: ["kari", "ola", "per"] },
-      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara"] },
+      { id: "rats", name: "Rat Capital", members: ["kari", "ola", "per"], ceo: "per" },
+      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara"], ceo: "sara" },
     ],
     rounds: demoRounds(),
     startingCash: 1_000,

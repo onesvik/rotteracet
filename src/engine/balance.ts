@@ -25,6 +25,10 @@ export interface Balance {
   wheel: {
     /** Odds per spin group, in percent. */
     weights: Record<SpinGroup, Record<SlotId, number>>;
+    /** What the good slots pay the team. */
+    lottery: number;
+    viral: number;
+    gym: { perRound: number; rounds: number };
   };
   statuses: {
     /** What a status costs the team every round. */
@@ -36,12 +40,19 @@ export interface Balance {
   slots: { combo: SlotCombo; amount: number; weight: number }[];
 }
 
-const statusOdds = (each: number) => ({
-  alcoholic: each,
-  sugarBaby: each,
-  doomscroller: each,
-  gambler: each,
+const habitOdds = (
+  gambler: number,
+  doomscroller: number,
+  alcoholic: number,
+  sugarBaby: number,
+) => ({
+  gambler,
+  doomscroller,
+  alcoholic,
+  sugarBaby,
 });
+
+const goodOdds = (gym: number, viral: number, lottery: number) => ({ gym, viral, lottery });
 
 export const defaultBalance: Balance = {
   roundTypes: {
@@ -60,16 +71,40 @@ export const defaultBalance: Balance = {
     maxStake: null,
   },
   wheel: {
+    // Nothing is always 40%. The milder an effect, good or bad, the likelier it is.
     weights: {
-      winners: { nothing: 20, therapy: 0, ...statusOdds(20) },
-      losers: { nothing: 45, therapy: 15, ...statusOdds(10) },
-      fired: { nothing: 40, therapy: 40, ...statusOdds(5) },
-      gm: { nothing: 30, therapy: 10, ...statusOdds(15) },
+      winners: {
+        nothing: 40,
+        ...habitOdds(20, 18, 12, 10),
+        therapy: 0,
+        ...goodOdds(0, 0, 0),
+      },
+      losers: {
+        nothing: 40,
+        ...habitOdds(14, 12, 8, 6),
+        therapy: 6,
+        ...goodOdds(7, 5, 2),
+      },
+      fired: {
+        nothing: 40,
+        ...habitOdds(7, 6, 4, 3),
+        therapy: 13,
+        ...goodOdds(13, 9, 5),
+      },
+      gm: {
+        nothing: 40,
+        ...habitOdds(16, 14, 10, 8),
+        therapy: 4,
+        ...goodOdds(4, 3, 1),
+      },
     },
+    lottery: 150,
+    viral: 100,
+    gym: { perRound: 30, rounds: 3 },
   },
   statuses: {
-    costs: { alcoholic: 30, sugarBaby: 50 },
-    cure: { alcoholic: 100, sugarBaby: 150, doomscroller: 250, gambler: 50 },
+    costs: { alcoholic: 30, sugarBaby: 50, doomscroller: 40 },
+    cure: { alcoholic: 90, sugarBaby: 150, doomscroller: 120, gambler: 45 },
   },
   slots: [
     { combo: "none", amount: -60, weight: 55 },

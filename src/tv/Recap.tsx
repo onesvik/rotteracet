@@ -1,43 +1,71 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recapLabel } from "../content/recap";
-import { type State } from "../engine";
+import { members, type State } from "../engine";
+import { Avatar } from "../ui/Avatar";
+import { CompanyName } from "../ui/CompanyName";
 import { money, signedMoney } from "../ui/format";
-import { CompanyCard } from "./PlayerCard";
-import { valueAfter, type RecapModel } from "./recapBeats";
+import { Doomscroll } from "./Doomscroll";
+import { BEAT_MS, HIT_MS, isDoomscroll, valueAfter, type RecapModel } from "./recapBeats";
 import { SlotMachines } from "./Slots";
 import { coin, pop } from "./sound";
 
 /**
- * The recap, one beat at a time: the beat's icon pops up in the middle, drops onto every
- * company it hits, and each hit company's value counts up or down. At the end the cards
- * slide into their new order.
+ * The recap as a standings table, one beat at a time: the beat's name pops up, a moment
+ * later its icon drops onto every team it hits and the cash counts. When every beat has
+ * landed, the standings show: the rows slide into their new places, with who went up or down.
  */
 export function RecapTv({
   model,
   state,
   revealed,
+  onNext,
 }: {
   model: RecapModel;
   state: State;
   revealed: number;
+  /** Moves on to the next beat: after the doomscroll reel, which has no set length. */
+  onNext: () => void;
 }) {
   const { beats } = model;
   const finished = revealed > beats.length;
   const current = !finished && revealed > 0 ? beats[revealed - 1] : undefined;
   const label = current ? recapLabel(current.kind, current.note) : null;
 
-  // Slot machines play before their money lands.
-  const [slotsDone, setSlotsDone] = useState<number | null>(null);
-  const playingSlots = current?.kind === "slots" && slotsDone !== revealed;
-  const landed = playingSlots ? revealed - 1 : Math.min(revealed, beats.length);
-  const worth = valueAfter(model, landed);
-  const hit = current && !playingSlots ? current : undefined;
+  // Slot machines and the doomscroll reel play before their money lands.
+  const [layerDone, setLayerDone] = useState<number | null>(null);
+  const doomscroll = isDoomscroll(current);
+  const layered = current?.kind === "slots" || doomscroll;
+  const playingSlots = layered && layerDone !== revealed;
   const slotSpins = state.moments.flatMap((m) =>
     m.kind === "slots" && m.round === state.round ? [m] : [],
   );
-  const endSlots = useCallback(() => {
-    setSlotsDone(revealed);
+  const endLayer = useCallback(() => {
+    setLayerDone(revealed);
   }, [revealed]);
+
+  // Each beat shows, then its money lands. The rows keep their places until the standings.
+  const [landedBeat, setLandedBeat] = useState(0);
+  useEffect(() => {
+    if (!current || playingSlots) return;
+    const afterSlots = layered;
+    const timers = [
+      setTimeout(
+        () => {
+          setLandedBeat(revealed);
+        },
+        afterSlots ? 300 : HIT_MS,
+      ),
+      // The reel has no set length: move on once its money has landed.
+      ...(doomscroll ? [setTimeout(onNext, 300 + BEAT_MS - HIT_MS)] : []),
+    ];
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [current, playingSlots, layered, doomscroll, onNext, revealed]);
+  const upTo = (beat: number) =>
+    finished ? beats.length : Math.max(0, beat === revealed ? revealed : revealed - 1);
+  const worth = valueAfter(model, upTo(landedBeat));
+  const hit = current && landedBeat === revealed && !playingSlots ? current : undefined;
 
   const beat = label ? revealed : -1;
   useEffect(() => {
@@ -45,10 +73,11 @@ export function RecapTv({
   }, [beat]);
 
   const ids = Object.keys(model.from);
+  // The new order, and who went up or down, only show with the standings at the end.
   const startRank = rankOf(model.from);
-  const endRank = rankOf(model.to);
-  const order = [...ids].sort((a, b) =>
-    finished ? (endRank[a] ?? 0) - (endRank[b] ?? 0) : (startRank[a] ?? 0) - (startRank[b] ?? 0),
+  const rank = finished ? rankOf(model.to) : startRank;
+  const order = [...ids].sort(
+    (a, b) => (rank[a] ?? 0) - (rank[b] ?? 0) || (startRank[a] ?? 0) - (startRank[b] ?? 0),
   );
   const flip = useFlip(order);
 
@@ -65,8 +94,10 @@ export function RecapTv({
           <span className="muted">💸 Payday</span>
         )}
       </div>
-      <div className="tv-companies">
+      <ol className="standing-rows">
         {order.map((id) => {
+          const c = state.companies[id];
+          if (!c) return null;
           const hits = hit?.entries.filter((e) => e.companyId === id && e.amount !== 0) ?? [];
           const entry =
             hits.length > 0
@@ -77,33 +108,38 @@ export function RecapTv({
               : undefined;
           const value = worth[id] ?? 0;
           const change = value - (model.from[id] ?? 0);
-          const rankChange = (startRank[id] ?? 0) - (endRank[id] ?? 0);
+          const moved = (startRank[id] ?? 0) - (rank[id] ?? 0);
           return (
-            <div key={id} ref={flip(id)} className="flip">
-              <CompanyCard
-                state={state}
-                id={id}
-                className={entry ? `hit ${entry.amount >= 0 ? "hit-good" : "hit-bad"}` : ""}
-              >
-                <div className="tv-money">
-                  <CountUp value={value} />
-                  {finished && rankChange !== 0 && (
-                    <span className={rankChange > 0 ? "good" : "bad"}>
-                      {" "}
-                      {rankChange > 0 ? "▲" : "▼"}
-                      {Math.abs(rankChange)}
+            <li
+              key={id}
+              ref={flip(id)}
+              className={`standing-row ${entry ? `hit-${entry.amount >= 0 ? "good" : "bad"}` : ""}`}
+            >
+              <span className="standing-pos">{rank[id]}</span>
+              <span className="standing-team">
+                <strong>
+                  <CompanyName company={c} />
+                </strong>
+                <span className="standing-members">
+                  {entry && entry.playerIds.length > 0 ? (
+                    <span key={`why-${revealed}`} className="standing-why">
+                      {entry.playerIds.map((p) => state.players[p]?.name).join(", ")}
                     </span>
+                  ) : (
+                    members(state, id).map((p) => (
+                      <Avatar key={p.id} avatar={p.avatar} size="1.3em" />
+                    ))
                   )}
-                </div>
-                <div className="small">
-                  This round{" "}
-                  <span className={change >= 0 ? "good" : "bad"}>{signedMoney(change)}</span>
-                </div>
-                {entry && entry.playerIds.length > 0 && (
-                  <div className="small muted">
-                    {entry.playerIds.map((p) => state.players[p]?.name).join(", ")}
-                  </div>
-                )}
+                </span>
+              </span>
+              <span className={`standing-move ${moved > 0 ? "good" : moved < 0 ? "bad" : ""}`}>
+                {moved > 0 ? `▲${moved}` : moved < 0 ? `▼${-moved}` : ""}
+              </span>
+              <span className={`standing-round ${change >= 0 ? "good" : "bad"}`}>
+                {change !== 0 && signedMoney(change)}
+              </span>
+              <span className="standing-cash">
+                <CountUp value={value} />
                 {entry && label && (
                   <>
                     <span key={`drop-${revealed}`} className="drop">
@@ -117,14 +153,23 @@ export function RecapTv({
                     </span>
                   </>
                 )}
-              </CompanyCard>
-            </div>
+              </span>
+            </li>
           );
         })}
-      </div>
-      <Highlights model={model} state={state} shown={finished} />
-      {playingSlots && slotSpins.length > 0 && (
-        <SlotMachines state={state} spins={slotSpins} onDone={endSlots} />
+      </ol>
+      {playingSlots && current?.kind === "slots" && slotSpins.length > 0 && (
+        <SlotMachines state={state} spins={slotSpins} onDone={endLayer} />
+      )}
+      {playingSlots && doomscroll && current && (
+        <div className="slots-layer">
+          <Doomscroll
+            playerIds={current.entries.flatMap((e) => e.playerIds)}
+            index={state.round}
+            state={state}
+            onDone={endLayer}
+          />
+        </div>
       )}
     </div>
   );
@@ -188,37 +233,4 @@ function useFlip(order: string[]) {
     if (node) nodes.current.set(id, node);
     else nodes.current.delete(id);
   };
-}
-
-/** Takes its space from the start, so the cards do not move when it shows. */
-function Highlights({ model, state, shown }: { model: RecapModel; state: State; shown: boolean }) {
-  const changes = Object.keys(model.to)
-    .map((id) => ({ id, delta: (model.to[id] ?? 0) - (model.from[id] ?? 0) }))
-    .sort((a, b) => b.delta - a.delta);
-  const best = changes[0];
-  const worst = changes[changes.length - 1];
-  const name = (id: string) => state.companies[id]?.name ?? id;
-  const smirnoff = state.ledger
-    .filter((e) => e.round === state.round && e.kind === "status" && e.note === "alcoholic")
-    .sort((a, b) => a.amount - b.amount)[0];
-  return (
-    <div className={`highlights ${shown ? "" : "waiting"}`}>
-      {best && best.delta > 0 && (
-        <span>
-          📈 Biggest win: {name(best.id)} {signedMoney(best.delta)}
-        </span>
-      )}
-      {worst && worst !== best && worst.delta < 0 && (
-        <span>
-          📉 Biggest loss: {name(worst.id)} {signedMoney(worst.delta)}
-        </span>
-      )}
-      {smirnoff && (
-        <span>
-          🍾 Most on Smirnoff Ice: {state.players[smirnoff.playerId ?? ""]?.name}{" "}
-          {money(-smirnoff.amount)}
-        </span>
-      )}
-    </div>
-  );
 }

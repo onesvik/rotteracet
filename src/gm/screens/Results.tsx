@@ -1,13 +1,6 @@
 import { recapLabel } from "../../content/recap";
 import { roundTypes } from "../../content/rounds";
-import {
-  allCompanies,
-  currentRecord,
-  currentType,
-  leaderboard,
-  recapSteps,
-  ROUND_TYPES,
-} from "../../engine";
+import { allCompanies, currentType, leaderboard, recapSteps, ROUND_TYPES } from "../../engine";
 import { money, quarter, signedMoney } from "../../ui/format";
 import { useGame } from "../context";
 import { Card, CompanyName, ConfirmButton } from "../widgets";
@@ -26,40 +19,37 @@ export function NextRound() {
   const next = state.round + 1;
   const type = state.roundTypes[next] ?? "standard";
   return (
-    <Card
-      title={`⏭️ Next round: ${quarter(next)}`}
-      actions={
+    <Card title={`⏭️ Next round: ${quarter(next)}`}>
+      <div className="next-round">
+        <div className="segmented">
+          {ROUND_TYPES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              className={t === type ? "on" : ""}
+              aria-pressed={t === type}
+              title={roundTypes[t].about}
+              onClick={() => {
+                if (t !== type) dispatch({ type: "setRoundType", round: next, roundType: t });
+              }}
+            >
+              {roundTypes[t].emoji} {roundTypes[t].label}
+            </button>
+          ))}
+        </div>
+        <span className="next-activity">
+          🏆 <ActivityInput key={next} next />
+        </span>
         <ConfirmButton
-          className="danger"
+          className="quiet"
           confirm="End it now"
           onConfirm={() => {
             dispatch({ type: "endGame" });
           }}
         >
-          🏁 End the game here
+          🏁 End game
         </ConfirmButton>
-      }
-    >
-      <div className="segmented">
-        {ROUND_TYPES.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={t === type ? "on" : ""}
-            aria-pressed={t === type}
-            onClick={() => {
-              if (t !== type) dispatch({ type: "setRoundType", round: next, roundType: t });
-            }}
-          >
-            {roundTypes[t].emoji} {roundTypes[t].label}
-          </button>
-        ))}
       </div>
-      <p className="muted small">{roundTypes[type].about}</p>
-      <label>
-        Activity
-        <ActivityInput key={next} next />
-      </label>
     </Card>
   );
 }
@@ -67,7 +57,6 @@ export function NextRound() {
 /** Each step of the results as a row, each team as a column, and what it all added up to. */
 export function Recap() {
   const { state } = useGame();
-  const record = currentRecord(state);
   const nameOf = (id: string) => state.players[id]?.name ?? id;
   const companies = allCompanies(state);
   const steps = recapSteps(state, state.round);
@@ -99,21 +88,17 @@ export function Recap() {
                 </td>
                 {companies.map((c) => {
                   const entry = step.entries.find((e) => e.companyId === c.id);
-                  const place = record.companyPlaces[c.id];
                   return (
                     <td key={c.id} className="num">
                       {entry ? (
-                        <span className={entry.amount >= 0 ? "good" : "bad"}>
+                        <span
+                          className={entry.amount >= 0 ? "good" : "bad"}
+                          title={entry.playerIds.map(nameOf).join(", ")}
+                        >
                           {signedMoney(entry.amount)}
                         </span>
                       ) : (
                         <span className="muted">–</span>
-                      )}
-                      {entry && entry.playerIds.length > 0 && (
-                        <small className="muted">{entry.playerIds.map(nameOf).join(", ")}</small>
-                      )}
-                      {entry && step.kind === "prize" && place !== undefined && (
-                        <small className="muted">place {place} in the activity</small>
                       )}
                     </td>
                   );

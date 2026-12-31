@@ -4,6 +4,7 @@ import { avatars, roundTypes } from "../content/rounds";
 import { slots, statusInfo } from "../content/wheel";
 import {
   allCompanies,
+  members,
   ROUND_TYPES,
   SLOTS,
   STATUSES,
@@ -32,6 +33,9 @@ export function ForcePanel() {
       </Power>
       <Power title="🔀 Move a player">
         <MovePlayer />
+      </Power>
+      <Power title="👑 CEO">
+        <CeoForm />
       </Power>
       <Power title="📅 Round type">
         <RoundTypeForm />
@@ -389,6 +393,42 @@ function EndGame() {
       >
         End the game
       </ConfirmButton>
+    </>
+  );
+}
+
+function CeoForm() {
+  const { state, dispatch } = useGame();
+  const teams = allCompanies(state);
+  const [team, setTeam] = useState(teams[0]?.id ?? "");
+  const staff = members(state, team);
+  return (
+    <>
+      <select
+        aria-label="Team"
+        value={team}
+        onChange={(e) => {
+          setTeam(e.target.value);
+        }}
+      >
+        {teams.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+      <div className="segmented wrap">
+        {staff.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={state.companies[team]?.ceoId === p.id ? "on" : ""}
+            onClick={() => dispatch({ type: "setCeo", companyId: team, playerId: p.id })}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
     </>
   );
 }

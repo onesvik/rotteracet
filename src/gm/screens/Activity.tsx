@@ -2,8 +2,8 @@ import { useState } from "react";
 import {
   allCompanies,
   currentRecord,
-  hasOldStatus,
   members,
+  ordinal,
   plannedActivity,
   prizeFor,
 } from "../../engine";
@@ -14,21 +14,7 @@ import { Card, CompanyName, PlayerChips } from "../widgets";
 export function Activity({ live }: { live: boolean }) {
   const { state } = useGame();
   const record = currentRecord(state);
-  return (
-    <>
-      {live ? <ActivityName key={state.round} /> : null}
-      {live && record.activity === null ? <Placings /> : <Result />}
-    </>
-  );
-}
-
-/** The activity's name, set before it is played. */
-export function ActivityName() {
-  return (
-    <Card title="Activity">
-      <ActivityInput />
-    </Card>
-  );
+  return live && record.activity === null ? <Placings key={state.round} /> : <Result />;
 }
 
 /**
@@ -69,103 +55,130 @@ export function ActivityInput({ next = false }: { next?: boolean }) {
   );
 }
 
+/**
+ * Tap the teams in finishing order; "Tie" puts the last one level with the one before.
+ * Each group of tied teams is one place.
+ */
 function Placings() {
   const { state, dispatch } = useGame();
-  const [places, setPlaces] = useState<Record<string, number>>({});
+  const [groups, setGroups] = useState<string[][]>([]);
   const [sittingOut, setSittingOut] = useState<string[]>([]);
   const entrants = allCompanies(state).filter((c) => members(state, c.id).length > 0);
   const n = entrants.length;
-  const placed = Object.keys(places).length;
+  const placed = groups.flat().length;
   const smallest = Math.min(...entrants.map((c) => members(state, c.id).length));
+  const bigger = entrants.filter((c) => members(state, c.id).length > smallest);
 
+  /** The place a group finishes in: ties share it, and the next place skips past them. */
+  const placeOf = (id: string): number | null => {
+    let before = 0;
+    for (const group of groups) {
+      if (group.includes(id)) return before + 1;
+      before += group.length;
+    }
+    return null;
+  };
   const tap = (id: string) => {
-    setPlaces((current) => {
-      if (id in current) return without(current, id);
-      return { ...current, [id]: Math.max(0, ...Object.values(current)) + 1 };
+    setGroups((current) =>
+      current.flat().includes(id)
+        ? current.map((g) => g.filter((x) => x !== id)).filter((g) => g.length > 0)
+        : [...current, [id]],
+    );
+  };
+  const tie = () => {
+    setGroups((current) => {
+      const last = current.at(-1);
+      const before = current.at(-2);
+      if (!last || !before || last.length !== 1) return current;
+      return [...current.slice(0, -2), [...before, ...last]];
     });
   };
-  const doomscrollers = (id: string) =>
-    members(state, id).filter((p) => hasOldStatus(state, p.id, "doomscroller")).length;
+  const record = () => {
+    const placings = Object.fromEntries(
+      groups.flatMap((group, i) => group.map((id) => [id, i + 1])),
+    );
+    dispatch({
+      type: "recordActivity",
+      placings,
+      ...(sittingOut.length > 0 ? { sittingOut } : {}),
+    });
+  };
 
   return (
-    <Card title="Placings">
-      <p className="muted">
-        Tap the teams in finishing order, or set a place by hand. Ties share a place. If the
-        activity needs even teams, each fields {smallest}; tap who sits out. Prizes:{" "}
-        {Array.from({ length: n }, (_, i) => `${i + 1}. ${money(prizeFor(state, i + 1, n))}`).join(
-          " · ",
-        )}
-        .
-      </p>
-      <ul className="plain placings">
+    <Card className="placings-card">
+      <div className="activity-title">
+        🏆 <ActivityInput />
+      </div>
+      <div className="placing-grid">
         {entrants.map((e) => {
-          const doom = doomscrollers(e.id);
+          const place = placeOf(e.id);
           return (
-            <li key={e.id} className="row">
-              <button
-                type="button"
-                className={`chip ${e.id in places ? "on" : ""}`}
-                onClick={() => {
-                  tap(e.id);
-                }}
-              >
-                <CompanyName state={state} id={e.id} />
-              </button>
-              <select
-                aria-label="Place"
-                value={places[e.id] ?? ""}
-                onChange={(ev) => {
-                  const value = Number(ev.target.value);
-                  setPlaces((current) =>
-                    value ? { ...current, [e.id]: value } : without(current, e.id),
-                  );
-                }}
-              >
-                <option value="">—</option>
-                {Array.from({ length: n }, (_, i) => (
-                  <option key={i} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
-              {doom > 0 && <small className="muted">📱 drops {doom}</small>}
-              <SitOut
-                ids={members(state, e.id).map((m) => m.id)}
-                sittingOut={sittingOut}
-                onChange={setSittingOut}
-              />
-            </li>
+            <button
+              key={e.id}
+              type="button"
+              className={`placing ${place ? "on" : ""}`}
+              aria-pressed={place !== null}
+              onClick={() => {
+                tap(e.id);
+              }}
+            >
+              <strong>{e.name}</strong>
+              {place ? (
+                <span className="placing-place">
+                  {ordinal(place)} <small>{money(prizeFor(state, place, n))}</small>
+                </span>
+              ) : (
+                <span className="muted">Tap for {ordinal(placed + 1)}</span>
+              )}
+            </button>
           );
         })}
-      </ul>
-      <div className="row">
+      </div>
+      <div className="row wrap">
         <button
           type="button"
-          className="primary"
-          disabled={placed < 2}
-          onClick={() =>
-            dispatch({
-              type: "recordActivity",
-              placings: places,
-              ...(sittingOut.length > 0 ? { sittingOut } : {}),
-            })
-          }
+          className="primary big"
+          disabled={placed < Math.min(2, n)}
+          onClick={record}
         >
           Record placings
         </button>
         <button
           type="button"
+          disabled={groups.length < 2 || groups.at(-1)?.length !== 1}
+          title="Put the last team on the same place as the one before"
+          onClick={tie}
+        >
+          = Tie
+        </button>
+        <button
+          type="button"
+          disabled={placed === 0}
           onClick={() => {
-            setPlaces({});
+            setGroups([]);
           }}
         >
           Clear
         </button>
-        <button type="button" onClick={() => dispatch({ type: "skipActivity" })}>
+        <button type="button" className="quiet" onClick={() => dispatch({ type: "skipActivity" })}>
           Skip the activity
         </button>
-        {placed > 0 && placed < n && <small className="muted">{n - placed} not placed</small>}
       </div>
+      {bigger.length > 0 && (
+        <details className="sit-outs">
+          <summary>🪑 Someone sits out? (each team fields {smallest})</summary>
+          {bigger.map((c) => (
+            <div key={c.id} className="row wrap">
+              <strong>{c.name}</strong>
+              <SitOut
+                ids={members(state, c.id).map((m) => m.id)}
+                sittingOut={sittingOut}
+                onChange={setSittingOut}
+              />
+            </div>
+          ))}
+        </details>
+      )}
     </Card>
   );
 }
@@ -182,17 +195,14 @@ function SitOut({
 }) {
   const { state } = useGame();
   return (
-    <span className="sit-out">
-      🪑
-      <PlayerChips
-        state={state}
-        ids={ids}
-        selected={sittingOut.filter((id) => ids.includes(id))}
-        onChange={(picked) => {
-          onChange([...sittingOut.filter((id) => !ids.includes(id)), ...picked]);
-        }}
-      />
-    </span>
+    <PlayerChips
+      state={state}
+      ids={ids}
+      selected={sittingOut.filter((id) => ids.includes(id))}
+      onChange={(picked) => {
+        onChange([...sittingOut.filter((id) => !ids.includes(id)), ...picked]);
+      }}
+    />
   );
 }
 
@@ -204,7 +214,7 @@ function Result() {
   if (activity === "skipped") return <Card title="Placings">Skipped this round.</Card>;
   const rows = Object.entries(record.companyPlaces).sort((a, b) => a[1] - b[1]);
   return (
-    <Card title={`Placings${activity.name ? `: ${activity.name}` : ""}`}>
+    <Card title="Placings">
       {activity.sittingOut.length > 0 && (
         <p className="muted">
           Sat out: {activity.sittingOut.map((id) => state.players[id]?.name ?? id).join(", ")}
@@ -214,19 +224,9 @@ function Result() {
         {rows.map(([id, place]) => (
           <li key={id}>
             <strong>{place}.</strong> <CompanyName state={state} id={id} />
-            {(record.doomPull[id] ?? 0) > 0 && (
-              <small className="muted">
-                {" "}
-                📱 placed {activity.placings[id]}, dropped by doomscrolling
-              </small>
-            )}
           </li>
         ))}
       </ol>
     </Card>
   );
-}
-
-function without(places: Record<string, number>, id: string): Record<string, number> {
-  return Object.fromEntries(Object.entries(places).filter(([key]) => key !== id));
 }

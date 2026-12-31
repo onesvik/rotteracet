@@ -9,32 +9,31 @@ import {
   currentType,
   firable,
   fireDestinations,
+  lastPlaced,
   leaderboard,
   members,
   STATUSES,
   type CompanyState,
 } from "../../engine";
-import { Avatar } from "../../ui/Avatar";
 import { describeAction } from "../../ui/describe";
 import { money } from "../../ui/format";
-import { orderedBy, ordersIn } from "../../ui/orders";
+import { ordersIn } from "../../ui/orders";
 import { statusEffect, TREATMENT } from "../../ui/statusEffect";
 import { useGame } from "../context";
-import { Statuses } from "../Leaderboard";
 import { Card, NumberInput, PlayerName } from "../widgets";
 
 /**
- * Trading: each team agrees and someone shouts what it wants; the GM taps the team
- * and then the order. A team that says nothing does nothing.
+ * Trading: each team agrees and someone shouts what it wants; the GM picks the team on the
+ * left and taps the order. A team that says nothing does nothing.
  */
 export function Decisions({ live }: { live: boolean }) {
   const { state } = useGame();
   const [selected, setSelected] = useState<string | null>(null);
   const type = currentType(state);
-  const company = selected ? state.companies[selected] : undefined;
+  const company = state.companies[selected ?? ""] ?? allCompanies(state)[0];
   const rule = type !== "standard" && (
     <p className="note round-rule">
-      {roundTypes[type].emoji} {roundTypes[type].label}: {roundTypes[type].about}
+      {roundTypes[type].emoji} {roundTypes[type].about}
     </p>
   );
   if (!live) {
@@ -46,91 +45,60 @@ export function Decisions({ live }: { live: boolean }) {
     );
   }
   return (
-    <div className="gm-decisions">
+    <div className="gm-trading">
+      <TeamTabs selected={company?.id ?? null} onSelect={setSelected} />
       <div className="gm-col">
-        <WhoOrders selected={selected} onSelect={setSelected} />
         {rule}
-      </div>
-      <div className="gm-col">
-        {company ? (
-          <OrderPanel key={company.id} company={company} />
-        ) : (
-          <Card>
-            <p className="muted">
-              Tap the team that is talking. A team that says nothing does nothing.
-            </p>
-          </Card>
-        )}
-      </div>
-      <div className="gm-col">
+        {company && <OrderPanel key={company.id} company={company} />}
         <Orders />
       </div>
     </div>
   );
 }
 
-/** Every team as a big button: who it is, what it has, and what it still must do. */
-function WhoOrders({
+/** The teams, in standing order: cash and what each has done or still must do. */
+function TeamTabs({
   selected,
   onSelect,
 }: {
   selected: string | null;
-  onSelect: (id: string | null) => void;
+  onSelect: (id: string) => void;
 }) {
-  const { game, state, available } = useGame();
+  const { state, available } = useGame();
   const layoffs = currentType(state) === "layoffs";
   const record = currentRecord(state);
-  const standings = new Map(leaderboard(state).map((s) => [s.companyId, s]));
-  const orders = ordersIn(game, state.round);
   return (
-    <Card title="Who is ordering?">
-      <div className="who-list">
-        {allCompanies(state).map((c) => {
-          const on = c.id === selected;
-          const mustFire =
-            layoffs &&
-            !record.fired.includes(c.id) &&
-            (available.companies[c.id] ?? []).includes("fire");
-          const standing = standings.get(c.id);
-          const bet = record.bets[c.id];
-          const count = orders.filter((o) => orderedBy(o, state) === c.id).length;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              className={`who-company ${on ? "on" : ""}`}
-              aria-pressed={on}
-              onClick={() => {
-                onSelect(on ? null : c.id);
-              }}
-            >
-              <span className="who-head">
-                <strong>{c.name}</strong>
-                {standing && <small className="muted">#{standing.rank}</small>}
-              </span>
-              <span className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</span>
-              <span className="who-members">
-                {members(state, c.id).map((p) => (
-                  <span key={p.id}>
-                    <Avatar avatar={p.avatar} /> {p.name} <Statuses state={state} id={p.id} />
-                  </span>
-                ))}
-              </span>
-              <span className="who-badges">
-                {mustFire && <small className="badge warn">must fire</small>}
-                {bet && (
-                  <small className="badge">
-                    🎯 {money(bet.stake)} on {state.companies[bet.on]?.name}
-                  </small>
-                )}
-                {record.fired.includes(c.id) && <small className="badge">🔥 fired</small>}
-                {count > 0 && <small className="badge">🧾 {count} this round</small>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </Card>
+    <nav className="team-tabs" aria-label="Teams">
+      {leaderboard(state).map(({ companyId, rank }) => {
+        const c = state.companies[companyId];
+        if (!c) return null;
+        const on = c.id === selected;
+        const mustFire =
+          layoffs &&
+          !record.fired.includes(c.id) &&
+          (available.companies[c.id] ?? []).includes("fire");
+        return (
+          <button
+            key={c.id}
+            type="button"
+            className={`team-tab ${on ? "on" : ""}`}
+            aria-pressed={on}
+            onClick={() => {
+              onSelect(c.id);
+            }}
+          >
+            <span className="team-tab-head">
+              <small className="muted">{rank}.</small>
+              <strong>{c.name}</strong>
+              <span className={`team-tab-cash ${c.cash < 0 ? "bad" : ""}`}>{money(c.cash)}</span>
+            </span>
+            <span className="team-tab-marks">
+              {mustFire && <span className="badge warn">🔥 must fire</span>}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -138,45 +106,26 @@ function WhoOrders({
 function Orders() {
   const { game, state } = useGame();
   const orders = ordersIn(game, state.round);
+  if (orders.length === 0) return null;
   return (
     <Card title={`🧾 Orders this round (${orders.length})`}>
-      {orders.length === 0 ? (
-        <p className="muted">None yet. A team that says nothing does nothing.</p>
-      ) : (
-        <ol className="history" reversed>
-          {orders.map((order, i) => <li key={i}>{describeAction(order, state)}</li>).reverse()}
-        </ol>
-      )}
+      <ol className="history" reversed>
+        {orders.map((order, i) => <li key={i}>{describeAction(order, state)}</li>).reverse()}
+      </ol>
     </Card>
   );
 }
 
-/** One team's legal orders, all visible at once: bet, fire, cure. */
+/** One team's orders: bet, fire and cure side by side. */
 function OrderPanel({ company: c }: { company: CompanyState }) {
-  const { state, available } = useGame();
+  const { available } = useGame();
   const can = available.companies[c.id] ?? [];
-  const staff = members(state, c.id);
   return (
-    <Card
-      className="order"
-      title={c.name}
-      actions={
-        <span>
-          Cash <strong className={c.cash < 0 ? "bad" : ""}>{money(c.cash)}</strong>
-        </span>
-      }
-    >
-      <p className="row wrap small">
-        {staff.map((p) => (
-          <span key={p.id}>
-            <PlayerName state={state} id={p.id} /> <Statuses state={state} id={p.id} />
-          </span>
-        ))}
-      </p>
+    <Card className="order">
       <div className="order-groups">
         <BetGroup company={c} open={can.includes("bet")} />
-        {can.includes("fire") && <FireGroup company={c} />}
-        {can.includes("treat") && <CureGroup company={c} />}
+        <FireGroup company={c} open={can.includes("fire")} />
+        <CureGroup company={c} />
       </div>
     </Card>
   );
@@ -200,17 +149,22 @@ function BetGroup({ company: c, open }: { company: CompanyState; open: boolean }
   if (bet) {
     return (
       <Group title="🎯 Bet">
-        <p>
-          {money(bet.stake)} on {state.companies[bet.on]?.name}: pays{" "}
-          {money(bet.stake * betPayout(state))} if it wins.
+        <p className="done">
+          ✓ Placed <small>Pays {money(bet.stake * betPayout(state))} on a win</small>
         </p>
       </Group>
     );
   }
-  if (!open) return null;
+  if (!open) {
+    return (
+      <Group title="🎯 Bet">
+        <p className="muted">No cash to bet.</p>
+      </Group>
+    );
+  }
   return (
-    <Group title={`🎯 Bet · a win pays ${betPayout(state)}×`}>
-      <div className="segmented">
+    <Group title={`🎯 Bet · pays ${betPayout(state)}×`}>
+      <div className="pick-list">
         {others.map((o) => (
           <button
             key={o.id}
@@ -225,47 +179,68 @@ function BetGroup({ company: c, open }: { company: CompanyState; open: boolean }
           </button>
         ))}
       </div>
-      <div className="segmented">
-        {SHARES.map((share) => (
-          <button
-            key={share}
-            type="button"
-            disabled={!on || part(share) <= 0}
-            aria-label={`Bet ${money(part(share))}`}
-            onClick={() => {
-              place(part(share));
-            }}
-          >
-            {share === 1 ? "All" : `${share * 100}%`}
-            <small className="muted">{money(part(share))}</small>
-          </button>
-        ))}
-      </div>
-      <label className="row">
-        Exactly
-        <NumberInput value={exact} onChange={setExact} min={0} step={10} label="Exact stake" />
-        <button
-          type="button"
-          disabled={!on || exact <= 0 || exact > cap}
-          onClick={() => {
-            place(exact);
-          }}
-        >
-          Bet {money(exact)}
-        </button>
-      </label>
+      {on && (
+        <>
+          <div className="stake-grid">
+            {SHARES.map((share) => (
+              <button
+                key={share}
+                type="button"
+                disabled={part(share) <= 0}
+                aria-label={`Bet ${money(part(share))}`}
+                onClick={() => {
+                  place(part(share));
+                }}
+              >
+                <strong>{money(part(share))}</strong>
+                <small>{share === 1 ? "All" : `${share * 100}%`}</small>
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <NumberInput value={exact} onChange={setExact} min={0} step={10} label="Exact stake" />
+            <button
+              type="button"
+              disabled={exact <= 0 || exact > cap}
+              onClick={() => {
+                place(exact);
+              }}
+            >
+              Bet {money(exact)}
+            </button>
+          </div>
+        </>
+      )}
     </Group>
   );
 }
 
-/** Pick who goes, then where to. Free; the fired player spins with good odds. */
-function FireGroup({ company: c }: { company: CompanyState }) {
+/** Pick who goes, then where to; the team in last place decides where. */
+function FireGroup({ company: c, open }: { company: CompanyState; open: boolean }) {
   const { state, dispatch } = useGame();
   const [who, setWho] = useState<string | null>(null);
-  const destinations = fireDestinations(state, c);
+  const done = state.moments.find(
+    (m) => m.kind === "fired" && m.round === state.round && m.companyId === c.id,
+  );
+  if (done?.kind === "fired") {
+    return (
+      <Group title="🔥 Fire">
+        <p className="done">✓ {done.coup ? "Coup done" : "Done"} this round</p>
+      </Group>
+    );
+  }
+  if (!open) {
+    return (
+      <Group title="🔥 Fire">
+        <p className="muted">No one can go: the teams would get too uneven.</p>
+      </Group>
+    );
+  }
+  const pickers = lastPlaced(state);
+  const name = state.players[who ?? ""]?.name ?? "";
   return (
-    <Group title="🔥 Fire · free, one a round">
-      <div className="segmented wrap">
+    <Group title="🔥 Fire · one a round">
+      <div className="pick-list">
         {firable(state, c).map((p) => (
           <button
             key={p.id}
@@ -276,25 +251,33 @@ function FireGroup({ company: c }: { company: CompanyState }) {
               setWho(p.id === who ? null : p.id);
             }}
           >
-            <PlayerName state={state} id={p.id} /> <Statuses state={state} id={p.id} />
+            <PlayerName state={state} id={p.id} />
           </button>
         ))}
       </div>
       {who && (
-        <div className="stack">
-          {destinations.map((to) => (
-            <button
-              key={to.id}
-              type="button"
-              className="danger"
-              onClick={() => {
-                dispatch({ type: "fire", companyId: c.id, playerId: who, to: to.id });
-              }}
-            >
-              Fire {state.players[who]?.name} to {to.name}
-            </button>
-          ))}
-        </div>
+        <>
+          <p className="muted small">
+            {c.ceoId === who ? "🗡️ A coup: the employees oust the CEO. " : ""}
+            {pickers.length > 0
+              ? `${pickers.map((id) => state.companies[id]?.name ?? id).join(" and ")} (last place) ${pickers.length > 1 ? "decide" : "decides"} where ${name} goes:`
+              : `Every team is level: you decide where ${name} goes:`}
+          </p>
+          <div className="pick-list">
+            {fireDestinations(state, c).map((to) => (
+              <button
+                key={to.id}
+                type="button"
+                className="danger"
+                onClick={() => {
+                  dispatch({ type: "fire", companyId: c.id, playerId: who, to: to.id });
+                }}
+              >
+                → {to.name}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </Group>
   );
@@ -308,23 +291,27 @@ function CureGroup({ company: c }: { company: CompanyState }) {
   );
   return (
     <Group title="🩺 Cure">
-      {sick.map(({ player: p, status: s }) => {
-        const cost = cureCost(state, s);
-        return (
-          <button
-            key={`${p.id}/${s}`}
-            type="button"
-            disabled={c.cash < cost}
-            title={statusEffect(s)}
-            onClick={() => dispatch({ type: "treat", playerId: p.id, status: s })}
-          >
-            <span>
-              {statusInfo[s].emoji} {p.name}: {TREATMENT[s]}
-            </span>
-            <small>{money(cost)}</small>
-          </button>
-        );
-      })}
+      {sick.length === 0 && <p className="muted">No habits.</p>}
+      <div className="pick-list">
+        {sick.map(({ player: p, status: s }) => {
+          const cost = cureCost(state, s);
+          return (
+            <button
+              key={`${p.id}/${s}`}
+              type="button"
+              className="priced"
+              disabled={c.cash < cost}
+              title={`${TREATMENT[s]}: ${statusEffect(s)}`}
+              onClick={() => dispatch({ type: "treat", playerId: p.id, status: s })}
+            >
+              <span>
+                {statusInfo[s].emoji} {p.name}
+              </span>
+              <small>{money(cost)}</small>
+            </button>
+          );
+        })}
+      </div>
     </Group>
   );
 }
@@ -333,7 +320,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="order-group">
       <h4>{title}</h4>
-      <div className="stack">{children}</div>
+      {children}
     </div>
   );
 }

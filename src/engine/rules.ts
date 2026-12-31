@@ -74,6 +74,10 @@ export function advanceBlockers(state: State): string[] {
       .map((c) => c.name);
     if (firing.length > 0) blockers.push(`${andList(firing)} must fire someone (layoffs)`);
   }
+  const headless = allCompanies(state)
+    .filter((c) => c.ceoId === null && members(state, c.id).length > 0)
+    .map((c) => c.name);
+  if (headless.length > 0) blockers.push(`${andList(headless)} must pick a CEO`);
   return blockers;
 }
 
@@ -233,6 +237,12 @@ function checkOrThrow(state: State, action: Action): string | null {
     case "editPlayer":
       getPlayer(state, action.playerId);
       return action.name !== undefined && !action.name.trim() ? "A name cannot be empty" : null;
+    case "setCeo": {
+      const c = getCompany(state, action.companyId);
+      const p = getPlayer(state, action.playerId);
+      if (p.companyId !== c.id) return `${p.name} is not in ${c.name}`;
+      return c.ceoId === p.id ? `${p.name} is already the CEO` : null;
+    }
     case "removePlayer": {
       const p = getPlayer(state, action.playerId);
       if (activePlayers(state).length <= 2) return "A game needs at least 2 players";

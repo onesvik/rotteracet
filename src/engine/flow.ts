@@ -1,11 +1,9 @@
 import type { Balance } from "./balance";
 import { resolveRecap } from "./economy";
 import {
-  activePlayers,
   allCompanies,
   currentRecord,
   currentType,
-  hasOldStatus,
   members,
   plannedActivity,
   RuleError,
@@ -53,6 +51,7 @@ export function createState(config: GameConfig, balance: Balance, seed: string):
       name: c.name,
       ticker: uniqueTicker(c.ticker?.trim().toUpperCase() || tickerFrom(c.name), tickers),
       cash: config.startingCash,
+      ceoId: c.ceo !== undefined && c.members.includes(c.ceo) ? c.ceo : null,
     };
   }
   enterRound(state);
@@ -104,14 +103,13 @@ function emptyRecord(state: State): RoundRecord {
     activityName: plannedActivity(state, state.round),
     activity: null,
     companyPlaces: {},
-    doomPull: {},
     bets: {},
     fired: [],
     startCash: Object.fromEntries(allCompanies(state).map((c) => [c.id, c.cash])),
   };
 }
 
-/** A new round opens on the screen before the game, with the doomscroll break first. */
+/** A new round opens on the screen before the game. */
 function enterRound(state: State): void {
   state.rounds[state.round] = emptyRecord(state);
   state.moments.push({
@@ -120,15 +118,6 @@ function enterRound(state: State): void {
     round: state.round,
     screen: state.screen,
   });
-  const scrollers = activePlayers(state).filter((p) => hasOldStatus(state, p.id, "doomscroller"));
-  if (scrollers.length > 0) {
-    state.moments.push({
-      kind: "doomscroll",
-      playerIds: scrollers.map((p) => p.id),
-      round: state.round,
-      screen: state.screen,
-    });
-  }
 }
 
 /** Moves to the next screen and runs what that screen resolves. */
@@ -164,27 +153,14 @@ function placesBy(values: Map<string, number>): Map<string, number> {
   return new Map([...values].map(([id, v]) => [id, sorted.indexOf(v) + 1]));
 }
 
-/**
- * The GM places the teams. Each doomscroller pulls their team one place down; then the
- * teams are placed again. Every player of the first and the last team spins.
- */
+/** The GM places the teams. Every player of the first and the last team spins. */
 export function recordActivity(
   state: State,
   placings: Record<string, number>,
   sittingOut: string[],
 ): void {
   const record = currentRecord(state);
-  const n = Object.keys(placings).length;
-  const pulled = new Map<string, number>();
-  for (const [companyId, place] of Object.entries(placings)) {
-    const pull = members(state, companyId).filter((p) =>
-      hasOldStatus(state, p.id, "doomscroller"),
-    ).length;
-    if (pull > 0) record.doomPull[companyId] = pull;
-    // A pulled team lands behind the team it moves down to, not level with it.
-    pulled.set(companyId, place + pull + (pull > 0 ? 0.5 / (n + 1) : 0));
-  }
-  const places = placesBy(pulled);
+  const places = placesBy(new Map(Object.entries(placings)));
   for (const [companyId, place] of places) record.companyPlaces[companyId] = place;
   record.activity = { name: record.activityName, placings, sittingOut };
 

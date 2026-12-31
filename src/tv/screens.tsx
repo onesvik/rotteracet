@@ -10,10 +10,12 @@ import {
   currentType,
   leaderboard,
   members,
+  ordinal,
   prizeFor,
   STATUSES,
   type Game,
   type State,
+  type StatusId,
 } from "../engine";
 import { Avatar } from "../ui/Avatar";
 import { CompanyName } from "../ui/CompanyName";
@@ -81,9 +83,6 @@ export function ActivityTv({ state }: { state: State }) {
           ))}
       </span>
       <strong>{companyName(state, id)}</strong>
-      {(record.doomPull[id] ?? 0) > 0 && (
-        <small className="muted">📱 down {record.doomPull[id]}</small>
-      )}
     </span>
   );
   return (
@@ -123,6 +122,14 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
   const orders = ordersIn(game, state.round);
   const latest = orders[orders.length - 1];
   const by = latest ? orderedBy(latest, state) : null;
+  // Placed by the cash the round started with, so a bet does not reshuffle the cards.
+  const start = (id: string) => record.startCash[id] ?? state.companies[id]?.cash ?? 0;
+  const standings = [...allCompanies(state)]
+    .sort((a, b) => start(b.id) - start(a.id))
+    .map((company, _, sorted) => ({
+      company,
+      rank: sorted.findIndex((o) => start(o.id) === start(company.id)) + 1,
+    }));
   return (
     <div className="trading">
       <div className="trading-banner">
@@ -140,12 +147,16 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
         )}
       </div>
       <div className="trading-body">
-        <div className="trading-teams">
-          {allCompanies(state).map((c) => {
+        <div
+          className="trading-teams"
+          style={{
+            gridTemplateColumns: `repeat(${teamColumns(allCompanies(state).length)}, minmax(0, 1fr))`,
+          }}
+        >
+          {standings.map(({ company: c, rank }) => {
             const kinds = available.companies[c.id] ?? [];
-            const bet = record.bets[c.id];
-            const fired = record.fired.includes(c.id);
-            const mustFire = type === "layoffs" && !fired && kinds.includes("fire");
+            const mustFire =
+              type === "layoffs" && !record.fired.includes(c.id) && kinds.includes("fire");
             return (
               // A new key per order restarts the glow, so the team sees it was entered.
               <CompanyCard
@@ -155,22 +166,20 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
                 className={c.id === by ? "hit-good" : ""}
               >
                 <strong className={`trading-cash ${c.cash < 0 ? "bad" : ""}`}>
-                  {money(c.cash)}
+                  <small>{ordinal(rank)}</small> {money(c.cash)}
                 </strong>
-                <div className="tags">
-                  {bet && (
-                    <span className="tag">
-                      🎯 {money(bet.stake)} on {companyName(state, bet.on)}
-                    </span>
-                  )}
-                  {fired && <span className="tag">🔥 Fired someone</span>}
-                  {mustFire && <span className="tag must">🔥 Must fire someone</span>}
-                </div>
+                {mustFire && (
+                  <div className="tags">
+                    <span className="tag must">🔥 Must fire someone</span>
+                  </div>
+                )}
               </CompanyCard>
             );
           })}
         </div>
-        <aside className="trading-orders">
+      </div>
+      <div className="trading-bottom">
+        <section className="trading-orders">
           <p className="floor-label">Orders</p>
           {latest ? (
             <div className="floor-box just-in" key={orders.length}>
@@ -182,86 +191,99 @@ export function DecisionsTv({ game, state }: { game: Game; state: State }) {
           )}
           <ol className="order-feed">
             {orders
-              .slice(-8, -1)
+              .slice(-6, -1)
               .reverse()
               .map((order, i) => (
                 <li key={orders.length - i}>{describeAction(order, state)}</li>
               ))}
           </ol>
-        </aside>
+        </section>
+        <Rules state={state} full={state.round === 0} />
       </div>
-      {state.round === 0 ? <HowItWorks state={state} /> : <RulesStrip state={state} />}
     </div>
   );
 }
 
-/** The rules in full, for the first round. */
-function HowItWorks({ state }: { state: State }) {
+/** Four teams sit two by two; up to three share a row, more fill rows of three. */
+function teamColumns(n: number): number {
+  return n === 4 ? 2 : Math.min(n, 3);
+}
+
+/** What each habit does, short enough to read from the sofa. */
+const HABIT: Record<StatusId, string> = {
+  alcoholic: "−$30 a round",
+  sugarBaby: "−$50 a round",
+  doomscroller: "−$40 a round",
+  gambler: "Slot machine every round",
+};
+
+/** The rules, one row each: in full in the first round, shorter after that. */
+function Rules({ state, full }: { state: State; full: boolean }) {
   return (
-    <div className="how-it-works">
-      <div className="floor-box">
-        <p>
+    <section className="trading-rules">
+      <p className="floor-label">Rules</p>
+      <div className="rule-rows">
+        <div className="floor-box rule-row">
           <strong>🏆 Prizes</strong>
-        </p>
-        <p className="muted">
-          {prizes(state)
-            .map((p, i) => `${i + 1}. ${money(p)}`)
-            .join(" · ")}
-        </p>
+          <ol className="prize-list">
+            {prizes(state).map((p, i) => (
+              <li key={i}>
+                <span>{ordinal(i + 1)}</span> <strong>{money(p)}</strong>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="floor-box rule-row">
+          <strong>🎯 Bet</strong>
+          <p>
+            {full
+              ? `Bet on another team. It wins: ${betPayout(state)}× back. It doesn't: the stake is lost.`
+              : `A winning bet pays ${betPayout(state)}×.`}
+          </p>
+        </div>
+        <div className="floor-box rule-row">
+          <strong>🔥 Fire</strong>
+          <p>
+            {full
+              ? "The CEO can fire one person each round. Employees can agree to kick out the CEO. The team in last place decides where the fired person ends up."
+              : "The CEO fires one a round, or the employees oust the CEO. The team in last place picks where they go."}
+          </p>
+        </div>
+        <div className="floor-box rule-row">
+          <strong>🩺 Habits</strong>
+          <Habits state={state} />
+        </div>
       </div>
-      <div className="floor-box">
-        <p>
-          <strong>🎯 Bet on another team</strong>
-        </p>
-        <p className="muted">
-          It wins: {betPayout(state)}× back. It doesn&apos;t: the stake is lost.
-        </p>
-      </div>
-      <div className="floor-box">
-        <p>
-          <strong>🔥 Fire someone</strong>
-        </p>
-        <p className="muted">
-          Free, one a round. Pick the team they go to. The fired player spins the wheel, with good
-          odds.
-        </p>
-      </div>
-      <div className="floor-box">
-        <p>
-          <strong>🩺 Habits and cures</strong>
-        </p>
-        <ul className="plain muted">
-          {STATUSES.map((s) => (
-            <li key={s}>
-              {statusInfo[s].emoji} {statusInfo[s].effect}. Cure {money(cureCost(state, s))}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
+    </section>
   );
 }
 
-/** The rules in one line, from the second round on. */
-function RulesStrip({ state }: { state: State }) {
+/** Each habit: what it costs the team, and what curing it costs. */
+function Habits({ state }: { state: State }) {
   return (
-    <p className="rules-strip">
-      <span>
-        🏆{" "}
-        {prizes(state)
-          .map((p, i) => `${i + 1}. ${money(p)}`)
-          .join(" · ")}
-      </span>
-      <span>🎯 Bet pays {betPayout(state)}×</span>
-      <span>🔥 Firing is free</span>
-      <span>
-        🩺{" "}
-        {STATUSES.map(
-          (s) =>
-            `${statusInfo[s].emoji} ${statusInfo[s].effect.replace(" every round", "/round")}, cure ${money(cureCost(state, s))}`,
-        ).join(" · ")}
-      </span>
-    </p>
+    <div className="habits">
+      <table>
+        <tbody>
+          {STATUSES.map((s) => (
+            <tr key={s}>
+              <td>
+                {statusInfo[s].emoji} {statusInfo[s].label}
+              </td>
+              <td className="muted">{HABIT[s]}</td>
+              <td className="num">Cure {money(cureCost(state, s))}</td>
+            </tr>
+          ))}
+          <tr>
+            <td>💪 Gym arc</td>
+            <td className="muted">
+              +{money(state.balance.wheel.gym.perRound)} a round for{" "}
+              {state.balance.wheel.gym.rounds} rounds
+            </td>
+            <td />
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 

@@ -13,6 +13,7 @@ import {
 } from "../src/engine/queries";
 import { rng } from "../src/engine/rng";
 import { advanceBlockers, fireDestinations } from "../src/engine/rules";
+import { nextCeo } from "../src/engine/autoplay";
 import type {
   CompanyState,
   GameConfig,
@@ -86,9 +87,6 @@ export interface GameStats {
 
 /** What a status costs a team per round, as a bot sees it. */
 function perRound(state: State, status: StatusId): number {
-  if (status === "doomscroller") {
-    return state.balance.firstPrize / Math.max(1, allCompanies(state).length - 1);
-  }
   if (status === "gambler") return 15;
   return state.balance.statuses.costs[status] ?? 0;
 }
@@ -173,6 +171,7 @@ function makeConfig(seed: string, size: PartySize | undefined): GameConfig {
       id: `c${c}`,
       name: `Team ${c}`,
       members: ids.filter((_, i) => i % companies === c),
+      ceo: ids[c],
     })),
     rounds: ROUNDS.map((type) => ({ type })),
     startingCash: 1_000,
@@ -202,6 +201,11 @@ export function simulateGame(
   for (let i = 0; i < 5_000 && state.screen !== "end"; i++) {
     if (state.pendingSpins.length > 0) {
       step(state, { type: "spin" });
+      continue;
+    }
+    const ceo = nextCeo(state);
+    if (ceo) {
+      step(state, ceo);
       continue;
     }
     if (state.screen === "decisions") {

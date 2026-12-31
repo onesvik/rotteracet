@@ -36,6 +36,7 @@ export type Action =
   | { type: "adjustCash"; companyIds: string[]; amount: number; reason: string }
   | { type: "movePlayer"; playerId: string; companyId: string }
   | { type: "editPlayer"; playerId: string; name?: string; avatar?: string }
+  | { type: "setCeo"; companyId: string; playerId: string }
   | { type: "removePlayer"; playerId: string };
 
 export type ActionType = Action["type"];

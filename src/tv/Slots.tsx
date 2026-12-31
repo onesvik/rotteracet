@@ -12,8 +12,10 @@ type SlotsMoment = Extract<Moment, { kind: "slots" }>;
 /** Symbol height in em; matches .slot-reel in tv.css. */
 const SYMBOL_EM = 1.6;
 /** When each reel stops, left to right. */
-const STOP_MS = [1400, 2000, 2700];
-const RESULT_MS = 3000;
+const STOP_MS = [2400, 3500, 4800];
+const RESULT_MS = 5200;
+/** The machine slides in before its reels start. */
+const ENTER_MS = 900;
 
 /** How a combination looks when it lands: lost, won, or the jackpot. */
 function outcome(combo: SlotCombo, amount: number): "loss" | "win" | "jackpot" {
@@ -58,25 +60,25 @@ function Machine({ state, spin }: { state: State; spin: SlotsMoment }) {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      setRolling(true);
-    });
-    const ticker = setInterval(tick, 90);
+    let ticker: ReturnType<typeof setInterval> | undefined;
     const timers = [
+      setTimeout(() => {
+        setRolling(true);
+        ticker = setInterval(tick, 90);
+      }, ENTER_MS),
       ...STOP_MS.map((ms, i) =>
         setTimeout(() => {
           clunk();
           if (i === STOP_MS.length - 1) clearInterval(ticker);
-        }, ms),
+        }, ENTER_MS + ms),
       ),
       setTimeout(() => {
         setDone(true);
         const result = outcome(spin.combo, spin.amount);
         reveal(result === "jackpot" ? "gold" : result === "win" ? "pink" : "grey");
-      }, RESULT_MS),
+      }, ENTER_MS + RESULT_MS),
     ];
     return () => {
-      cancelAnimationFrame(frame);
       clearInterval(ticker);
       timers.forEach(clearTimeout);
     };

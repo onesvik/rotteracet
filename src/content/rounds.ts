@@ -5,7 +5,7 @@ export const roundTypes: Record<RoundType, { emoji: string; label: string; about
   layoffs: {
     emoji: "📉",
     label: "Layoffs",
-    about: "Every team must fire someone before the activity, to a team of its choice.",
+    about: "Every team must fire someone before the activity.",
   },
   final: {
     emoji: "🏁",

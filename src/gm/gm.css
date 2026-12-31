@@ -35,11 +35,51 @@
   font-size: 0.9em;
 }
 
-.gm-tools .tools-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 8px;
+.tv-menu {
+  position: relative;
+}
+
+.tv-menu > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.tv-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tv-menu > summary:hover,
+.tv-menu[open] > summary {
+  background: var(--surface);
+}
+
+.tv-menu-items {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}
+
+.tv-menu-items button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.tv-menu-items small {
+  opacity: 0.65;
 }
 
 .gm-tools .tools-home {
@@ -117,49 +157,59 @@
   }
 }
 
-/* Decisions: who is ordering, their order panel, and what is entered and coming. */
-.gm-decisions {
+/* Trading: the teams on the left, the chosen team's orders on the right. */
+.gm-trading {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr) 380px;
+  grid-template-columns: 260px minmax(0, 1fr);
   align-items: start;
   gap: 16px;
 }
 
-/* Narrower, the companies line up on top, so the order panel stays near the top instead of
-   under the whole list, and the orders and the coming market share a row below it. */
-@media (max-width: 1200px) {
-  .gm-decisions {
+@media (max-width: 900px) {
+  .gm-trading {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .gm-decisions .who-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  }
+.team-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
-  /* The round's rule moves under the order panel, so the panel starts right below the
-     companies. */
-  .gm-decisions > .gm-col:not(:last-child) {
-    display: contents;
-  }
+.team-tab {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 12px;
+  text-align: left;
+  white-space: normal;
+}
 
-  .gm-decisions .round-rule {
-    order: 1;
-  }
+.team-tab.on {
+  border-color: var(--accent);
+}
 
-  .gm-decisions > .gm-col:last-child {
-    order: 2;
-  }
+.team-tab-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1.05rem;
+}
 
-  .gm-decisions > .gm-col:last-child {
-    flex-direction: row;
-    align-items: flex-start;
-  }
+.team-tab-cash {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
 
-  .gm-decisions > .gm-col:last-child > * {
-    flex: 1 1 280px;
-    min-width: 0;
-  }
+.team-tab-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.team-tab-marks:empty {
+  display: none;
 }
 
 .gm-col {
@@ -171,45 +221,6 @@
 
 .gm-col .note {
   margin: 0;
-}
-
-.who-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.who-company {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  padding: 10px 12px;
-  text-align: left;
-  white-space: normal;
-}
-
-.who-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 1.05rem;
-}
-
-.who-members {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  font-size: 0.85rem;
-}
-
-.who-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.who-badges:empty {
-  display: none;
 }
 
 .badge {
@@ -489,14 +500,6 @@
 
 /* Decisions: who orders, then everything they can order. */
 
-.who-row {
-  display: grid;
-  grid-template-columns: 11em minmax(0, 1fr);
-  align-items: center;
-  gap: 4px 12px;
-  padding: 4px 0;
-}
-
 .who .chip small {
   margin-left: 0.4em;
 }
@@ -532,16 +535,24 @@
   font-size: 0.7rem;
 }
 
-/* Boxes in two balanced columns, so every order is on screen without scrolling. */
+/* Bet, fire and cure side by side; each a column of big buttons. */
 .order-groups {
-  columns: 2 240px;
-  column-gap: 12px;
-  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .order-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .order-group {
-  break-inside: avoid;
-  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding: 10px 12px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -549,42 +560,72 @@
 }
 
 .order-group h4 {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--muted);
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.order-group small {
+.order-group p {
+  margin: 0;
+}
+
+.order-group .done {
+  display: flex;
+  flex-direction: column;
+  color: var(--good);
+  font-weight: 600;
+}
+
+.order-group .done small {
   color: var(--muted);
+  font-weight: 400;
 }
 
-/* Full width, the name on the left and the price on the right, like a menu. */
-.order-group .stack {
-  align-items: stretch;
+/* A column of full-width choices. */
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.order-group .stack button {
-  justify-content: space-between;
-  gap: 0 12px;
-  flex-wrap: wrap;
+.pick-list button {
+  justify-content: flex-start;
+  padding: 0.5em 0.8em;
   white-space: normal;
   text-align: left;
 }
 
-.order-group .stack > .row {
-  flex-wrap: wrap;
+.pick-list button.priced {
+  justify-content: space-between;
 }
 
-/* The office the company is in: marked, not greyed out as if something were wrong. */
-.order-group button.on:disabled {
-  opacity: 1;
-  cursor: default;
+.pick-list button small {
+  color: var(--muted);
 }
 
-.order-group button.on small {
-  color: inherit;
+/* The stake: four big amounts, two by two. */
+.stake-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.stake-grid button {
+  flex-direction: column;
+  gap: 0;
+  padding: 0.5em;
+}
+
+.stake-grid small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.order-group .row .number-input,
+.order-group .row input {
+  width: 7em;
 }
 
 .company-orders {
@@ -792,4 +833,95 @@ details > summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 12px;
+}
+
+.team-drop .ceo-toggle {
+  padding: 0.1em 0.45em;
+  opacity: 0.35;
+}
+
+.team-drop .ceo-toggle:hover,
+.team-drop .ceo-toggle.on {
+  opacity: 1;
+}
+
+/* Activity: the name on top, a big button per team, tapped in finishing order. */
+.activity-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 1.4rem;
+}
+
+.activity-title input {
+  flex: 1;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.placing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.placing {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 4.5em;
+  padding: 12px 14px;
+  font-size: 1.1rem;
+  white-space: normal;
+  text-align: left;
+}
+
+.placing.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.placing-place {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.placing-place small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.sit-outs {
+  margin-top: 12px;
+}
+
+.sit-outs > .row {
+  margin-top: 8px;
+}
+
+button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+/* Results: the next round's type, activity and the way out on one line. */
+.next-round {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.next-activity {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 6px;
+}
+
+.next-activity input {
+  flex: 1;
 }

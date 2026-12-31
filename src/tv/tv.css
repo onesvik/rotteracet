@@ -533,36 +533,53 @@
 }
 
 .trading-body {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 22em;
-  gap: 1.2em;
+  flex-direction: column;
+  gap: 1em;
 }
 
 .trading-teams {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(22em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
   align-content: start;
   gap: 0.8em;
 }
 
 .trading-teams .tv-company {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "head cash"
+    "tags tags"
+    "members members";
+  align-content: start;
+  gap: 0.4em 1em;
 }
 
 .trading-teams .tv-company header {
+  grid-area: head;
+  align-self: center;
   margin: 0;
 }
 
 .trading-cash {
-  font-size: 2em;
+  grid-area: cash;
+  align-self: center;
+  font-size: 1.6em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
+.trading-cash small {
+  margin-right: 0.3em;
+  color: var(--muted);
+  font-size: 0.55em;
+  font-weight: 600;
+}
+
 .trading-teams .tags {
+  grid-area: tags;
   margin: 0;
 }
 
@@ -570,47 +587,99 @@
   display: none;
 }
 
+/* One player per row; statuses right after the name. */
+.trading-teams .tv-members {
+  display: flex;
+  grid-area: members;
+  flex-direction: column;
+  gap: 0.25em;
+  margin: 0;
+}
+
+.trading-teams .tv-member {
+  padding: 0.15em 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Under the teams: the orders on the left, the rules on the right. */
+.trading-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.2em;
+}
+
 .trading-orders {
   display: flex;
   flex-direction: column;
-  gap: 0.6em;
+  gap: 0.5em;
   min-width: 0;
 }
 
 .trading-orders .just-in p {
-  font-size: 1.3em;
+  font-size: 1.2em;
 }
 
 .trading-orders .order-feed {
-  font-size: 1em;
+  font-size: 0.9em;
 }
 
-.how-it-works {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr);
-  gap: 0.8em;
+.trading-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+/* Four rules, one row each: the name on the left, the rule on the right. */
+.rule-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
   font-size: 0.85em;
 }
 
-.how-it-works ul {
+.rule-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.2em 1em;
-  margin: 0.2em 0 0;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.8em;
+}
+
+.rule-row p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.prize-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.4em;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.rules-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.3em 1.6em;
-  margin: 0;
-  padding: 0.5em 1em;
-  border-top: 1px solid var(--line);
+.prize-list li {
+  font-variant-numeric: tabular-nums;
+}
+
+.prize-list li span {
   color: var(--muted);
-  font-size: 0.75em;
+}
+
+.habits table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.habits td {
+  padding: 0.15em 0.4em 0.15em 0;
+  white-space: nowrap;
+}
+
+.habits td.num {
+  text-align: right;
 }
 
 /* Decisions */
@@ -1029,13 +1098,105 @@
   position: relative;
 }
 
+/* The recap's standings: one row a team, reordered as the money lands. */
+.standing-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  width: min(60em, 100%);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.standing-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) 2em 4em 5em;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0 1em 0 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 1.7em;
+}
+
+.standing-pos {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius) 0 0 var(--radius);
+  background: #0006;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.standing-row:nth-child(1) .standing-pos {
+  background: var(--tier-gold);
+  color: #1b1600;
+}
+
+.standing-row:nth-child(2) .standing-pos {
+  background: #b9c0cc;
+  color: #1d1a14;
+}
+
+.standing-row:nth-child(3) .standing-pos {
+  background: #b8763f;
+  color: #1d1a14;
+}
+
+.standing-team {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  min-width: 0;
+  padding: 0.6em 0;
+}
+
+.standing-team > strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.standing-members {
+  display: flex;
+  gap: 0.3em;
+  min-height: 1.4em;
+  font-size: 0.8em;
+}
+
+.standing-why {
+  color: var(--muted);
+  animation: bounce-in 0.4s ease-out;
+}
+
+.standing-move,
+.standing-round {
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.standing-cash {
+  position: relative;
+  font-size: 1.1em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .tv-player.hit-good,
-.tv-company.hit-good {
+.tv-company.hit-good,
+.standing-row.hit-good {
   animation: glow 1s ease-out;
 }
 
 .tv-player.hit-bad,
-.tv-company.hit-bad {
+.tv-company.hit-bad,
+.standing-row.hit-bad {
   animation:
     jiggle 0.45s ease-in-out 0.35s,
     glow-bad 1s ease-out 0.35s;
@@ -1069,7 +1230,7 @@
   display: grid;
   place-content: center;
   background: #07121bee;
-  animation: fade 0.3s ease-out;
+  animation: fade 0.6s ease-out;
 }
 
 .machine {
@@ -1157,6 +1318,14 @@
   display: flex;
   align-items: center;
   gap: 2em;
+  animation: machine-in 0.9s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+@keyframes machine-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5em) scale(0.85);
+  }
 }
 
 .paytable {
@@ -1178,18 +1347,6 @@
 .paytable tr.hit {
   background: #d9b45a33;
   outline: 2px solid var(--accent);
-}
-
-.highlights.waiting {
-  visibility: hidden;
-}
-
-.highlights {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6em 2em;
-  font-size: 1.1em;
 }
 
 /* Standings */
@@ -1501,6 +1658,48 @@
   box-shadow: 0 0 1em var(--accent);
 }
 
+.reel-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  animation: reel-title-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.reel-title h2 {
+  margin: 0;
+  font-size: 2.2em;
+}
+
+.reel-title.winners h2 {
+  color: var(--tier-gold);
+}
+
+.reel-title.losers h2 {
+  color: var(--bad);
+}
+
+@keyframes reel-title-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The spinners slide in one by one before the reels start. */
+.reel-row {
+  opacity: 0;
+  transform: translateX(-2em);
+  transition:
+    opacity 0.35s,
+    transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.reel-row.in {
+  opacity: 1;
+  transform: none;
+}
+
 .reel-who {
   display: flex;
   align-items: center;
@@ -1803,8 +2002,7 @@
   }
 
   .spread,
-  .trading-body,
-  .how-it-works,
+  .trading-bottom,
   .evening,
   .highlights,
   .panels,
@@ -2176,4 +2374,16 @@
 .doom-who .avatar-img,
 .doom-who li > span:first-child {
   vertical-align: middle;
+}
+
+/* In a standings row the amount pops up above the cash, not over it; the beat's icon
+   already shows at the top. */
+.standing-cash .fly {
+  right: 0;
+  bottom: 100%;
+  font-size: 0.6em;
+}
+
+.standing-cash .drop {
+  display: none;
 }

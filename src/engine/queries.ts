@@ -43,6 +43,24 @@ export function currentRecord(state: State): RoundRecord {
   return record;
 }
 
+/**
+ * The team or teams in last place by the cash the round started with: they pick where a
+ * fired player goes. Empty while every team is level, as in the first round.
+ */
+export function lastPlaced(state: State): string[] {
+  const start = state.rounds[state.round]?.startCash ?? {};
+  const cash = allCompanies(state).map((c) => ({ id: c.id, cash: start[c.id] ?? c.cash }));
+  const worst = Math.min(...cash.map((c) => c.cash));
+  const last = cash.filter((c) => c.cash === worst).map((c) => c.id);
+  return last.length === cash.length ? [] : last;
+}
+
+/** Whether a player runs their team. */
+export function isCeo(state: State, playerId: string): boolean {
+  const id = state.players[playerId]?.companyId;
+  return id != null && state.companies[id]?.ceoId === playerId;
+}
+
 export function currentType(state: State) {
   return state.roundTypes[state.round] ?? "standard";
 }
@@ -106,6 +124,18 @@ export function leaderboard(state: State): Standing[] {
 export function hasOldStatus(state: State, playerId: string, status: StatusId): boolean {
   const s = getPlayer(state, playerId).statuses[status];
   return s !== undefined && s.since < state.round;
+}
+
+/** A gym arc still paying: from the results after it was won, for `rounds` results. */
+export function gymActive(state: State, playerId: string): boolean {
+  const gym = getPlayer(state, playerId).gym;
+  return gym !== undefined && state.round <= gym.since + state.balance.wheel.gym.rounds;
+}
+
+/** A gym arc pays in this round's results. */
+export function gymPays(state: State, playerId: string): boolean {
+  const gym = getPlayer(state, playerId).gym;
+  return gym !== undefined && gym.since < state.round && gymActive(state, playerId);
 }
 
 /** What a status costs the player's team each round, or 0. */

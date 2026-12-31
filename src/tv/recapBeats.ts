@@ -9,6 +9,7 @@ import {
   type Game,
   type State,
 } from "../engine";
+import { DOOMSCROLL_MS } from "./queue";
 
 /** Steps that come after the slot machines. */
 const TAIL: BeatKind[] = ["corrections"];
@@ -35,12 +36,23 @@ export interface RecapModel {
   to: Record<string, number>;
 }
 
-/** How long each beat stays on screen. Slot machines take longer: one spin per gambler. */
-export const BEAT_MS = 2400;
-export const SLOT_MS = 4800;
+/**
+ * How long each beat stays on screen: the beat shows, its money lands after HIT_MS. Slot
+ * machines take longer: one spin per gambler.
+ */
+export const BEAT_MS = 3000;
+export const HIT_MS = 1000;
+export const SLOT_MS = 8500;
 
+/** The doomscroll break: the reel plays, then the doomscrollers' cost lands. */
+export function isDoomscroll(beat: Beat | undefined): boolean {
+  return beat?.kind === "status" && beat.note === "doomscroller";
+}
+
+/** The doomscroll beat ends early, when its reel does: the TV then moves on by itself. */
 export function beatMs(beat: Beat | undefined): number {
   if (beat?.kind === "slots") return BEAT_MS + beat.entries.length * SLOT_MS;
+  if (isDoomscroll(beat)) return DOOMSCROLL_MS + BEAT_MS;
   return BEAT_MS;
 }
 
@@ -112,6 +124,14 @@ export function buildRecap(game: Game, state: State): RecapModel {
   if (rest.length > 0) {
     const at = beats.findIndex((b) => TAIL.includes(b.kind) || b.kind === "slots");
     beats.splice(at < 0 ? beats.length : at, 0, { kind: "other", note: null, entries: rest });
+  }
+
+  // The doomscroll break comes last, after every other effect.
+  const doom = beats.findIndex(isDoomscroll);
+  if (doom >= 0) {
+    const [beat] = beats.splice(doom, 1);
+    const at = beats.findIndex((b) => TAIL.includes(b.kind));
+    if (beat) beats.splice(at < 0 ? beats.length : at, 0, beat);
   }
 
   return { start, beats, from, to };

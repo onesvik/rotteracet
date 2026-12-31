@@ -3,7 +3,7 @@ import type { Action } from "./actions";
 import { nextAutoAction } from "./autoplay";
 import { demoConfig, partyConfig } from "./demo";
 import { act, newGame, replay, undo } from "./game";
-import { cashHistory, currentRecord, leaderboard, members } from "./queries";
+import { cashHistory, currentRecord, lastPlaced, leaderboard, members } from "./queries";
 import { recapSteps } from "./recap";
 import { advanceBlockers, availableActions, check, fireDestinations } from "./rules";
 import type { Game, GameConfig, Screen, State, StatusId } from "./types";
@@ -22,7 +22,7 @@ function threeTeams(): GameConfig {
     ],
     companies: [
       ...base.companies,
-      { id: "pigeons", name: "Pigeon Partners", members: ["ida", "jonas", "maja"] },
+      { id: "pigeons", name: "Pigeon Partners", members: ["ida", "jonas", "maja"], ceo: "maja" },
     ],
   };
 }
@@ -172,6 +172,23 @@ describe("the wheel after an activity", () => {
     expect(advanceBlockers(r.state)).toContain("Spin the wheel first");
   });
 
+  it("spins the winning team first, then the losing team, each with its team", () => {
+    // The last team is entered first: the spin still starts with the winners.
+    const r = run(start(), advance, {
+      type: "recordActivity",
+      placings: { pigeons: 3, moles: 2, rats: 1 },
+    });
+    const after = run(r, spin).state.moments.flatMap((m) => (m.kind === "spin" ? [m] : []));
+    expect(after.map((m) => m.trigger.kind)).toEqual([
+      ...Array<string>(3).fill("firstPlace"),
+      ...Array<string>(3).fill("lastPlace"),
+    ]);
+    expect(after.map((m) => m.companyId)).toEqual([
+      ...Array<string>(3).fill("rats"),
+      ...Array<string>(3).fill("pigeons"),
+    ]);
+  });
+
   it("spins nobody when every team ties", () => {
     const r = run(start(), advance, {
       type: "recordActivity",
@@ -185,6 +202,31 @@ describe("the wheel after an activity", () => {
     const weights = slotWeights(r.state, "kari", { kind: "firstPlace" });
     expect(weights.find((w) => w.value === "alcoholic")?.weight).toBe(0);
     expect(weights.find((w) => w.value === "gambler")?.weight).toBeGreaterThan(0);
+  });
+
+  it("pays a gym arc in the next three results, and the lottery at once", () => {
+    let r = run(
+      start(),
+      { type: "forceSpin", playerIds: ["kari", "ola"] },
+      { type: "forceSlot", playerId: "kari", slot: "gym" },
+      { type: "forceSlot", playerId: "ola", slot: "lottery" },
+      spin,
+    );
+    expect(cash(r.state, "rats")).toBe(1_000 + 150);
+    expect(
+      slotWeights(r.state, "kari", { kind: "lastPlace" }).find((w) => w.value === "gym")?.weight,
+    ).toBe(0);
+    for (let i = 0; i < 5; i++) {
+      r = run(r, advance, skip, advance);
+      r = run(
+        r,
+        { type: "setRoundType", round: r.state.round + 1, roundType: "standard" },
+        advance,
+      );
+    }
+    const gym = r.state.ledger.filter((e) => e.kind === "gym");
+    expect(gym.map((e) => e.round)).toEqual([1, 2, 3]);
+    expect(gym.every((e) => e.amount === 30 && e.companyId === "rats")).toBe(true);
   });
 
   it("cures the most expensive habit with therapy", () => {
@@ -227,12 +269,12 @@ describe("statuses", () => {
     expect(cash(r.state, "rats")).toBe(1_000 - 30 + won);
   });
 
-  it("pull a doomscroller's team one place down from the next activity", () => {
+  it("charge a doomscroller's team from the next round's results", () => {
     let r = run(start(), give("kari", "doomscroller"), advance, skip, advance, advance);
-    expect(r.state.moments.some((m) => m.kind === "doomscroll" && m.round === 1)).toBe(true);
     r = run(r, advance, placings(["rats", "moles", "pigeons"]));
-    expect(r.state.rounds[1]?.companyPlaces).toEqual({ moles: 1, rats: 2, pigeons: 3 });
-    expect(r.state.rounds[1]?.doomPull).toEqual({ rats: 1 });
+    expect(r.state.rounds[1]?.companyPlaces).toEqual({ rats: 1, moles: 2, pigeons: 3 });
+    r = run(r, spin, advance);
+    expect(cash(r.state, "rats")).toBe(1_000 + 300 - 40);
   });
 
   it("cost about three rounds to cure", () => {
@@ -261,17 +303,46 @@ describe("firing", () => {
   it("keeps teams at two or more and at most two apart", () => {
     const config = threeTeams();
     config.companies = [
-      { id: "rats", name: "Rat Capital", members: ["kari", "ola"] },
-      { id: "moles", name: "Mole Industries", members: ["nora", "emil", "sara", "per"] },
-      { id: "pigeons", name: "Pigeon Partners", members: ["ida", "jonas", "maja"] },
+      { id: "rats", name: "Rat Capital", members: ["kari", "ola"], ceo: "ola" },
+      {
+        id: "moles",
+        name: "Mole Industries",
+        members: ["nora", "emil", "sara", "per"],
+        ceo: "sara",
+      },
+      { id: "pigeons", name: "Pigeon Partners", members: ["ida", "jonas", "maja"], ceo: "maja" },
     ];
     const { state } = start(config);
     const dest = (id: string) =>
-      fireDestinations(state, state.companies[id] ?? { id, name: id, ticker: id, cash: 0 }).map(
-        (c) => c.id,
-      );
+      fireDestinations(
+        state,
+        state.companies[id] ?? { id, name: id, ticker: id, cash: 0, ceoId: null },
+      ).map((c) => c.id);
     expect(dest("rats")).toEqual([]);
     expect(dest("moles")).toEqual(["rats", "pigeons"]);
+  });
+
+  it("lets the team in last place pick where the fired go", () => {
+    let r = start();
+    expect(lastPlaced(r.state)).toEqual([]);
+    r = run(r, advance, placings(["rats", "moles", "pigeons"]), spin, advance, advance);
+    expect(lastPlaced(r.state)).toEqual(["pigeons"]);
+    // A bet during trading does not change who is last.
+    r = run(r, { type: "bet", companyId: "rats", on: "moles", amount: 1_200 });
+    expect(lastPlaced(r.state)).toEqual(["pigeons"]);
+  });
+
+  it("ousts the CEO in a coup, and the team needs a new one before going on", () => {
+    let r = run(start(), { type: "fire", companyId: "rats", playerId: "per", to: "moles" }, spin);
+    expect(r.state.companies.rats?.ceoId).toBeNull();
+    expect(r.state.moments.find((m) => m.kind === "fired")).toMatchObject({ coup: true });
+    expect(advanceBlockers(r.state)).toEqual(["Rat Capital must pick a CEO"]);
+    expect(check(r.state, { type: "setCeo", companyId: "rats", playerId: "per" })).toMatch(
+      /not in Rat Capital/,
+    );
+    r = run(r, { type: "setCeo", companyId: "rats", playerId: "ola" });
+    expect(r.state.companies.rats?.ceoId).toBe("ola");
+    expect(advanceBlockers(r.state)).toEqual([]);
   });
 
   it("is a must for every team in a layoff round", () => {

@@ -13,6 +13,8 @@ import type { State } from "./types";
 export function nextAutoAction(state: State): Action | null {
   if (state.screen === "end") return null;
   if (state.pendingSpins.length > 0) return { type: "spin" };
+  const ceo = nextCeo(state);
+  if (ceo) return ceo;
   const record = currentRecord(state);
 
   if (state.screen === "decisions") {
@@ -53,4 +55,14 @@ export function nextAutoAction(state: State): Action | null {
   }
 
   return advanceBlockers(state).length === 0 ? { type: "advance" } : null;
+}
+
+/** A team without a CEO (after a coup) gets its longest-serving member. */
+export function nextCeo(state: State): Action | null {
+  for (const company of allCompanies(state)) {
+    if (company.ceoId !== null) continue;
+    const first = members(state, company.id)[0];
+    if (first) return { type: "setCeo", companyId: company.id, playerId: first.id };
+  }
+  return null;
 }

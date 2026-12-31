@@ -87,9 +87,26 @@ export function TvApp() {
   const total = state ? revealSteps(state, recap) : 0;
   const revealed = reveal.key === key ? Math.min(reveal.count, total) : 0;
 
+  // A beat with no set length (the doomscroll reel) moves on by itself when it ends.
+  const nextBeat = useCallback(() => {
+    setReveal((r) => ({
+      key: keyRef.current,
+      count: (r.key === keyRef.current ? r.count : 0) + 1,
+    }));
+  }, []);
+
+  // Shows from an earlier screen, like the activity's spins when the GM went straight on to
+  // the results, play first: the results wait for them.
+  const show: Show | undefined = queue?.shows[0];
+  const moment = show ? state?.moments[show.at] : undefined;
+  const early =
+    moment !== undefined &&
+    state !== undefined &&
+    (moment.round !== state.round || moment.screen !== state.screen);
+
   // Reveal steps one by one; the GM can jump ahead with a cue.
   useEffect(() => {
-    if (!state || revealed >= total) return;
+    if (!state || revealed >= total || early) return;
     const timer = setTimeout(
       () => {
         setReveal((r) => ({ key, count: (r.key === key ? r.count : 0) + 1 }));
@@ -99,11 +116,10 @@ export function TvApp() {
     return () => {
       clearTimeout(timer);
     };
-  }, [state, key, revealed, total, recap]);
+  }, [state, key, revealed, total, recap, early]);
 
-  // Overlays wait while the recap is still revealing, and while paused.
-  const show: Show | undefined = queue?.shows[0];
-  const held = !feed || feed.paused || revealed < total;
+  // Overlays of this screen wait while the recap is still revealing, and all wait while paused.
+  const held = !feed || feed.paused || (!early && revealed < total);
   const current = show && !held ? show : undefined;
   useEffect(() => {
     overlayRef.current = current !== undefined;
@@ -124,8 +140,8 @@ export function TvApp() {
       ) : (
         <>
           <TvHeader state={feed.state} />
-          <Fit screen={key}>
-            <Screen feed={feed} revealed={revealed} recap={recap} />
+          <Fit screen={key} center>
+            <Screen feed={feed} revealed={revealed} recap={recap} onNext={nextBeat} />
           </Fit>
           {current && (
             <Overlay
@@ -149,10 +165,12 @@ function Screen({
   feed,
   revealed,
   recap,
+  onNext,
 }: {
   feed: Feed;
   revealed: number;
   recap: RecapModel | null;
+  onNext: () => void;
 }) {
   const { state } = feed;
   switch (state.screen) {
@@ -161,7 +179,7 @@ function Screen({
     case "decisions":
       return <DecisionsTv game={feed.game} state={state} />;
     case "recap":
-      return recap && <RecapTv model={recap} state={state} revealed={revealed} />;
+      return recap && <RecapTv model={recap} state={state} revealed={revealed} onNext={onNext} />;
     case "end":
       return <EndTv state={state} />;
   }

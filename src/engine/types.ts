@@ -17,7 +17,11 @@ export const STATUSES = ["alcoholic", "sugarBaby", "doomscroller", "gambler"] as
 export type StatusId = (typeof STATUSES)[number];
 
 /** Every slot on the wheel: nothing, therapy, or a status. */
-export const SLOTS = ["nothing", "therapy", ...STATUSES] as const;
+/** Good slots that pay: once (lottery, viral post) or for a few rounds (gym arc). */
+export const GOOD_SLOTS = ["gym", "viral", "lottery"] as const;
+export type GoodSlot = (typeof GOOD_SLOTS)[number];
+
+export const SLOTS = ["nothing", "therapy", ...STATUSES, ...GOOD_SLOTS] as const;
 export type SlotId = (typeof SLOTS)[number];
 export type SlotKind = "bad" | "neutral" | "good";
 
@@ -50,6 +54,8 @@ export interface CompanyConfig {
   members: string[];
   /** The team's own ticker, picked at the table: "RAT". Defaults to one from its name. */
   ticker?: string;
+  /** The player the team chose as CEO. */
+  ceo?: string;
 }
 
 export interface RoundConfig {
@@ -86,8 +92,7 @@ export interface Game {
 // State: computed by replaying the action log. Never stored.
 
 export interface StatusState {
-  /** The round it was gained. Costs start from the next results, the doomscroll pull from
-   * the next activity. */
+  /** The round it was gained. Costs start from the next results. */
   since: number;
 }
 
@@ -100,6 +105,8 @@ export interface PlayerState {
   statuses: Partial<Record<StatusId, StatusState>>;
   /** Therapy with nothing to cure: the next bad slot misses. */
   immune: boolean;
+  /** A gym arc from the wheel: pays the team in the results of the next few rounds. */
+  gym?: { since: number };
   removed: boolean;
 }
 
@@ -109,6 +116,11 @@ export interface CompanyState {
   ticker: string;
   /** Can go below zero. */
   cash: number;
+  /**
+   * Who fires: the CEO fires a player, or the rest of the team fires the CEO (a coup).
+   * null until the GM names one, and after the CEO leaves the team.
+   */
+  ceoId: string | null;
 }
 
 export interface ActivityResult {
@@ -130,10 +142,8 @@ export interface RoundRecord {
   activityName: string | null;
   /** null until recorded; `skipped` when the GM skipped it. */
   activity: ActivityResult | "skipped" | null;
-  /** Each company's place after the doomscroll pull, 1 = first. */
+  /** Each company's place in the activity, 1 = first. */
   companyPlaces: Record<string, number>;
-  /** How many places each company's doomscrollers pulled it down. */
-  doomPull: Record<string, number>;
   /** Each company's bet this round, by company id. */
   bets: Record<string, Bet>;
   /** Companies that fired someone this round. */
@@ -158,7 +168,18 @@ export interface LedgerEntry {
 }
 
 export type LedgerKind =
-  "prize" | "bet" | "betWin" | "betRefund" | "status" | "slots" | "cure" | "correction";
+  | "prize"
+  | "bet"
+  | "betWin"
+  | "betRefund"
+  | "status"
+  | "slots"
+  | "cure"
+  | "correction"
+  /** A good slot's one-off money: the lottery, a viral post. */
+  | "wheel"
+  /** A gym arc's money in the results. */
+  | "gym";
 
 /** One of the slot machine's combinations. */
 export const SLOT_COMBOS = ["none", "pair", "cherries", "bells", "jackpot"] as const;
@@ -166,11 +187,11 @@ export type SlotCombo = (typeof SLOT_COMBOS)[number];
 
 type MomentBody =
   | { kind: "roundStart"; roundType: RoundType }
-  /** The round's doomscroll break: the TV plays a reel for everyone who doomscrolls. */
-  | { kind: "doomscroll"; playerIds: string[] }
   | {
       kind: "spin";
       playerId: string;
+      /** The player's team when the wheel stopped. */
+      companyId: string | null;
       trigger: Trigger;
       slot: SlotId;
       habit: string;
@@ -181,7 +202,8 @@ type MomentBody =
     }
   | { kind: "slots"; playerId: string; companyId: string; combo: SlotCombo; amount: number }
   | { kind: "bet"; companyId: string; on: string; stake: number }
-  | { kind: "fired"; companyId: string; playerId: string; to: string }
+  | { kind: "fired"; companyId: string; playerId: string; to: string; coup?: true }
+  | { kind: "ceo"; companyId: string; playerId: string }
   | { kind: "joined"; companyId: string; playerId: string; from: string | null; reason: "gm" }
   | { kind: "gameOver" };
 
